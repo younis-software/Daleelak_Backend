@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
 import chatbot as chatbot
 
 cat_cases = [
-    ("عندي فضول، عرضيلي كل المطعمين المسجلين عندكم", "مطاعم"),
+    ("عندي فضول، اعرضلي كل المطعمين المسجلين عندكم", "مطاعم"),
     ("بدي قائمة بكل أماكن الأكل الموجودة", "مطاعم"),
     ("Show me all the restaurants you have", "مطاعم"),
     ("وريني جميع الكوفيات يلي عندكم", "كافيهات"),
@@ -35,7 +34,7 @@ cat_cases = [
 price_cases = [
     ("وريني كل الكافيهات الرخيصة عندكم", "مطاعم" if False else "كافيهات", 1),
     ("بدي أماكن أكل اقتصادية، شو عندكم؟", "مطاعم", 1),
-    ("عندكم كل المساجد الرخيصة؟", "مساجد و اماكن دينية", 1),  # سعر 1 غالباً بمعظم المساجد
+    ("عندكم كل المساجد الرخيصة؟", "مساجد و اماكن دينية", 1),
     ("بدي مطاعم بسعر معقول، وريني ياها", "مطاعم", 2),
     ("عندكم مولات بسعر متوسط؟ وريني ياها", "مولات", 2),
     ("شو كل الملاعب متوسطة السعر؟", "اماكن كرة قدم (رياضة)", 2),
@@ -93,11 +92,11 @@ rec_cases = [
 ]
 
 combined_cases = [
-    ("بدي مطعم مفتوح يوم الجمعة", None),  # day + category
-    ("كافيه رخيص مفتوح يوم السبت", None),  # day + price
-    ("بدي مكان قريب من الشميساني مفتوح يوم الاحد", None),  # day + neighborhood
-    ("بدي مول فخم قريب من خلدا", None),  # price + neighborhood
-    ("مطعم رخيص قريب من عبدون", None),  # price + neighborhood
+    ("بدي مطعم مفتوح يوم الجمعة", None),
+    ("كافيه رخيص مفتوح يوم السبت", None),
+    ("بدي مكان قريب من الشميساني مفتوح يوم الاحد", None),
+    ("بدي مول فخم قريب من خلدا", None),
+    ("مطعم رخيص قريب من عبدون", None),
     ("كافيه متوسط السعر قريب من تلاع العلي", None),
     ("مسجد مفتوح يوم الجمعة قريب من الرابية", None),
     ("مسبح غالي قريب من الجبيهة مفتوح يوم السبت", None),
@@ -114,17 +113,23 @@ compound_cases = [
     "عجبتني حدائق الملك عبدالله الثاني وكمان احكيلي عن مطاعم قريبة منها",
     "تاج مول تقييمه كم and then tell me about cafes near it",
     "عجبني سيتي مول وبعدين قول لي مطاعم قريبة منه",
+    "احكيلي عن متحف الأردن ثم قول لي كافيهات قريبة منه",
+    "عجبني تاج مول وبعدها قول لي مطاعم قريبة منه",
+    "tell me about Taj Mall and after that show me cafes near it",
 ]
 
 tricky_cases = [
-    ("عندكم    كل    المتاحف   ", "filter_by_category", "متاحف"), 
-    ("عَنْدَكُمْ كُلّ الْمَطَاعِمِ", "filter_by_category", "مطاعم"),  
-    ("مطعمممممم", None, None), 
+    ("عندكم    كل    المتاحف   ", "filter_by_category", "متاحف"),
+    ("عَنْدَكُمْ كُلّ الْمَطَاعِمِ", "filter_by_category", "مطاعم"),
+    ("مطعمممممم", None, None),
 ]
 
-known_bug_cases = [
-    ("في ملعب كرة قدم قريب من الجامعة الأردنية؟", "nearby_search", {"neighborhood": "الجامعة الاردنية", "category": "مساجد و اماكن دينية"}),
-    ("What's the rating of Jordan Museum?", "place_info", {"place_name": "مسجد الجامعة الأردنية"}),
+regression_cases = [
+    ("في ملعب كرة قدم قريب من الجامعة الأردنية؟", "nearby_search", {"neighborhood": "الجامعة الاردنية", "category": "اماكن كرة قدم (رياضة)"}),
+    ("What's the rating of Jordan Museum?", "place_info", {"place_name": "متحف الأردن"}),
+    ("الموقع الإلكتروني لتاج مول", "place_info", {"place_name": "تاج مول"}),
+    ("متحف الأردن قريب من جبل عمان؟", "distance_check", {"place_name": "متحف الأردن", "neighborhood": "جبل عمان"}),
+    ("ليش سوق جارا مشهور هيك؟", "place_info", {"place_name": "سوق جارا", "fields": ["rating"]}),
 ]
 
 print("=" * 70)
@@ -135,7 +140,7 @@ for q, exp_cat in cat_cases:
     ok = (tool == "filter_by_category" and args and args.get("category") == exp_cat)
     if not ok:
         fails += 1
-        print(f"  ❌ {q!r} -> got {tool}, {args} (expected category={exp_cat})")
+        print(f"  [FAIL] {q!r} -> got {tool}, {args} (expected category={exp_cat})")
 print(f"  {len(cat_cases)-fails}/{len(cat_cases)} passed")
 
 print("\nFILTER_BY_PRICE")
@@ -145,7 +150,7 @@ for q, exp_cat, exp_price in price_cases:
     ok = (tool == "filter_by_price" and args.get("category") == exp_cat and args.get("price_level") == exp_price)
     if not ok:
         fails += 1
-        print(f"  ❌ {q!r} -> got {tool}, {args} (expected cat={exp_cat}, price={exp_price})")
+        print(f"  [FAIL] {q!r} -> got {tool}, {args} (expected cat={exp_cat}, price={exp_price})")
 print(f"  {len(price_cases)-fails}/{len(price_cases)} passed")
 
 print("\nNEARBY_SEARCH")
@@ -155,7 +160,7 @@ for q, exp_hood, exp_cat in nearby_cases:
     ok = (tool == "nearby_search" and args.get("neighborhood") == exp_hood and args.get("category") == exp_cat)
     if not ok:
         fails += 1
-        print(f"  ❌ {q!r} -> got {tool}, {args} (expected hood={exp_hood}, cat={exp_cat})")
+        print(f"  [FAIL] {q!r} -> got {tool}, {args} (expected hood={exp_hood}, cat={exp_cat})")
 print(f"  {len(nearby_cases)-fails}/{len(nearby_cases)} passed")
 
 print("\nPLACE_INFO")
@@ -165,7 +170,7 @@ for q, exp_place in info_cases:
     ok = (tool == "place_info" and args.get("place_name") == exp_place)
     if not ok:
         fails += 1
-        print(f"  ❌ {q!r} -> got {tool}, {args} (expected place={exp_place})")
+        print(f"  [FAIL] {q!r} -> got {tool}, {args} (expected place={exp_place})")
 print(f"  {len(info_cases)-fails}/{len(info_cases)} passed")
 
 print("\nGET_RECOMMENDATIONS")
@@ -175,7 +180,7 @@ for q, exp_place in rec_cases:
     ok = (tool == "get_recommendations" and args.get("place_name") == exp_place)
     if not ok:
         fails += 1
-        print(f"  ❌ {q!r} -> got {tool}, {args} (expected place={exp_place})")
+        print(f"  [FAIL] {q!r} -> got {tool}, {args} (expected place={exp_place})")
 print(f"  {len(rec_cases)-fails}/{len(rec_cases)} passed")
 
 print("\nCOMBINED_SEARCH")
@@ -185,7 +190,7 @@ for q, _ in combined_cases:
     ok = (tool == "combined_search")
     if not ok:
         fails += 1
-        print(f"  ❌ {q!r} -> got {tool}, {args}")
+        print(f"  [FAIL] {q!r} -> got {tool}, {args}")
 print(f"  {len(combined_cases)-fails}/{len(combined_cases)} passed")
 
 print("\nCOMPOUND_QUERY (via full ask_chatbot, offline)")
@@ -195,7 +200,7 @@ for i, q in enumerate(compound_cases):
     ok = (dbg.get("tool_used") == "compound_query")
     if not ok:
         fails += 1
-        print(f"  ❌ {q!r} -> got {dbg.get('tool_used')}")
+        print(f"  [FAIL] {q!r} -> got {dbg.get('tool_used')}")
 print(f"  {len(compound_cases)-fails}/{len(compound_cases)} passed")
 
 print("\nTRICKY / ROBUSTNESS")
@@ -203,8 +208,65 @@ for q, exp_tool, exp_cat in tricky_cases:
     tool, args = chatbot.rule_based_classify(q)
     print(f"  {q!r} -> tool={tool}, args={args}")
 
-print("\nKNOWN BUGS (confirming they reproduce exactly as documented)")
-for q, exp_tool, exp_args in known_bug_cases:
+print("\nREGRESSION")
+for q, exp_tool, exp_args in regression_cases:
     tool, args = chatbot.rule_based_classify(q)
     match = (tool == exp_tool) and all(args.get(k) == v for k, v in exp_args.items())
-    print(f"  {'✅ reproduced' if match else '⚠️ did NOT reproduce as expected'}: {q!r} -> {tool}, {args}")
+    print(f"  {'[PASS]' if match else '[FAIL]'} {q!r} -> {tool}, {args}")
+
+print("\nSMART SEARCH")
+search_cases = [
+    ("بديش مطعم، بدي مكان فيه طبيعة بس", lambda r: r["note"] is None and not any("مطعم" in n for n in r["names"])),
+    ("بدور على مطعم إيطالي كويس", lambda r: r["names"] == ["أوليفا بيتزا وباستا - الشميساني"]),
+    ("Where can I get authentic Jordanian mansaf?", lambda r: r["note"] is not None),
+    ("Where can I try local Jordanian sweets?", lambda r: r["note"] is not None),
+    ("بدي مكان مناسب لجلسة عمل مع فريقي", lambda r: len(r["names"]) > 0),
+]
+for q, check in search_cases:
+    r = chatbot._smart_search(q)
+    print(f"  {'[PASS]' if check(r) else '[FAIL]'} {q!r} -> {r['names'][:3]}")
+
+print("\nLISTS AND LOGGING")
+import types, json, threading
+def _create(**kw):
+    m = types.SimpleNamespace(content=json.dumps({"action": "search"}))
+    return types.SimpleNamespace(choices=[types.SimpleNamespace(message=m)])
+chatbot.client = types.SimpleNamespace(chat=types.SimpleNamespace(completions=types.SimpleNamespace(create=_create)))
+reply, dbg = chatbot.ask_chatbot("عندكم كل المطاعم المسجلة؟ وريني ياها", session_id="lists-1")
+count = reply.count("•")
+print(f"  {'[PASS]' if count == 20 and '(العدد: 20)' in reply else '[FAIL]'} full category list shows all places ({count})")
+reply, dbg = chatbot.ask_chatbot("عنوان قلعة عمان وين بالضبط؟", session_id="addr-1")
+print(f"  {'[PASS]' if 'العنوان:' in reply and 'خرائط جوجل:' in reply else '[FAIL]'} address question includes the map link")
+errors = []
+def _worker(i):
+    try:
+        chatbot._log_interaction(f"t{i}", "q", "tool", 0.1)
+    except Exception as e:
+        errors.append(e)
+threads = [threading.Thread(target=_worker, args=(i,)) for i in range(20)]
+[t.start() for t in threads]
+[t.join() for t in threads]
+print(f"  {'[PASS]' if not errors else '[FAIL]'} concurrent analytics logging")
+chatbot.ask_chatbot("كم تقييم حدائق الحسين", session_id="persist-1")
+chatbot._save_sessions(force=True)
+print(f"  {'[PASS]' if chatbot._load_sessions().get('persist-1') else '[FAIL]'} session state persisted to disk")
+
+print("\nFOLLOW-UPS")
+follow_up_cases = [
+    ("اعطيني موقع الاستقلال مول", "place_info", None),
+    ("وين مكانه؟", "place_info", "خرائط جوجل:"),
+    ("كافيهات قريبة منه", "nearby_to_place", "الاستقلال مول"),
+    ("رقمه؟", "place_info", "الهاتف:"),
+    ("في مثله؟", "get_recommendations", "أماكن مشابهة"),
+    ("سعره؟", "place_info", "مستوى السعر:"),
+    ("احكيلي عنه", "place_info", "الاستقلال مول"),
+]
+for q, exp_tool, exp_text in follow_up_cases:
+    reply, dbg = chatbot.ask_chatbot(q, session_id="follow-1")
+    ok = dbg.get("tool_used") == exp_tool and (exp_text is None or exp_text in reply)
+    print(f"  {'[PASS]' if ok else '[FAIL]'} {q!r} -> {dbg.get('tool_used')}")
+reply, dbg = chatbot.ask_chatbot("رقمه؟", session_id="follow-new")
+print(f"  {'[PASS]' if 'لم يتضح المكان' in reply else '[FAIL]'} follow-up without any previous place asks for the name")
+chatbot.ask_chatbot("وريني كل الحدائق", session_id="follow-list")
+reply, dbg = chatbot.ask_chatbot("رقمه؟", session_id="follow-list")
+print(f"  {'[PASS]' if 'لم يتضح المكان' in reply else '[FAIL]'} follow-up after a list does not guess a place")

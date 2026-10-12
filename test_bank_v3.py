@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 TEST_BANK_V2 = [
     {'intent': 'search_by_text', 'question': 'بدي قهوة بمكان هادي أذاكر فيه بعيد عن الزحمة'},
     {'intent': 'search_by_text', 'question': 'وين ممكن آخذ صحابي أجانب يشوفوا شي مميز بعمان؟'},
@@ -72,12 +71,12 @@ TEST_BANK_V2 = [
     {'intent': 'search_by_text', 'question': '😍 بدي مكان حلو اليوم ضروري ضروري'},
     {'intent': 'search_by_text', 'question': 'مزرعه مزرعه مزرعه'},
     {'intent': 'place_info', 'question': 'شو رأيك بحدائق الحسين، حلوة ولا لأ؟'},
-    {'intent': None, 'question': 'ليش سوق جارا مشهور هيك؟'},
+    {'intent': 'place_info', 'question': 'ليش سوق جارا مشهور هيك؟'},
     {'intent': None, 'question': '                    '},
     {'intent': None, 'question': 'مرحبا'},
     {'intent': None, 'question': '12345'},
     {'intent': 'filter_by_category', 'question': 'بدي أشوف كل ألمولاات الموجوده عندكم', 'category': 'مولات'},
-    {'intent': None, 'question': 'متحف الأردن قريب من جبل عمان؟'},
+    {'intent': 'distance_check', 'question': 'متحف الأردن قريب من جبل عمان؟'},
     {'intent': 'get_recommendations', 'question': 'قلعة عمان عجبتني كتير، في متلها؟'},
     {'intent': 'place_info', 'question': 'تاج مول تقييمه كم من 5؟'},
     {'intent': 'search_by_text', 'question': "I need a place for my mom's birthday, nothing too loud"},
@@ -213,7 +212,7 @@ NEW_CASES_V3 = [
     {'intent': None, 'question': 'كيف اسوي حساب بنكي بالأردن؟'},
     {'intent': 'filter_by_category', 'question': 'عندكم    كل    المتاحف   ', 'category': 'متاحف'},
     {'intent': 'filter_by_category', 'question': 'عَنْدَكُمْ كُلّ الْمَطَاعِمِ', 'category': 'مطاعم'},
-    {'intent': None, 'question': 'مطعمممممم'},
+    {'intent': 'search_by_text', 'question': 'مطعمممممم'},
     {'intent': None, 'question': '😂😂😂'},
     {'intent': None, 'question': '...'},
     {'intent': None, 'question': '؟؟؟؟؟'},

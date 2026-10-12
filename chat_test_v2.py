@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
 import csv
 import time
 from collections import defaultdict
 
-from chatbot import ask_chatbot 
+from chatbot import ask_chatbot
 from test_bank_v3 import TEST_BANK_V3
 
 ALL_INTENTS = [
     "search_by_text", "filter_by_category", "get_recommendations",
     "nearby_search", "place_info", "filter_by_price", "combined_search",
-    "compound_query", None,
+    "compound_query", "distance_check", None,
 ]
 
 def run_tests():
@@ -39,16 +38,16 @@ def run_tests():
             error = f"{type(e).__name__}: {e}"
 
         is_correct = (actual == expected)
-        status = "✅" if is_correct else "❌"
+        status = "نجاح" if is_correct else "فشل"
         print(f"[{i:3d}/{len(TEST_BANK_V3)}] {status} متوقع={str(expected):20s} فعلي={str(actual):20s} ({elapsed}s)")
         if error:
-            print(f"      ⚠️ {error}")
+            print(f"      {error}")
 
         results.append({
             "رقم": i, "السؤال": question,
             "متوقع": expected, "فعلي": actual,
             "صحيح": is_correct, "الوقت": elapsed,
-            "الرد": reply[:200] if reply else "", "خطأ": error,
+            "الرد": reply if reply else "", "خطأ": error,
         })
         time.sleep(0.3)
 
@@ -59,9 +58,9 @@ def run_tests():
 
 
 def compute_prf(results):
-    tp = defaultdict(int) 
-    fp = defaultdict(int) 
-    fn = defaultdict(int) 
+    tp = defaultdict(int)
+    fp = defaultdict(int)
+    fn = defaultdict(int)
 
     for r in results:
         exp, act = r["متوقع"], r["فعلي"]
@@ -125,8 +124,8 @@ def save_csv(results):
         writer = csv.DictWriter(f, fieldnames=list(prf_rows[0].keys()))
         writer.writeheader()
         writer.writerows(prf_rows)
-    print("\n📄 تم حفظ: test_results_v3.csv (تفاصيل كل سؤال)")
-    print("📄 تم حفظ: prf_metrics_v3.csv (Precision/Recall/F1 لكل نوع — هاد لملحق التقرير)")
+    print("\nتم حفظ: test_results_v3.csv (تفاصيل كل سؤال)")
+    print("تم حفظ: prf_metrics_v3.csv (Precision/Recall/F1 لكل نوع — هاد لملحق التقرير)")
 
 
 if __name__ == "__main__":

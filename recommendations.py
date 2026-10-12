@@ -1,14 +1,3 @@
-'''
-يقترح اماكن مشابهه لمكان محدد ال -
-( /recommend ) الخاصه فيه هي (Endpoint)
-
-البحث عن اماكن ب استخدام نص حر ال -
-( /search ) الخاصه فيه هي (Endpoint)
-
-يعرض الاماكن حسب التصنيف ال -
-( /filter ) الخاصه فيه هي (Endpoint)
-'''
-
 from flask import Flask, request, jsonify
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -25,20 +14,22 @@ try:
     df = pd.read_csv(CSV_PATH)
 except FileNotFoundError:
     raise SystemExit(
-        f" ما لقيت ملف البيانات \"{CSV_PATH}\". تأكد إنه بنفس مجلد المشروع "
-        f"وإنه الاسم مطابق بالضبط (بما فيها حالة الأحرف)."
+        f"تعذّر العثور على ملف البيانات \"{CSV_PATH}\". يُرجى التأكد من وجوده في مجلد المشروع "
+        f"ومن تطابق اسمه تماماً (بما في ذلك حالة الأحرف)."
     )
 except pd.errors.EmptyDataError:
-    raise SystemExit(f" ملف \"{CSV_PATH}\" فاضي أو تالف — افتحيه وتأكدي إنه فيه بيانات.")
+    raise SystemExit(f"ملف البيانات \"{CSV_PATH}\" فارغ أو تالف. يُرجى التأكد من احتوائه على بيانات.")
 except Exception as e:
-    raise SystemExit(f" صار خطأ غير متوقع وإحنا عم نحمّل \"{CSV_PATH}\": {e!r}")
+    raise SystemExit(f"حدث خطأ غير متوقع أثناء تحميل ملف البيانات \"{CSV_PATH}\": {e!r}")
 
 missing_cols = [c for c in REQUIRED_COLUMNS if c not in df.columns]
 if missing_cols:
     raise SystemExit(
-        f" ملف البيانات ناقصه هالأعمدة: {missing_cols}. "
-        f"تأكدي إنه نفس ملف amman_places_final_v2.csv الأصلي ومو نسخة معدّلة بالغلط."
+        f"ملف البيانات ينقصه الأعمدة التالية: {missing_cols}. "
+        f"يُرجى التأكد من أنه نفس الملف الأصلي amman_places_final_v2.csv دون تعديل."
     )
+
+df = df.drop_duplicates(subset=["الاسم بالعربي"], keep="first").reset_index(drop=True)
 
 df['Tags'] = df['Tags'].fillna('')
 df['Description'] = df['Description'].fillna('')
@@ -53,7 +44,7 @@ try:
     tfidf_matrix = tfidf.fit_transform(df['combined_features'])
     similarity_matrix = cosine_similarity(tfidf_matrix)
 except Exception as e:
-    raise SystemExit(f" صار خطأ وإحنا عم نجهّز محرك البحث (TF-IDF): {e!r}")
+    raise SystemExit(f"حدث خطأ أثناء تجهيز محرك البحث (TF-IDF): {e!r}")
 
 
 def get_recommendations(place_name, place_id=None, top_n=10):
@@ -66,7 +57,7 @@ def get_recommendations(place_name, place_id=None, top_n=10):
         matches = matches[matches['Place ID'] == place_id]
 
     if matches.empty:
-        return None  
+        return None
 
     idx = matches.index[0]
     similarity_scores = list(enumerate(similarity_matrix[idx]))
@@ -81,20 +72,28 @@ def filter_by_category(category):
     return filtered['الاسم بالعربي'].tolist()
 
 
-def search_by_text(user_query, top_n=5):
+def search_by_text(user_query, top_n=5, include_categories=None, exclude_categories=None, price_level=None):
     user_vector = tfidf.transform([user_query])
-    similarity_scores = cosine_similarity(user_vector, tfidf_matrix)
-    similarity_scores = list(enumerate(similarity_scores[0]))
-    similarity_scores = sorted(similarity_scores, key=lambda x: x[1], reverse=True)
-    similarity_scores = similarity_scores[:top_n]
-    recommended_indices = [i[0] for i in similarity_scores]
-    return df['الاسم بالعربي'].iloc[recommended_indices].tolist()
+    scores = cosine_similarity(user_vector, tfidf_matrix)[0]
+    mask = pd.Series(True, index=df.index)
+    if include_categories:
+        include = set(include_categories)
+        mask &= df['التصنيف_قائمة'].apply(lambda cats: bool(include.intersection(cats)))
+    if exclude_categories:
+        exclude = set(exclude_categories)
+        mask &= ~df['التصنيف_قائمة'].apply(lambda cats: bool(exclude.intersection(cats)))
+    if price_level:
+        mask &= df['مستوى السعر'] == price_level
+    ratings = pd.to_numeric(df['التقييم'], errors='coerce').fillna(0)
+    candidates = [(i, scores[i], ratings.iloc[i]) for i in range(len(df)) if mask.iloc[i]]
+    candidates.sort(key=lambda c: (-round(c[1], 6), -c[2]))
+    return df['الاسم بالعربي'].iloc[[c[0] for c in candidates[:top_n]]].tolist()
 
 
 @app.route('/recommend', methods=['GET'])
 def recommend():
     place_name = request.args.get('place')
-    place_id = request.args.get('place_id') 
+    place_id = request.args.get('place_id')
 
     if not place_name:
         return jsonify({'error': 'يجب إرسال معامل place'}), 400
@@ -128,4 +127,4 @@ def search():
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False)

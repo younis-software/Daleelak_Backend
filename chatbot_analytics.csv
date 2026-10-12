@@ -1,0 +1,663 @@
+﻿timestamp,session_id,user_message,tool_used,response_time_s,had_error
+2026-10-10T20:20:28,test-v3-1,بدي قهوة بمكان هادي أذاكر فيه بعيد عن الزحمة,search_by_text,0.728,False
+2026-10-10T20:20:28,test-v3-2,وين ممكن آخذ صحابي أجانب يشوفوا شي مميز بعمان؟,search_by_text,0.404,False
+2026-10-10T20:20:29,test-v3-3,بدي مكان مناسب لجلسة عمل مع فريقي,search_by_text,0.589,False
+2026-10-10T20:20:30,test-v3-4,Where can I get authentic Jordanian mansaf?,search_by_text,0.557,False
+2026-10-10T20:20:31,test-v3-5,مكان حلو للتصوير قبل الغروب,search_by_text,0.584,False
+2026-10-10T20:20:32,test-v3-6,بدي أطلع بروح لحالي أفكر شوي,search_by_text,0.704,False
+2026-10-10T20:20:33,test-v3-7,فين أقدر آخذ أطفالي يلعبوا يوم الجمعة,search_by_text,0.354,False
+2026-10-10T20:20:34,test-v3-8,Any recommendations for a first date spot?,search_by_text,0.493,False
+2026-10-10T20:20:34,test-v3-9,بدي مكان فخم لحفلة تخرج,search_by_text,0.31,False
+2026-10-10T20:20:35,test-v3-10,وين ممكن أمشي وأتريّق الصبح بعمان,search_by_text,0.578,False
+2026-10-10T20:20:35,test-v3-11,عندكم كل المطاعم المسجلة؟ وريني ياها,filter_by_category,0.068,False
+2026-10-10T20:20:36,test-v3-12,بدي قائمة بكل الكافيهات الموجودة,filter_by_category,0.084,False
+2026-10-10T20:20:36,test-v3-13,شو كل الحدائق الموجودة عندكم؟,filter_by_category,0.059,False
+2026-10-10T20:20:37,test-v3-14,عرضيلي جميع المولات المسجلة,filter_by_category,0.069,False
+2026-10-10T20:20:37,test-v3-15,بدي أشوف كل المتاحف يلي عندكم بالنظام,filter_by_category,0.056,False
+2026-10-10T20:20:37,test-v3-16,وريني كل المساجد والأماكن الدينية الموجودة,filter_by_category,0.067,False
+2026-10-10T20:20:38,test-v3-17,شو عندكم أسواق شعبية؟ ابغى اشوفها كلها,filter_by_category,0.055,False
+2026-10-10T20:20:38,test-v3-18,عندكم كل الأماكن المائية؟ وريني ياها,filter_by_category,0.017,False
+2026-10-10T20:20:38,test-v3-19,بدي كل الأماكن الأثرية الموجودة عندكم,filter_by_category,0.054,False
+2026-10-10T20:20:39,test-v3-20,وريني جميع ملاعب كرة القدم المسجلة,filter_by_category,0.062,False
+2026-10-10T20:20:39,test-v3-21,شو كل المزارع الموجودة بالقائمة؟,filter_by_category,0.04,False
+2026-10-10T20:20:39,test-v3-22,عندكم كل المسابح؟ وريني ياها,filter_by_category,0.053,False
+2026-10-10T20:20:40,test-v3-23,بدي أشوف كل أماكن الملاهي المتوفرة,filter_by_category,0.052,False
+2026-10-10T20:20:40,test-v3-24,وريني جميع الشوارع والمناطق السياحية عندكم,filter_by_category,0.05,False
+2026-10-10T20:20:40,test-v3-25,عجبتني حدائق الملك عبدالله الثاني، شو تقترح كمان؟,get_recommendations,0.059,False
+2026-10-10T20:20:41,test-v3-26,رحت متحف السيارات الملكي وحبيته، في متاحف زيه؟,get_recommendations,0.034,False
+2026-10-10T20:20:41,test-v3-27,جربت سوق جارا وطلع حلو، أماكن شبيهة فيه؟,get_recommendations,0.04,False
+2026-10-10T20:20:41,test-v3-28,لو عجبتني مزرعة روساريو وين ممكن أروح كمان؟,get_recommendations,0.05,False
+2026-10-10T20:20:42,test-v3-29,Any places similar to Jordan Museum?,get_recommendations,0.04,False
+2026-10-10T20:20:42,test-v3-30,أماكن بتشبه قلعة عمان,get_recommendations,0.033,False
+2026-10-10T20:20:43,test-v3-31,عجبني نادي عمان لكرة القدم، شو في أماكن رياضية متله؟,get_recommendations,0.05,False
+2026-10-10T20:20:43,test-v3-32,جربت ذا أوك كافيه وحبيته، اقترحلي كافيهات زيه,get_recommendations,0.034,False
+2026-10-10T20:20:43,test-v3-33,أقرب متحف لجبل عمان,nearby_search,0.034,False
+2026-10-10T20:20:44,test-v3-34,وين أقرب سوق شعبي لوسط البلد؟,nearby_search,0.023,False
+2026-10-10T20:20:44,test-v3-35,بدي مسبح قريب من خلدا,nearby_search,0.023,False
+2026-10-10T20:20:44,test-v3-36,أقرب مول لتلاع العلي,nearby_search,0.025,False
+2026-10-10T20:20:44,test-v3-37,في مزرعة قريبة من دابوق؟,nearby_search,0.023,False
+2026-10-10T20:20:45,test-v3-38,Nearest mosque to Jabal Al-Hussein,nearby_search,0.024,False
+2026-10-10T20:20:45,test-v3-39,أقرب ملعب كرة قدم للجبيهة,nearby_search,0.026,False
+2026-10-10T20:20:45,test-v3-40,وين أقرب حديقة لصويلح؟,nearby_search,0.025,False
+2026-10-10T20:20:46,test-v3-41,كم تقييم متحف الأردن؟,place_info,0.01,False
+2026-10-10T20:20:46,test-v3-42,شو رأيك بسوق جارا، منيح؟,place_info,0.01,False
+2026-10-10T20:20:46,test-v3-43,عنوان قلعة عمان وين بالضبط؟,place_info,0.011,False
+2026-10-10T20:20:47,test-v3-44,رقم هاتف تاج مول شو؟,place_info,0.01,False
+2026-10-10T20:20:47,test-v3-45,هل حدائق الملك عبدالله الثاني مفتوحة يوم الاثنين؟,place_info,0.014,False
+2026-10-10T20:20:47,test-v3-46,احكيلي عن مزرعة سكاي فارم,place_info,0.01,False
+2026-10-10T20:20:48,test-v3-47,What's the rating of City Mall?,place_info,0.01,False
+2026-10-10T20:20:48,test-v3-48,لونا بارك مفتوح يوم السبت؟,place_info,0.014,False
+2026-10-10T20:20:48,test-v3-49,وريني كل الحدائق الرخيصة عندكم,filter_by_price,0.037,False
+2026-10-10T20:20:49,test-v3-50,عندكم كافيهات بسعر متوسط؟ وريني ياها,filter_by_price,0.038,False
+2026-10-10T20:20:49,test-v3-51,بدي أماكن مائية غالية، شو عندكم؟,filter_by_price,0.018,False
+2026-10-10T20:20:49,test-v3-52,شو كل المتاحف الرخيصة الموجودة؟,filter_by_price,0.015,False
+2026-10-10T20:20:50,test-v3-53,عندكم كل المولات الفخمة؟ وريني ياها,filter_by_price,0.035,False
+2026-10-10T20:20:50,test-v3-54,كافيه متوسط السعر قريب من الصويفية مفتوح يوم الجمعة,combined_search,0.048,False
+2026-10-10T20:20:50,test-v3-55,بدي متحف رخيص قريب من جبل عمان,combined_search,0.02,False
+2026-10-10T20:20:51,test-v3-56,مول غالي قريب من خلدا,combined_search,0.044,False
+2026-10-10T20:20:51,test-v3-57,مسجد قريب من الرابية مفتوح يوم الاحد,combined_search,0.053,False
+2026-10-10T20:20:51,test-v3-58,مسبح غالي قريب من الجبيهة,combined_search,0.039,False
+2026-10-10T20:20:52,test-v3-59,سوق شعبي متوسط السعر قريب من ماركا مفتوح يوم السبت,combined_search,0.045,False
+2026-10-10T20:20:53,test-v3-60,شو أفضل تمرين لعضلة البطن؟,,0.691,False
+2026-10-10T20:20:53,test-v3-61,احكيلي معلومة غريبة عن الفضاء,,0.408,False
+2026-10-10T20:20:54,test-v3-62,مين لاعب كرة القدم الأفضل بالتاريخ برأيك؟,,0.286,False
+2026-10-10T20:20:55,test-v3-63,What's the boiling point of water in Fahrenheit?,,0.43,False
+2026-10-10T20:20:56,test-v3-64,اكتبلي رسالة اعتذار لصديقي,,0.631,False
+2026-10-10T20:20:57,test-v3-65,شو معنى كلمة Nostalgia؟,,0.827,False
+2026-10-10T20:20:57,test-v3-66,كيف أسوي بايثون فيرتشوال إنفايرومنت؟,,0.418,False
+2026-10-10T20:20:58,test-v3-67,هل الأردن بلد آمن للسياحة؟,,0.348,False
+2026-10-10T20:20:59,test-v3-68,بديش مطعم، بدي مكان فيه طبيعة بس,search_by_text,0.616,False
+2026-10-10T20:20:59,test-v3-69,متحف,search_by_text,0.028,False
+2026-10-10T20:21:01,test-v3-70,😍 بدي مكان حلو اليوم ضروري ضروري,search_by_text,1.458,False
+2026-10-10T20:21:01,test-v3-71,مزرعه مزرعه مزرعه,search_by_text,0.025,False
+2026-10-10T20:21:02,test-v3-72,شو رأيك بحدائق الحسين، حلوة ولا لأ؟,place_info,0.01,False
+2026-10-10T20:21:07,test-v3-73,ليش سوق جارا مشهور هيك؟,search_by_text,4.919,False
+2026-10-10T20:21:07,test-v3-74,                    ,,0.0,False
+2026-10-10T20:21:11,test-v3-75,مرحبا,,3.667,False
+2026-10-10T20:21:17,test-v3-76,12345,,5.415,False
+2026-10-10T20:21:17,test-v3-77,بدي أشوف كل ألمولاات الموجوده عندكم,filter_by_category,0.062,False
+2026-10-10T20:21:21,test-v3-78,متحف الأردن قريب من جبل عمان؟,search_by_text,3.731,False
+2026-10-10T20:21:22,test-v3-79,قلعة عمان عجبتني كتير، في متلها؟,get_recommendations,0.033,False
+2026-10-10T20:21:22,test-v3-80,تاج مول تقييمه كم من 5؟,place_info,0.01,False
+2026-10-10T20:21:27,test-v3-81,"I need a place for my mom's birthday, nothing too loud",search_by_text,4.567,False
+2026-10-10T20:21:31,test-v3-82,شو الفرق بين الشاي الأخضر والأسود؟,,3.452,False
+2026-10-10T20:21:31,test-v3-83,شو الأماكن الدينية الموجودة عندكم بالضبط ومو الجوامع بس,filter_by_category,0.072,False
+2026-10-10T20:21:35,test-v3-84,بدور على مطعم إيطالي كويس,search_by_text,3.585,False
+2026-10-10T20:21:40,test-v3-85,احكيلي كم عدد سكان الأردن,,4.644,False
+2026-10-10T20:21:40,test-v3-86,عجبني مطعم ليفانت وبعدين قول لي حدائق قريبة منه,compound_query,0.088,False
+2026-10-10T20:21:47,test-v3-87,جربت سوق جارا وطلعت حلوة وبعدين احكيلي عن كافيهات قريبة منها,compound_query,6.235,False
+2026-10-10T20:21:47,test-v3-88,عجبتني حدائق الحسين وبعدين قول لي مطاعم قريبة منها,compound_query,0.061,False
+2026-10-10T20:21:48,test-v3-89,احكيلي عن متحف الأردن وبعدين قول لي كافيهات قريبة منه,compound_query,0.036,False
+2026-10-10T20:21:53,test-v3-90,شو رأيك بتاج مول وبعدين احكيلي عن مطاعم قريبة منه,compound_query,4.812,False
+2026-10-10T20:21:53,test-v3-91,وريني كل المتاحف وبعدين قول لي تقييم متحف الأردن,compound_query,0.065,False
+2026-10-10T20:21:53,test-v3-92,أقرب مول لخلدا وبعدين احكيلي عن كافيهات قريبة منه,compound_query,0.048,False
+2026-10-10T20:21:54,test-v3-93,عجبني لونا بارك وبعدين قول لي مطاعم قريبة منه,compound_query,0.059,False
+2026-10-10T20:21:54,test-v3-94,عجبني مطعم ليفانت وبعدين احكيلي عن كافيهات قريبة من عبدون,compound_query,0.06,False
+2026-10-10T20:21:54,test-v3-95,شو رأيك بحدائق الحسين وبعدين قول لي مسابح قريبة منها,compound_query,0.038,False
+2026-10-10T20:21:55,test-v3-96,عندي فضول، عرضيلي كل المطعمين المسجلين عندكم,filter_by_category,0.057,False
+2026-10-10T20:21:55,test-v3-97,بدي قائمة بكل أماكن الأكل الموجودة,filter_by_category,0.057,False
+2026-10-10T20:21:56,test-v3-98,Show me all the restaurants you have,filter_by_category,0.059,False
+2026-10-10T20:21:56,test-v3-99,وريني جميع الكوفيات يلي عندكم,filter_by_category,0.058,False
+2026-10-10T20:21:56,test-v3-100,Show me all the coffee shops you have,filter_by_category,0.057,False
+2026-10-10T20:21:57,test-v3-101,بدي أشوف كل المتنزهات الموجودة بالنظام,filter_by_category,0.062,False
+2026-10-10T20:21:57,test-v3-102,عندكم كل المتنزهات؟ وريني ياها,filter_by_category,0.063,False
+2026-10-10T20:21:57,test-v3-103,عندكم كل مراكز التسوق؟ وريني ياها الموجودة,filter_by_category,0.064,False
+2026-10-10T20:21:58,test-v3-104,List all the shopping centers you have,filter_by_category,0.065,False
+2026-10-10T20:21:58,test-v3-105,شو كل المتاحف يلي مسجلة بالنظام؟,filter_by_category,0.057,False
+2026-10-10T20:21:58,test-v3-106,Show me all the museums you have registered,filter_by_category,0.052,False
+2026-10-10T20:21:59,test-v3-107,عندكم كل الجوامع؟ وريني ياها,filter_by_category,0.06,False
+2026-10-10T20:21:59,test-v3-108,بدي أشوف كل الكنائس الموجودة عندكم,filter_by_category,0.062,False
+2026-10-10T20:21:59,test-v3-109,وريني جميع الأماكن الدينية المتوفرة,filter_by_category,0.061,False
+2026-10-10T20:22:00,test-v3-110,شو عندكم بازارات؟ ابغى اشوفها كلها,filter_by_category,0.051,False
+2026-10-10T20:22:00,test-v3-111,Show me all the souqs you have,filter_by_category,0.055,False
+2026-10-10T20:22:01,test-v3-112,بدي كل الألعاب المائية الموجودة عندكم,filter_by_category,0.015,False
+2026-10-10T20:22:01,test-v3-113,عندكم كل الأماكن التاريخية؟ وريني ياها,filter_by_category,0.052,False
+2026-10-10T20:22:01,test-v3-114,Show me all the archaeological sites you have,filter_by_category,0.049,False
+2026-10-10T20:22:02,test-v3-115,وريني جميع ملاعب الكورة المسجلة,filter_by_category,0.057,False
+2026-10-10T20:22:02,test-v3-116,عندكم كل الأماكن الرياضية؟ وريني ياها,filter_by_category,0.057,False
+2026-10-10T20:22:02,test-v3-117,شو كل المزارع الموجودة بالقائمة عندكم بالضبط؟,filter_by_category,0.04,False
+2026-10-10T20:22:03,test-v3-118,List all the farms you have,filter_by_category,0.041,False
+2026-10-10T20:22:03,test-v3-119,Show me all the pools you have,filter_by_category,0.053,False
+2026-10-10T20:22:03,test-v3-120,عندكم كل الملاهي؟ وريني ياها بالكامل,filter_by_category,0.05,False
+2026-10-10T20:22:04,test-v3-121,وريني جميع أماكن الأراجيح الموجودة,filter_by_category,0.053,False
+2026-10-10T20:22:04,test-v3-122,بدي قائمة بكل الشوارع السياحية المسجلة,filter_by_category,0.041,False
+2026-10-10T20:22:04,test-v3-123,عندكم كل المناطق السياحية؟ وريني ياها,filter_by_category,0.044,False
+2026-10-10T20:22:05,test-v3-124,وريني كل الكافيهات الرخيصة عندكم,filter_by_price,0.01,False
+2026-10-10T20:22:05,test-v3-125,بدي أماكن أكل اقتصادية، شو عندكم؟,filter_by_price,0.009,False
+2026-10-10T20:22:05,test-v3-126,عندكم كل المساجد الرخيصة؟,filter_by_price,0.04,False
+2026-10-10T20:22:06,test-v3-127,بدي مطاعم بسعر معقول، وريني ياها,filter_by_price,0.037,False
+2026-10-10T20:22:06,test-v3-128,عندكم مولات بسعر متوسط؟ وريني ياها,filter_by_price,0.009,False
+2026-10-10T20:22:06,test-v3-129,شو كل الملاعب متوسطة السعر؟,filter_by_price,0.035,False
+2026-10-10T20:22:07,test-v3-130,بدي مسابح فخمة، شو عندكم؟,filter_by_price,0.035,False
+2026-10-10T20:22:07,test-v3-131,عندكم كل المزارع الغالية؟ وريني ياها,filter_by_price,0.038,False
+2026-10-10T20:22:07,test-v3-132,وريني كل الملاهي الراقية عندكم,filter_by_price,0.035,False
+2026-10-10T20:22:08,test-v3-133,وين أقرب مول للشميساني؟,nearby_search,0.023,False
+2026-10-10T20:22:08,test-v3-134,بدي كافيه قريب من عبدون,nearby_search,0.024,False
+2026-10-10T20:22:08,test-v3-135,أقرب حديقة للدوار الأول,nearby_search,0.023,False
+2026-10-10T20:22:09,test-v3-136,في مطعم قريب من الدوار السابع؟,nearby_search,0.024,False
+2026-10-10T20:22:09,test-v3-137,وين أقرب مسجد لجبل الحسين؟,nearby_search,0.025,False
+2026-10-10T20:22:09,test-v3-138,بدي سوق شعبي قريب من الرابية,nearby_search,0.023,False
+2026-10-10T20:22:10,test-v3-139,أقرب متحف لتلاع العلي,nearby_search,0.025,False
+2026-10-10T20:22:10,test-v3-140,في ملعب كرة قدم قريب من صويلح؟,nearby_search,0.025,False
+2026-10-10T20:22:10,test-v3-141,وين أقرب حديقة لوسط البلد؟,nearby_search,0.023,False
+2026-10-10T20:22:11,test-v3-142,بدي كافيه قريب من الصويفية,nearby_search,0.025,False
+2026-10-10T20:22:11,test-v3-143,أقرب سوق شعبي لماركا,nearby_search,0.023,False
+2026-10-10T20:22:11,test-v3-144,في مول قريب من طبربور؟,nearby_search,0.023,False
+2026-10-10T20:22:12,test-v3-145,وين أقرب مطعم لأبو نصير؟,nearby_search,0.023,False
+2026-10-10T20:22:12,test-v3-146,أقرب مزرعة لدابوق,nearby_search,0.023,False
+2026-10-10T20:22:12,test-v3-147,بدي مسبح قريب من ناعور,nearby_search,0.035,False
+2026-10-10T20:22:13,test-v3-148,أقرب حديقة لمرج الحمام,nearby_search,0.029,False
+2026-10-10T20:22:13,test-v3-149,Nearest mall to Khalda,nearby_search,0.033,False
+2026-10-10T20:22:13,test-v3-150,Nearest museum to Downtown,nearby_search,0.026,False
+2026-10-10T20:22:14,test-v3-151,Cafe near Sweifieh please,nearby_search,0.024,False
+2026-10-10T20:22:14,test-v3-152,كم تقييم متحف السيارات الملكي؟,place_info,0.01,False
+2026-10-10T20:22:14,test-v3-153,رقم هاتف مطعم ليفانت شو؟,place_info,0.01,False
+2026-10-10T20:22:15,test-v3-154,عنوان سيتي مول وين بالضبط؟,place_info,0.01,False
+2026-10-10T20:22:15,test-v3-155,احكيلي عن مسجد الملك عبد الله,place_info,0.011,False
+2026-10-10T20:22:15,test-v3-156,هل سوق جارا مفتوح يوم السبت؟,place_info,0.012,False
+2026-10-10T20:22:15,test-v3-157,تفاصيل تاج مول شو ممكن تعرفيني عليها؟,place_info,0.013,False
+2026-10-10T20:22:16,test-v3-158,Jordan Museum rating please?,place_info,0.01,False
+2026-10-10T20:22:16,test-v3-159,مزرعة سكاي فارم مفتوحة يوم الجمعة؟,place_info,0.016,False
+2026-10-10T20:22:16,test-v3-160,تفاصيل عن رومي كافيه لو سمحتِ,place_info,0.013,False
+2026-10-10T20:22:17,test-v3-161,كم تقييم العبدلي مول؟,place_info,0.01,False
+2026-10-10T20:22:17,test-v3-162,Address of Royal Automobile Museum please,place_info,0.01,False
+2026-10-10T20:22:17,test-v3-163,مسبح المدينة المغطى مفتوح يوم الاثنين؟,place_info,0.012,False
+2026-10-10T20:22:18,test-v3-164,رشحلي أماكن متل متحف السيارات الملكي,get_recommendations,0.034,False
+2026-10-10T20:22:18,test-v3-165,جربت مطعم ليفانت وعجبني كتير، في متله؟,get_recommendations,0.034,False
+2026-10-10T20:22:18,test-v3-166,لو حبيت تاج مول وين بعد ممكن أروح؟,get_recommendations,0.033,False
+2026-10-10T20:22:19,test-v3-167,عجبتني حدائق الحسين، شو تقترح كمان؟,get_recommendations,0.034,False
+2026-10-10T20:22:19,test-v3-168,أماكن بتشبه سوق الوحدات الشعبي,get_recommendations,0.046,False
+2026-10-10T20:22:19,test-v3-169,Any places similar to Luna park?,get_recommendations,0.035,False
+2026-10-10T20:22:20,test-v3-170,قترحلي كافيهات متل ذا أوك كافيه,get_recommendations,0.078,False
+2026-10-10T20:22:20,test-v3-171,عجبني نادي عمان لكرة القدم، في متله؟,get_recommendations,0.033,False
+2026-10-10T20:22:20,test-v3-172,بدي مطعم مفتوح يوم الجمعة,combined_search,0.036,False
+2026-10-10T20:22:21,test-v3-173,كافيه رخيص مفتوح يوم السبت,combined_search,0.058,False
+2026-10-10T20:22:21,test-v3-174,بدي مكان قريب من الشميساني مفتوح يوم الاحد,combined_search,0.062,False
+2026-10-10T20:22:22,test-v3-175,بدي مول فخم قريب من خلدا,combined_search,0.04,False
+2026-10-10T20:22:22,test-v3-176,مطعم رخيص قريب من عبدون,combined_search,0.042,False
+2026-10-10T20:22:22,test-v3-177,كافيه متوسط السعر قريب من تلاع العلي,combined_search,0.039,False
+2026-10-10T20:22:23,test-v3-178,مسجد مفتوح يوم الجمعة قريب من الرابية,combined_search,0.043,False
+2026-10-10T20:22:23,test-v3-179,مسبح غالي قريب من الجبيهة مفتوح يوم السبت,combined_search,0.042,False
+2026-10-10T20:22:23,test-v3-180,مطعم متوسط السعر مفتوح يوم الخميس,combined_search,0.036,False
+2026-10-10T20:22:24,test-v3-181,بدي حديقة مفتوحة يوم الاثنين قريبة من وسط البلد,combined_search,0.045,False
+2026-10-10T20:22:24,test-v3-182,احكيلي عن متحف السيارات الملكي وبعدين احكيلي عن كافيهات قريبة منه,compound_query,0.034,False
+2026-10-10T20:22:24,test-v3-183,شو رأيك بسوق جارا وبعدين قول لي مطاعم قريبة منه,compound_query,0.032,False
+2026-10-10T20:22:25,test-v3-184,عجبني رومي كافيه وبعدين قول لي حدائق قريبة منه,compound_query,0.061,False
+2026-10-10T20:22:25,test-v3-185,بدي أشوف كل المتاحف وكمان قول لي تقييم متحف الأردن,compound_query,0.063,False
+2026-10-10T20:22:25,test-v3-186,أقرب مطعم لعبدون وبعدين احكيلي عن كافيهات قريبة منه,compound_query,0.046,False
+2026-10-10T20:22:26,test-v3-187,عجبتني حدائق الملك عبدالله الثاني وكمان احكيلي عن مطاعم قريبة منها,compound_query,0.06,False
+2026-10-10T20:22:26,test-v3-188,تاج مول تقييمه كم and then tell me about cafes near it,compound_query,0.033,False
+2026-10-10T20:22:26,test-v3-189,عجبني سيتي مول وبعدين قول لي مطاعم قريبة منه,compound_query,0.059,False
+2026-10-10T20:22:27,test-v3-190,بدي قعدة هادية بعيد عن الضجة,search_by_text,0.635,False
+2026-10-10T20:22:28,test-v3-191,وين أقدر آخذ صحابي الأجانب يوم الجمعة يشوفوا شي تراثي؟,search_by_text,0.605,False
+2026-10-10T20:22:29,test-v3-192,مكان مريح أقرا فيه كتاب,search_by_text,0.513,False
+2026-10-10T20:22:30,test-v3-193,Where can I try local Jordanian sweets?,search_by_text,0.629,False
+2026-10-10T20:22:31,test-v3-194,بدي مكان أحتفل فيه بعيد ميلاد صغير,search_by_text,0.499,False
+2026-10-10T20:22:32,test-v3-195,أبغى مكان يصور فيه أهل انستغرام,search_by_text,0.464,False
+2026-10-10T20:22:33,test-v3-196,Something chill for a Friday evening with friends,search_by_text,0.691,False
+2026-10-10T20:22:33,test-v3-197,وين ممكن أطلع مع عيلتي يوم العطلة,search_by_text,0.616,False
+2026-10-10T20:22:34,test-v3-198,بدي مكان يناسب كبار السن يمشوا فيه بهدوء,search_by_text,0.514,False
+2026-10-10T20:22:38,test-v3-199,Good spot to watch the sunset in Amman,search_by_text,3.697,False
+2026-10-10T20:22:39,test-v3-200,شو أحسن طريقة أتعلم فيها بايثون بسرعة؟,,0.584,False
+2026-10-10T20:22:44,test-v3-201,احكيلي نكتة قصيرة,,4.722,False
+2026-10-10T20:22:45,test-v3-202,كم عدد الكواكب بالمجموعة الشمسية؟,,0.268,False
+2026-10-10T20:22:50,test-v3-203,What is 15% of 200?,,4.674,False
+2026-10-10T20:22:51,test-v3-204,"ساعدني أحسب متوسط ثلاث درجات: 85, 90, 78",,0.599,False
+2026-10-10T20:22:54,test-v3-205,مين مخترع المصباح الكهربائي؟,,3.293,False
+2026-10-10T20:22:58,test-v3-206,اكتبلي دعوة لحفلة تخرج,,3.678,False
+2026-10-10T20:22:59,test-v3-207,What is the difference between AI and machine learning?,,0.626,False
+2026-10-10T20:23:00,test-v3-208,كيف اسوي حساب بنكي بالأردن؟,,0.535,False
+2026-10-10T20:23:00,test-v3-209,عندكم    كل    المتاحف   ,filter_by_category,0.057,False
+2026-10-10T20:23:01,test-v3-210,عَنْدَكُمْ كُلّ الْمَطَاعِمِ,filter_by_category,0.057,False
+2026-10-10T20:23:02,test-v3-211,مطعمممممم,,0.797,False
+2026-10-10T20:23:06,test-v3-212,😂😂😂,,4.007,False
+2026-10-10T20:23:07,test-v3-213,...,,0.478,False
+2026-10-10T20:23:10,test-v3-214,؟؟؟؟؟,,2.538,False
+2026-10-10T20:23:15,test-v3-215,ok,,4.674,False
+2026-10-10T20:23:20,test-v3-216,test test test,,4.538,False
+2026-10-11T21:36:30,test-v3-1,بدي قهوة بمكان هادي أذاكر فيه بعيد عن الزحمة,search_by_text,19.277,False
+2026-10-11T21:36:31,test-v3-2,وين ممكن آخذ صحابي أجانب يشوفوا شي مميز بعمان؟,search_by_text,0.743,False
+2026-10-11T21:36:32,test-v3-3,بدي مكان مناسب لجلسة عمل مع فريقي,search_by_text,0.388,False
+2026-10-11T21:36:33,test-v3-4,Where can I get authentic Jordanian mansaf?,search_by_text,0.61,False
+2026-10-11T21:36:34,test-v3-5,مكان حلو للتصوير قبل الغروب,search_by_text,0.573,False
+2026-10-11T21:36:35,test-v3-6,بدي أطلع بروح لحالي أفكر شوي,search_by_text,0.751,False
+2026-10-11T21:36:36,test-v3-7,فين أقدر آخذ أطفالي يلعبوا يوم الجمعة,search_by_text,0.681,False
+2026-10-11T21:36:37,test-v3-8,Any recommendations for a first date spot?,search_by_text,0.504,False
+2026-10-11T21:36:38,test-v3-9,بدي مكان فخم لحفلة تخرج,search_by_text,0.495,False
+2026-10-11T21:36:39,test-v3-10,وين ممكن أمشي وأتريّق الصبح بعمان,search_by_text,0.68,False
+2026-10-11T21:36:39,test-v3-11,عندكم كل المطاعم المسجلة؟ وريني ياها,filter_by_category,0.077,False
+2026-10-11T21:36:39,test-v3-12,بدي قائمة بكل الكافيهات الموجودة,filter_by_category,0.09,False
+2026-10-11T21:36:40,test-v3-13,شو كل الحدائق الموجودة عندكم؟,filter_by_category,0.061,False
+2026-10-11T21:36:40,test-v3-14,عرضيلي جميع المولات المسجلة,filter_by_category,0.064,False
+2026-10-11T21:36:40,test-v3-15,بدي أشوف كل المتاحف يلي عندكم بالنظام,filter_by_category,0.069,False
+2026-10-11T21:36:41,test-v3-16,وريني كل المساجد والأماكن الدينية الموجودة,filter_by_category,0.104,False
+2026-10-11T21:36:41,test-v3-17,شو عندكم أسواق شعبية؟ ابغى اشوفها كلها,filter_by_category,0.053,False
+2026-10-11T21:36:42,test-v3-18,عندكم كل الأماكن المائية؟ وريني ياها,filter_by_category,0.015,False
+2026-10-11T21:36:42,test-v3-19,بدي كل الأماكن الأثرية الموجودة عندكم,filter_by_category,0.056,False
+2026-10-11T21:36:42,test-v3-20,وريني جميع ملاعب كرة القدم المسجلة,filter_by_category,0.07,False
+2026-10-11T21:36:43,test-v3-21,شو كل المزارع الموجودة بالقائمة؟,filter_by_category,0.04,False
+2026-10-11T21:36:43,test-v3-22,عندكم كل المسابح؟ وريني ياها,filter_by_category,0.063,False
+2026-10-11T21:36:43,test-v3-23,بدي أشوف كل أماكن الملاهي المتوفرة,filter_by_category,0.06,False
+2026-10-11T21:36:44,test-v3-24,وريني جميع الشوارع والمناطق السياحية عندكم,filter_by_category,0.044,False
+2026-10-11T21:36:44,test-v3-25,عجبتني حدائق الملك عبدالله الثاني، شو تقترح كمان؟,get_recommendations,0.035,False
+2026-10-11T21:36:44,test-v3-26,رحت متحف السيارات الملكي وحبيته، في متاحف زيه؟,get_recommendations,0.036,False
+2026-10-11T21:36:45,test-v3-27,جربت سوق جارا وطلع حلو، أماكن شبيهة فيه؟,get_recommendations,0.034,False
+2026-10-11T21:36:45,test-v3-28,لو عجبتني مزرعة روساريو وين ممكن أروح كمان؟,get_recommendations,0.042,False
+2026-10-11T21:36:45,test-v3-29,Any places similar to Jordan Museum?,get_recommendations,0.046,False
+2026-10-11T21:36:46,test-v3-30,أماكن بتشبه قلعة عمان,get_recommendations,0.045,False
+2026-10-11T21:36:46,test-v3-31,عجبني نادي عمان لكرة القدم، شو في أماكن رياضية متله؟,get_recommendations,0.048,False
+2026-10-11T21:36:46,test-v3-32,جربت ذا أوك كافيه وحبيته، اقترحلي كافيهات زيه,get_recommendations,0.08,False
+2026-10-11T21:36:47,test-v3-33,أقرب متحف لجبل عمان,nearby_search,0.031,False
+2026-10-11T21:36:47,test-v3-34,وين أقرب سوق شعبي لوسط البلد؟,nearby_search,0.034,False
+2026-10-11T21:36:47,test-v3-35,بدي مسبح قريب من خلدا,nearby_search,0.044,False
+2026-10-11T21:36:48,test-v3-36,أقرب مول لتلاع العلي,nearby_search,0.032,False
+2026-10-11T21:36:48,test-v3-37,في مزرعة قريبة من دابوق؟,nearby_search,0.029,False
+2026-10-11T21:36:48,test-v3-38,Nearest mosque to Jabal Al-Hussein,nearby_search,0.03,False
+2026-10-11T21:36:49,test-v3-39,أقرب ملعب كرة قدم للجبيهة,nearby_search,0.029,False
+2026-10-11T21:36:49,test-v3-40,وين أقرب حديقة لصويلح؟,nearby_search,0.036,False
+2026-10-11T21:36:49,test-v3-41,كم تقييم متحف الأردن؟,place_info,0.015,False
+2026-10-11T21:36:50,test-v3-42,شو رأيك بسوق جارا، منيح؟,place_info,0.01,False
+2026-10-11T21:36:50,test-v3-43,عنوان قلعة عمان وين بالضبط؟,place_info,0.012,False
+2026-10-11T21:36:50,test-v3-44,رقم هاتف تاج مول شو؟,place_info,0.01,False
+2026-10-11T21:36:51,test-v3-45,هل حدائق الملك عبدالله الثاني مفتوحة يوم الاثنين؟,place_info,0.013,False
+2026-10-11T21:36:51,test-v3-46,احكيلي عن مزرعة سكاي فارم,place_info,0.01,False
+2026-10-11T21:36:51,test-v3-47,What's the rating of City Mall?,place_info,0.011,False
+2026-10-11T21:36:52,test-v3-48,لونا بارك مفتوح يوم السبت؟,place_info,0.013,False
+2026-10-11T21:36:52,test-v3-49,وريني كل الحدائق الرخيصة عندكم,filter_by_price,0.061,False
+2026-10-11T21:36:52,test-v3-50,عندكم كافيهات بسعر متوسط؟ وريني ياها,filter_by_price,0.045,False
+2026-10-11T21:36:53,test-v3-51,بدي أماكن مائية غالية، شو عندكم؟,filter_by_price,0.041,False
+2026-10-11T21:36:53,test-v3-52,شو كل المتاحف الرخيصة الموجودة؟,filter_by_price,0.017,False
+2026-10-11T21:36:53,test-v3-53,عندكم كل المولات الفخمة؟ وريني ياها,filter_by_price,0.039,False
+2026-10-11T21:36:54,test-v3-54,كافيه متوسط السعر قريب من الصويفية مفتوح يوم الجمعة,combined_search,0.06,False
+2026-10-11T21:36:54,test-v3-55,بدي متحف رخيص قريب من جبل عمان,combined_search,0.024,False
+2026-10-11T21:36:54,test-v3-56,مول غالي قريب من خلدا,combined_search,0.05,False
+2026-10-11T21:36:55,test-v3-57,مسجد قريب من الرابية مفتوح يوم الاحد,combined_search,0.052,False
+2026-10-11T21:36:55,test-v3-58,مسبح غالي قريب من الجبيهة,combined_search,0.059,False
+2026-10-11T21:36:55,test-v3-59,سوق شعبي متوسط السعر قريب من ماركا مفتوح يوم السبت,combined_search,0.055,False
+2026-10-11T21:37:27,test-v3-60,شو أفضل تمرين لعضلة البطن؟,,31.364,False
+2026-10-11T21:37:28,test-v3-61,احكيلي معلومة غريبة عن الفضاء,,0.508,False
+2026-10-11T21:37:29,test-v3-62,مين لاعب كرة القدم الأفضل بالتاريخ برأيك؟,,0.533,False
+2026-10-11T21:37:29,test-v3-63,What's the boiling point of water in Fahrenheit?,,0.359,False
+2026-10-11T21:37:31,test-v3-64,اكتبلي رسالة اعتذار لصديقي,,0.871,False
+2026-10-11T21:37:32,test-v3-65,شو معنى كلمة Nostalgia؟,,0.632,False
+2026-10-11T21:37:33,test-v3-66,كيف أسوي بايثون فيرتشوال إنفايرومنت؟,,0.983,False
+2026-10-11T21:37:34,test-v3-67,هل الأردن بلد آمن للسياحة؟,,0.666,False
+2026-10-11T21:37:35,test-v3-68,بديش مطعم، بدي مكان فيه طبيعة بس,search_by_text,0.529,False
+2026-10-11T21:37:35,test-v3-69,متحف,search_by_text,0.028,False
+2026-10-11T21:37:36,test-v3-70,😍 بدي مكان حلو اليوم ضروري ضروري,search_by_text,0.595,False
+2026-10-11T21:37:36,test-v3-71,مزرعه مزرعه مزرعه,search_by_text,0.032,False
+2026-10-11T21:37:37,test-v3-72,شو رأيك بحدائق الحسين، حلوة ولا لأ؟,place_info,0.013,False
+2026-10-11T21:37:38,test-v3-73,ليش سوق جارا مشهور هيك؟,search_by_text,0.805,False
+2026-10-11T21:37:38,test-v3-74,                    ,,0.0,False
+2026-10-11T21:37:39,test-v3-75,مرحبا,,0.524,False
+2026-10-11T21:37:40,test-v3-76,12345,,0.541,False
+2026-10-11T21:37:40,test-v3-77,بدي أشوف كل ألمولاات الموجوده عندكم,filter_by_category,0.07,False
+2026-10-11T21:37:41,test-v3-78,متحف الأردن قريب من جبل عمان؟,search_by_text,0.58,False
+2026-10-11T21:37:41,test-v3-79,قلعة عمان عجبتني كتير، في متلها؟,get_recommendations,0.059,False
+2026-10-11T21:37:42,test-v3-80,تاج مول تقييمه كم من 5؟,place_info,0.013,False
+2026-10-11T21:37:42,test-v3-81,"I need a place for my mom's birthday, nothing too loud",search_by_text,0.565,False
+2026-10-11T21:37:43,test-v3-82,شو الفرق بين الشاي الأخضر والأسود؟,,0.54,False
+2026-10-11T21:37:44,test-v3-83,شو الأماكن الدينية الموجودة عندكم بالضبط ومو الجوامع بس,filter_by_category,0.072,False
+2026-10-11T21:37:48,test-v3-84,بدور على مطعم إيطالي كويس,search_by_text,3.808,False
+2026-10-11T21:37:51,test-v3-85,احكيلي كم عدد سكان الأردن,,3.368,False
+2026-10-11T21:37:52,test-v3-86,عجبني مطعم ليفانت وبعدين قول لي حدائق قريبة منه,compound_query,0.074,False
+2026-10-11T21:38:04,test-v3-87,جربت سوق جارا وطلعت حلوة وبعدين احكيلي عن كافيهات قريبة منها,compound_query,11.809,False
+2026-10-11T21:38:04,test-v3-88,عجبتني حدائق الحسين وبعدين قول لي مطاعم قريبة منها,compound_query,0.072,False
+2026-10-11T21:38:05,test-v3-89,احكيلي عن متحف الأردن وبعدين قول لي كافيهات قريبة منه,compound_query,0.046,False
+2026-10-11T21:38:05,test-v3-90,شو رأيك بتاج مول وبعدين احكيلي عن مطاعم قريبة منه,compound_query,0.038,False
+2026-10-11T21:38:05,test-v3-91,وريني كل المتاحف وبعدين قول لي تقييم متحف الأردن,compound_query,0.081,False
+2026-10-11T21:38:06,test-v3-92,أقرب مول لخلدا وبعدين احكيلي عن كافيهات قريبة منه,compound_query,0.054,False
+2026-10-11T21:38:06,test-v3-93,عجبني لونا بارك وبعدين قول لي مطاعم قريبة منه,compound_query,0.089,False
+2026-10-11T21:38:06,test-v3-94,عجبني مطعم ليفانت وبعدين احكيلي عن كافيهات قريبة من عبدون,compound_query,0.098,False
+2026-10-11T21:38:07,test-v3-95,شو رأيك بحدائق الحسين وبعدين قول لي مسابح قريبة منها,compound_query,0.042,False
+2026-10-11T21:38:07,test-v3-96,عندي فضول، عرضيلي كل المطعمين المسجلين عندكم,filter_by_category,0.081,False
+2026-10-11T21:38:08,test-v3-97,بدي قائمة بكل أماكن الأكل الموجودة,filter_by_category,0.092,False
+2026-10-11T21:38:08,test-v3-98,Show me all the restaurants you have,filter_by_category,0.064,False
+2026-10-11T21:38:08,test-v3-99,وريني جميع الكوفيات يلي عندكم,filter_by_category,0.072,False
+2026-10-11T21:38:09,test-v3-100,Show me all the coffee shops you have,filter_by_category,0.069,False
+2026-10-11T21:38:09,test-v3-101,بدي أشوف كل المتنزهات الموجودة بالنظام,filter_by_category,0.077,False
+2026-10-11T21:38:09,test-v3-102,عندكم كل المتنزهات؟ وريني ياها,filter_by_category,0.064,False
+2026-10-11T21:38:10,test-v3-103,عندكم كل مراكز التسوق؟ وريني ياها الموجودة,filter_by_category,0.058,False
+2026-10-11T21:38:10,test-v3-104,List all the shopping centers you have,filter_by_category,0.061,False
+2026-10-11T21:38:11,test-v3-105,شو كل المتاحف يلي مسجلة بالنظام؟,filter_by_category,0.054,False
+2026-10-11T21:38:11,test-v3-106,Show me all the museums you have registered,filter_by_category,0.057,False
+2026-10-11T21:38:11,test-v3-107,عندكم كل الجوامع؟ وريني ياها,filter_by_category,0.067,False
+2026-10-11T21:38:12,test-v3-108,بدي أشوف كل الكنائس الموجودة عندكم,filter_by_category,0.068,False
+2026-10-11T21:38:12,test-v3-109,وريني جميع الأماكن الدينية المتوفرة,filter_by_category,0.057,False
+2026-10-11T21:38:12,test-v3-110,شو عندكم بازارات؟ ابغى اشوفها كلها,filter_by_category,0.048,False
+2026-10-11T21:38:13,test-v3-111,Show me all the souqs you have,filter_by_category,0.059,False
+2026-10-11T21:38:13,test-v3-112,بدي كل الألعاب المائية الموجودة عندكم,filter_by_category,0.016,False
+2026-10-11T21:38:13,test-v3-113,عندكم كل الأماكن التاريخية؟ وريني ياها,filter_by_category,0.051,False
+2026-10-11T21:38:14,test-v3-114,Show me all the archaeological sites you have,filter_by_category,0.048,False
+2026-10-11T21:38:14,test-v3-115,وريني جميع ملاعب الكورة المسجلة,filter_by_category,0.069,False
+2026-10-11T21:38:14,test-v3-116,عندكم كل الأماكن الرياضية؟ وريني ياها,filter_by_category,0.059,False
+2026-10-11T21:38:15,test-v3-117,شو كل المزارع الموجودة بالقائمة عندكم بالضبط؟,filter_by_category,0.046,False
+2026-10-11T21:38:15,test-v3-118,List all the farms you have,filter_by_category,0.043,False
+2026-10-11T21:38:16,test-v3-119,Show me all the pools you have,filter_by_category,0.055,False
+2026-10-11T21:38:16,test-v3-120,عندكم كل الملاهي؟ وريني ياها بالكامل,filter_by_category,0.053,False
+2026-10-11T21:38:16,test-v3-121,وريني جميع أماكن الأراجيح الموجودة,filter_by_category,0.075,False
+2026-10-11T21:38:17,test-v3-122,بدي قائمة بكل الشوارع السياحية المسجلة,filter_by_category,0.073,False
+2026-10-11T21:38:17,test-v3-123,عندكم كل المناطق السياحية؟ وريني ياها,filter_by_category,0.045,False
+2026-10-11T21:38:17,test-v3-124,وريني كل الكافيهات الرخيصة عندكم,filter_by_price,0.009,False
+2026-10-11T21:38:18,test-v3-125,بدي أماكن أكل اقتصادية، شو عندكم؟,filter_by_price,0.008,False
+2026-10-11T21:38:18,test-v3-126,عندكم كل المساجد الرخيصة؟,filter_by_price,0.039,False
+2026-10-11T21:38:18,test-v3-127,بدي مطاعم بسعر معقول، وريني ياها,filter_by_price,0.036,False
+2026-10-11T21:38:19,test-v3-128,عندكم مولات بسعر متوسط؟ وريني ياها,filter_by_price,0.012,False
+2026-10-11T21:38:19,test-v3-129,شو كل الملاعب متوسطة السعر؟,filter_by_price,0.038,False
+2026-10-11T21:38:19,test-v3-130,بدي مسابح فخمة، شو عندكم؟,filter_by_price,0.034,False
+2026-10-11T21:38:20,test-v3-131,عندكم كل المزارع الغالية؟ وريني ياها,filter_by_price,0.041,False
+2026-10-11T21:38:20,test-v3-132,وريني كل الملاهي الراقية عندكم,filter_by_price,0.05,False
+2026-10-11T21:38:20,test-v3-133,وين أقرب مول للشميساني؟,nearby_search,0.029,False
+2026-10-11T21:38:21,test-v3-134,بدي كافيه قريب من عبدون,nearby_search,0.025,False
+2026-10-11T21:38:21,test-v3-135,أقرب حديقة للدوار الأول,nearby_search,0.023,False
+2026-10-11T21:38:21,test-v3-136,في مطعم قريب من الدوار السابع؟,nearby_search,0.024,False
+2026-10-11T21:38:22,test-v3-137,وين أقرب مسجد لجبل الحسين؟,nearby_search,0.03,False
+2026-10-11T21:38:22,test-v3-138,بدي سوق شعبي قريب من الرابية,nearby_search,0.023,False
+2026-10-11T21:38:22,test-v3-139,أقرب متحف لتلاع العلي,nearby_search,0.024,False
+2026-10-11T21:38:23,test-v3-140,في ملعب كرة قدم قريب من صويلح؟,nearby_search,0.026,False
+2026-10-11T21:38:23,test-v3-141,وين أقرب حديقة لوسط البلد؟,nearby_search,0.024,False
+2026-10-11T21:38:23,test-v3-142,بدي كافيه قريب من الصويفية,nearby_search,0.026,False
+2026-10-11T21:38:24,test-v3-143,أقرب سوق شعبي لماركا,nearby_search,0.028,False
+2026-10-11T21:38:24,test-v3-144,في مول قريب من طبربور؟,nearby_search,0.023,False
+2026-10-11T21:38:24,test-v3-145,وين أقرب مطعم لأبو نصير؟,nearby_search,0.024,False
+2026-10-11T21:38:25,test-v3-146,أقرب مزرعة لدابوق,nearby_search,0.024,False
+2026-10-11T21:38:25,test-v3-147,بدي مسبح قريب من ناعور,nearby_search,0.023,False
+2026-10-11T21:38:25,test-v3-148,أقرب حديقة لمرج الحمام,nearby_search,0.023,False
+2026-10-11T21:38:26,test-v3-149,Nearest mall to Khalda,nearby_search,0.027,False
+2026-10-11T21:38:26,test-v3-150,Nearest museum to Downtown,nearby_search,0.027,False
+2026-10-11T21:38:26,test-v3-151,Cafe near Sweifieh please,nearby_search,0.023,False
+2026-10-11T21:38:26,test-v3-152,كم تقييم متحف السيارات الملكي؟,place_info,0.01,False
+2026-10-11T21:38:27,test-v3-153,رقم هاتف مطعم ليفانت شو؟,place_info,0.01,False
+2026-10-11T21:38:27,test-v3-154,عنوان سيتي مول وين بالضبط؟,place_info,0.011,False
+2026-10-11T21:38:27,test-v3-155,احكيلي عن مسجد الملك عبد الله,place_info,0.01,False
+2026-10-11T21:38:28,test-v3-156,هل سوق جارا مفتوح يوم السبت؟,place_info,0.013,False
+2026-10-11T21:38:28,test-v3-157,تفاصيل تاج مول شو ممكن تعرفيني عليها؟,place_info,0.011,False
+2026-10-11T21:38:28,test-v3-158,Jordan Museum rating please?,place_info,0.01,False
+2026-10-11T21:38:29,test-v3-159,مزرعة سكاي فارم مفتوحة يوم الجمعة؟,place_info,0.013,False
+2026-10-11T21:38:29,test-v3-160,تفاصيل عن رومي كافيه لو سمحتِ,place_info,0.01,False
+2026-10-11T21:38:29,test-v3-161,كم تقييم العبدلي مول؟,place_info,0.01,False
+2026-10-11T21:38:30,test-v3-162,Address of Royal Automobile Museum please,place_info,0.011,False
+2026-10-11T21:38:30,test-v3-163,مسبح المدينة المغطى مفتوح يوم الاثنين؟,place_info,0.013,False
+2026-10-11T21:38:30,test-v3-164,رشحلي أماكن متل متحف السيارات الملكي,get_recommendations,0.037,False
+2026-10-11T21:38:31,test-v3-165,جربت مطعم ليفانت وعجبني كتير، في متله؟,get_recommendations,0.042,False
+2026-10-11T21:38:31,test-v3-166,لو حبيت تاج مول وين بعد ممكن أروح؟,get_recommendations,0.033,False
+2026-10-11T21:38:31,test-v3-167,عجبتني حدائق الحسين، شو تقترح كمان؟,get_recommendations,0.033,False
+2026-10-11T21:38:32,test-v3-168,أماكن بتشبه سوق الوحدات الشعبي,get_recommendations,0.039,False
+2026-10-11T21:38:32,test-v3-169,Any places similar to Luna park?,get_recommendations,0.033,False
+2026-10-11T21:38:32,test-v3-170,قترحلي كافيهات متل ذا أوك كافيه,get_recommendations,0.034,False
+2026-10-11T21:38:33,test-v3-171,عجبني نادي عمان لكرة القدم، في متله؟,get_recommendations,0.034,False
+2026-10-11T21:38:33,test-v3-172,بدي مطعم مفتوح يوم الجمعة,combined_search,0.037,False
+2026-10-11T21:38:33,test-v3-173,كافيه رخيص مفتوح يوم السبت,combined_search,0.061,False
+2026-10-11T21:38:34,test-v3-174,بدي مكان قريب من الشميساني مفتوح يوم الاحد,combined_search,0.059,False
+2026-10-11T21:38:34,test-v3-175,بدي مول فخم قريب من خلدا,combined_search,0.039,False
+2026-10-11T21:38:34,test-v3-176,مطعم رخيص قريب من عبدون,combined_search,0.043,False
+2026-10-11T21:38:35,test-v3-177,كافيه متوسط السعر قريب من تلاع العلي,combined_search,0.042,False
+2026-10-11T21:38:35,test-v3-178,مسجد مفتوح يوم الجمعة قريب من الرابية,combined_search,0.048,False
+2026-10-11T21:38:35,test-v3-179,مسبح غالي قريب من الجبيهة مفتوح يوم السبت,combined_search,0.044,False
+2026-10-11T21:38:36,test-v3-180,مطعم متوسط السعر مفتوح يوم الخميس,combined_search,0.037,False
+2026-10-11T21:38:36,test-v3-181,بدي حديقة مفتوحة يوم الاثنين قريبة من وسط البلد,combined_search,0.056,False
+2026-10-11T21:38:36,test-v3-182,احكيلي عن متحف السيارات الملكي وبعدين احكيلي عن كافيهات قريبة منه,compound_query,0.041,False
+2026-10-11T21:38:37,test-v3-183,شو رأيك بسوق جارا وبعدين قول لي مطاعم قريبة منه,compound_query,0.033,False
+2026-10-11T21:38:37,test-v3-184,عجبني رومي كافيه وبعدين قول لي حدائق قريبة منه,compound_query,0.066,False
+2026-10-11T21:38:38,test-v3-185,بدي أشوف كل المتاحف وكمان قول لي تقييم متحف الأردن,compound_query,0.07,False
+2026-10-11T21:38:38,test-v3-186,أقرب مطعم لعبدون وبعدين احكيلي عن كافيهات قريبة منه,compound_query,0.049,False
+2026-10-11T21:38:38,test-v3-187,عجبتني حدائق الملك عبدالله الثاني وكمان احكيلي عن مطاعم قريبة منها,compound_query,0.057,False
+2026-10-11T21:38:39,test-v3-188,تاج مول تقييمه كم and then tell me about cafes near it,compound_query,0.039,False
+2026-10-11T21:38:39,test-v3-189,عجبني سيتي مول وبعدين قول لي مطاعم قريبة منه,compound_query,0.059,False
+2026-10-11T21:38:40,test-v3-190,بدي قعدة هادية بعيد عن الضجة,search_by_text,0.693,False
+2026-10-11T21:38:41,test-v3-191,وين أقدر آخذ صحابي الأجانب يوم الجمعة يشوفوا شي تراثي؟,search_by_text,0.351,False
+2026-10-11T21:38:42,test-v3-192,مكان مريح أقرا فيه كتاب,search_by_text,0.617,False
+2026-10-11T21:38:42,test-v3-193,Where can I try local Jordanian sweets?,search_by_text,0.536,False
+2026-10-11T21:38:43,test-v3-194,بدي مكان أحتفل فيه بعيد ميلاد صغير,search_by_text,0.557,False
+2026-10-11T21:38:44,test-v3-195,أبغى مكان يصور فيه أهل انستغرام,search_by_text,0.362,False
+2026-10-11T21:38:45,test-v3-196,Something chill for a Friday evening with friends,search_by_text,0.43,False
+2026-10-11T21:38:45,test-v3-197,وين ممكن أطلع مع عيلتي يوم العطلة,search_by_text,0.386,False
+2026-10-11T21:38:46,test-v3-198,بدي مكان يناسب كبار السن يمشوا فيه بهدوء,search_by_text,0.38,False
+2026-10-11T21:38:47,test-v3-199,Good spot to watch the sunset in Amman,search_by_text,0.534,False
+2026-10-11T21:38:53,test-v3-200,شو أحسن طريقة أتعلم فيها بايثون بسرعة؟,,5.428,False
+2026-10-11T21:38:57,test-v3-201,احكيلي نكتة قصيرة,,3.77,False
+2026-10-11T21:38:59,test-v3-202,كم عدد الكواكب بالمجموعة الشمسية؟,,2.316,False
+2026-10-11T21:39:04,test-v3-203,What is 15% of 200?,,4.544,False
+2026-10-11T21:39:10,test-v3-204,"ساعدني أحسب متوسط ثلاث درجات: 85, 90, 78",,5.691,False
+2026-10-11T21:39:11,test-v3-205,مين مخترع المصباح الكهربائي؟,,0.53,False
+2026-10-11T21:39:15,test-v3-206,اكتبلي دعوة لحفلة تخرج,,3.718,False
+2026-10-11T21:39:20,test-v3-207,What is the difference between AI and machine learning?,,4.589,False
+2026-10-11T21:39:23,test-v3-208,كيف اسوي حساب بنكي بالأردن؟,,3.349,False
+2026-10-11T21:39:24,test-v3-209,عندكم    كل    المتاحف   ,filter_by_category,0.055,False
+2026-10-11T21:39:24,test-v3-210,عَنْدَكُمْ كُلّ الْمَطَاعِمِ,filter_by_category,0.068,False
+2026-10-11T21:39:28,test-v3-211,مطعمممممم,,3.465,False
+2026-10-11T21:39:33,test-v3-212,😂😂😂,,4.594,False
+2026-10-11T21:39:36,test-v3-213,...,,2.55,False
+2026-10-11T21:39:40,test-v3-214,؟؟؟؟؟,,4.342,False
+2026-10-11T21:39:45,test-v3-215,ok,,4.665,False
+2026-10-11T21:39:49,test-v3-216,test test test,,3.619,False
+2026-10-11T22:17:04,test-v3-1,بدي قهوة بمكان هادي أذاكر فيه بعيد عن الزحمة,search_by_text,31.714,False
+2026-10-11T22:17:36,test-v3-2,وين ممكن آخذ صحابي أجانب يشوفوا شي مميز بعمان؟,search_by_text,31.427,False
+2026-10-11T22:18:08,test-v3-3,بدي مكان مناسب لجلسة عمل مع فريقي,search_by_text,31.423,False
+2026-10-11T22:18:09,test-v3-4,Where can I get authentic Jordanian mansaf?,search_by_text,1.001,False
+2026-10-11T22:18:10,test-v3-5,مكان حلو للتصوير قبل الغروب,search_by_text,0.606,False
+2026-10-11T22:18:11,test-v3-6,بدي أطلع بروح لحالي أفكر شوي,search_by_text,0.835,False
+2026-10-11T22:18:12,test-v3-7,فين أقدر آخذ أطفالي يلعبوا يوم الجمعة,search_by_text,0.99,False
+2026-10-11T22:18:13,test-v3-8,Any recommendations for a first date spot?,search_by_text,0.467,False
+2026-10-11T22:18:14,test-v3-9,بدي مكان فخم لحفلة تخرج,search_by_text,0.611,False
+2026-10-11T22:18:15,test-v3-10,وين ممكن أمشي وأتريّق الصبح بعمان,search_by_text,0.895,False
+2026-10-11T22:18:16,test-v3-11,عندكم كل المطاعم المسجلة؟ وريني ياها,filter_by_category,0.089,False
+2026-10-11T22:18:16,test-v3-12,بدي قائمة بكل الكافيهات الموجودة,filter_by_category,0.085,False
+2026-10-11T22:18:17,test-v3-13,شو كل الحدائق الموجودة عندكم؟,filter_by_category,0.092,False
+2026-10-11T22:18:17,test-v3-14,عرضيلي جميع المولات المسجلة,filter_by_category,0.079,False
+2026-10-11T22:18:17,test-v3-15,بدي أشوف كل المتاحف يلي عندكم بالنظام,filter_by_category,0.063,False
+2026-10-11T22:18:18,test-v3-16,وريني كل المساجد والأماكن الدينية الموجودة,filter_by_category,0.075,False
+2026-10-11T22:18:18,test-v3-17,شو عندكم أسواق شعبية؟ ابغى اشوفها كلها,filter_by_category,0.08,False
+2026-10-11T22:18:18,test-v3-18,عندكم كل الأماكن المائية؟ وريني ياها,filter_by_category,0.028,False
+2026-10-11T22:18:19,test-v3-19,بدي كل الأماكن الأثرية الموجودة عندكم,filter_by_category,0.065,False
+2026-10-11T22:18:19,test-v3-20,وريني جميع ملاعب كرة القدم المسجلة,filter_by_category,0.077,False
+2026-10-11T22:18:19,test-v3-21,شو كل المزارع الموجودة بالقائمة؟,filter_by_category,0.052,False
+2026-10-11T22:18:20,test-v3-22,عندكم كل المسابح؟ وريني ياها,filter_by_category,0.086,False
+2026-10-11T22:18:20,test-v3-23,بدي أشوف كل أماكن الملاهي المتوفرة,filter_by_category,0.063,False
+2026-10-11T22:18:21,test-v3-24,وريني جميع الشوارع والمناطق السياحية عندكم,filter_by_category,0.059,False
+2026-10-11T22:18:21,test-v3-25,عجبتني حدائق الملك عبدالله الثاني، شو تقترح كمان؟,get_recommendations,0.048,False
+2026-10-11T22:18:21,test-v3-26,رحت متحف السيارات الملكي وحبيته، في متاحف زيه؟,get_recommendations,0.063,False
+2026-10-11T22:18:22,test-v3-27,جربت سوق جارا وطلع حلو، أماكن شبيهة فيه؟,get_recommendations,0.042,False
+2026-10-11T22:18:22,test-v3-28,لو عجبتني مزرعة روساريو وين ممكن أروح كمان؟,get_recommendations,0.049,False
+2026-10-11T22:18:22,test-v3-29,Any places similar to Jordan Museum?,get_recommendations,0.043,False
+2026-10-11T22:18:23,test-v3-30,أماكن بتشبه قلعة عمان,get_recommendations,0.041,False
+2026-10-11T22:18:23,test-v3-31,عجبني نادي عمان لكرة القدم، شو في أماكن رياضية متله؟,get_recommendations,0.044,False
+2026-10-11T22:18:23,test-v3-32,جربت ذا أوك كافيه وحبيته، اقترحلي كافيهات زيه,get_recommendations,0.042,False
+2026-10-11T22:18:24,test-v3-33,أقرب متحف لجبل عمان,nearby_search,0.037,False
+2026-10-11T22:18:24,test-v3-34,وين أقرب سوق شعبي لوسط البلد؟,nearby_search,0.044,False
+2026-10-11T22:18:24,test-v3-35,بدي مسبح قريب من خلدا,nearby_search,0.033,False
+2026-10-11T22:18:25,test-v3-36,أقرب مول لتلاع العلي,nearby_search,0.032,False
+2026-10-11T22:18:25,test-v3-37,في مزرعة قريبة من دابوق؟,nearby_search,0.034,False
+2026-10-11T22:18:25,test-v3-38,Nearest mosque to Jabal Al-Hussein,nearby_search,0.038,False
+2026-10-11T22:18:26,test-v3-39,أقرب ملعب كرة قدم للجبيهة,nearby_search,0.031,False
+2026-10-11T22:18:26,test-v3-40,وين أقرب حديقة لصويلح؟,nearby_search,0.033,False
+2026-10-11T22:18:26,test-v3-41,كم تقييم متحف الأردن؟,place_info,0.015,False
+2026-10-11T22:18:27,test-v3-42,شو رأيك بسوق جارا، منيح؟,place_info,0.016,False
+2026-10-11T22:18:27,test-v3-43,عنوان قلعة عمان وين بالضبط؟,place_info,0.013,False
+2026-10-11T22:18:27,test-v3-44,رقم هاتف تاج مول شو؟,place_info,0.017,False
+2026-10-11T22:18:28,test-v3-45,هل حدائق الملك عبدالله الثاني مفتوحة يوم الاثنين؟,place_info,0.016,False
+2026-10-11T22:18:28,test-v3-46,احكيلي عن مزرعة سكاي فارم,place_info,0.011,False
+2026-10-11T22:18:28,test-v3-47,What's the rating of City Mall?,place_info,0.015,False
+2026-10-11T22:18:29,test-v3-48,لونا بارك مفتوح يوم السبت؟,place_info,0.015,False
+2026-10-11T22:18:29,test-v3-49,وريني كل الحدائق الرخيصة عندكم,filter_by_price,0.081,False
+2026-10-11T22:18:29,test-v3-50,عندكم كافيهات بسعر متوسط؟ وريني ياها,filter_by_price,0.078,False
+2026-10-11T22:18:30,test-v3-51,بدي أماكن مائية غالية، شو عندكم؟,filter_by_price,0.026,False
+2026-10-11T22:18:30,test-v3-52,شو كل المتاحف الرخيصة الموجودة؟,filter_by_price,0.012,False
+2026-10-11T22:18:30,test-v3-53,عندكم كل المولات الفخمة؟ وريني ياها,filter_by_price,0.079,False
+2026-10-11T22:18:31,test-v3-54,كافيه متوسط السعر قريب من الصويفية مفتوح يوم الجمعة,combined_search,0.065,False
+2026-10-11T22:18:31,test-v3-55,بدي متحف رخيص قريب من جبل عمان,combined_search,0.018,False
+2026-10-11T22:18:31,test-v3-56,مول غالي قريب من خلدا,combined_search,0.046,False
+2026-10-11T22:18:32,test-v3-57,مسجد قريب من الرابية مفتوح يوم الاحد,combined_search,0.054,False
+2026-10-11T22:18:32,test-v3-58,مسبح غالي قريب من الجبيهة,combined_search,0.047,False
+2026-10-11T22:18:32,test-v3-59,سوق شعبي متوسط السعر قريب من ماركا مفتوح يوم السبت,combined_search,0.058,False
+2026-10-11T22:18:56,test-v3-60,شو أفضل تمرين لعضلة البطن؟,,22.922,False
+2026-10-11T22:18:57,test-v3-61,احكيلي معلومة غريبة عن الفضاء,,0.704,False
+2026-10-11T22:18:58,test-v3-62,مين لاعب كرة القدم الأفضل بالتاريخ برأيك؟,,0.729,False
+2026-10-11T22:18:59,test-v3-63,What's the boiling point of water in Fahrenheit?,,0.447,False
+2026-10-11T22:19:00,test-v3-64,اكتبلي رسالة اعتذار لصديقي,,1.105,False
+2026-10-11T22:19:01,test-v3-65,شو معنى كلمة Nostalgia؟,,0.601,False
+2026-10-11T22:19:01,test-v3-66,كيف أسوي بايثون فيرتشوال إنفايرومنت؟,,0.261,False
+2026-10-11T22:19:02,test-v3-67,هل الأردن بلد آمن للسياحة؟,,0.662,False
+2026-10-11T22:19:03,test-v3-68,بديش مطعم، بدي مكان فيه طبيعة بس,search_by_text,0.467,False
+2026-10-11T22:19:03,test-v3-69,متحف,search_by_text,0.028,False
+2026-10-11T22:19:05,test-v3-70,😍 بدي مكان حلو اليوم ضروري ضروري,search_by_text,1.219,False
+2026-10-11T22:19:05,test-v3-71,مزرعه مزرعه مزرعه,search_by_text,0.031,False
+2026-10-11T22:19:06,test-v3-72,شو رأيك بحدائق الحسين، حلوة ولا لأ؟,place_info,0.014,False
+2026-10-11T22:19:06,test-v3-73,ليش سوق جارا مشهور هيك؟,place_info,0.013,False
+2026-10-11T22:19:06,test-v3-74,                    ,,0.0,False
+2026-10-11T22:19:07,test-v3-75,مرحبا,,0.0,False
+2026-10-11T22:19:07,test-v3-76,12345,,0.471,False
+2026-10-11T22:19:08,test-v3-77,بدي أشوف كل ألمولاات الموجوده عندكم,filter_by_category,0.071,False
+2026-10-11T22:19:08,test-v3-78,متحف الأردن قريب من جبل عمان؟,distance_check,0.011,False
+2026-10-11T22:19:08,test-v3-79,قلعة عمان عجبتني كتير، في متلها؟,get_recommendations,0.057,False
+2026-10-11T22:19:09,test-v3-80,تاج مول تقييمه كم من 5؟,place_info,0.012,False
+2026-10-11T22:19:10,test-v3-81,"I need a place for my mom's birthday, nothing too loud",search_by_text,0.584,False
+2026-10-11T22:19:10,test-v3-82,شو الفرق بين الشاي الأخضر والأسود؟,,0.434,False
+2026-10-11T22:19:11,test-v3-83,شو الأماكن الدينية الموجودة عندكم بالضبط ومو الجوامع بس,filter_by_category,0.076,False
+2026-10-11T22:19:11,test-v3-84,بدور على مطعم إيطالي كويس,search_by_text,0.399,False
+2026-10-11T22:19:12,test-v3-85,احكيلي كم عدد سكان الأردن,,0.498,False
+2026-10-11T22:19:13,test-v3-86,عجبني مطعم ليفانت وبعدين قول لي حدائق قريبة منه,compound_query,0.072,False
+2026-10-11T22:19:13,test-v3-87,جربت سوق جارا وطلعت حلوة وبعدين احكيلي عن كافيهات قريبة منها,compound_query,0.07,False
+2026-10-11T22:19:13,test-v3-88,عجبتني حدائق الحسين وبعدين قول لي مطاعم قريبة منها,compound_query,0.082,False
+2026-10-11T22:19:14,test-v3-89,احكيلي عن متحف الأردن وبعدين قول لي كافيهات قريبة منه,compound_query,0.058,False
+2026-10-11T22:19:14,test-v3-90,شو رأيك بتاج مول وبعدين احكيلي عن مطاعم قريبة منه,compound_query,0.04,False
+2026-10-11T22:19:14,test-v3-91,وريني كل المتاحف وبعدين قول لي تقييم متحف الأردن,compound_query,0.083,False
+2026-10-11T22:19:15,test-v3-92,أقرب مول لخلدا وبعدين احكيلي عن كافيهات قريبة منه,compound_query,0.056,False
+2026-10-11T22:19:15,test-v3-93,عجبني لونا بارك وبعدين قول لي مطاعم قريبة منه,compound_query,0.093,False
+2026-10-11T22:19:16,test-v3-94,عجبني مطعم ليفانت وبعدين احكيلي عن كافيهات قريبة من عبدون,compound_query,0.075,False
+2026-10-11T22:19:16,test-v3-95,شو رأيك بحدائق الحسين وبعدين قول لي مسابح قريبة منها,compound_query,0.041,False
+2026-10-11T22:19:16,test-v3-96,عندي فضول، عرضيلي كل المطعمين المسجلين عندكم,filter_by_category,0.073,False
+2026-10-11T22:19:17,test-v3-97,بدي قائمة بكل أماكن الأكل الموجودة,filter_by_category,0.079,False
+2026-10-11T22:19:17,test-v3-98,Show me all the restaurants you have,filter_by_category,0.075,False
+2026-10-11T22:19:17,test-v3-99,وريني جميع الكوفيات يلي عندكم,filter_by_category,0.076,False
+2026-10-11T22:19:18,test-v3-100,Show me all the coffee shops you have,filter_by_category,0.073,False
+2026-10-11T22:19:18,test-v3-101,بدي أشوف كل المتنزهات الموجودة بالنظام,filter_by_category,0.084,False
+2026-10-11T22:19:19,test-v3-102,عندكم كل المتنزهات؟ وريني ياها,filter_by_category,0.081,False
+2026-10-11T22:19:19,test-v3-103,عندكم كل مراكز التسوق؟ وريني ياها الموجودة,filter_by_category,0.09,False
+2026-10-11T22:19:19,test-v3-104,List all the shopping centers you have,filter_by_category,0.079,False
+2026-10-11T22:19:20,test-v3-105,شو كل المتاحف يلي مسجلة بالنظام؟,filter_by_category,0.066,False
+2026-10-11T22:19:20,test-v3-106,Show me all the museums you have registered,filter_by_category,0.065,False
+2026-10-11T22:19:20,test-v3-107,عندكم كل الجوامع؟ وريني ياها,filter_by_category,0.082,False
+2026-10-11T22:19:21,test-v3-108,بدي أشوف كل الكنائس الموجودة عندكم,filter_by_category,0.04,False
+2026-10-11T22:19:21,test-v3-109,وريني جميع الأماكن الدينية المتوفرة,filter_by_category,0.083,False
+2026-10-11T22:19:22,test-v3-110,شو عندكم بازارات؟ ابغى اشوفها كلها,filter_by_category,0.073,False
+2026-10-11T22:19:22,test-v3-111,Show me all the souqs you have,filter_by_category,0.067,False
+2026-10-11T22:19:22,test-v3-112,بدي كل الألعاب المائية الموجودة عندكم,filter_by_category,0.02,False
+2026-10-11T22:19:23,test-v3-113,عندكم كل الأماكن التاريخية؟ وريني ياها,filter_by_category,0.068,False
+2026-10-11T22:19:23,test-v3-114,Show me all the archaeological sites you have,filter_by_category,0.064,False
+2026-10-11T22:19:23,test-v3-115,وريني جميع ملاعب الكورة المسجلة,filter_by_category,0.096,False
+2026-10-11T22:19:24,test-v3-116,عندكم كل الأماكن الرياضية؟ وريني ياها,filter_by_category,0.089,False
+2026-10-11T22:19:24,test-v3-117,شو كل المزارع الموجودة بالقائمة عندكم بالضبط؟,filter_by_category,0.05,False
+2026-10-11T22:19:24,test-v3-118,List all the farms you have,filter_by_category,0.046,False
+2026-10-11T22:19:25,test-v3-119,Show me all the pools you have,filter_by_category,0.092,False
+2026-10-11T22:19:25,test-v3-120,عندكم كل الملاهي؟ وريني ياها بالكامل,filter_by_category,0.07,False
+2026-10-11T22:19:26,test-v3-121,وريني جميع أماكن الأراجيح الموجودة,filter_by_category,0.074,False
+2026-10-11T22:19:26,test-v3-122,بدي قائمة بكل الشوارع السياحية المسجلة,filter_by_category,0.052,False
+2026-10-11T22:19:26,test-v3-123,عندكم كل المناطق السياحية؟ وريني ياها,filter_by_category,0.05,False
+2026-10-11T22:19:27,test-v3-124,وريني كل الكافيهات الرخيصة عندكم,filter_by_price,0.087,False
+2026-10-11T22:19:27,test-v3-125,بدي أماكن أكل اقتصادية، شو عندكم؟,filter_by_price,0.104,False
+2026-10-11T22:19:27,test-v3-126,عندكم كل المساجد الرخيصة؟,filter_by_price,0.071,False
+2026-10-11T22:19:28,test-v3-127,بدي مطاعم بسعر معقول، وريني ياها,filter_by_price,0.084,False
+2026-10-11T22:19:28,test-v3-128,عندكم مولات بسعر متوسط؟ وريني ياها,filter_by_price,0.082,False
+2026-10-11T22:19:29,test-v3-129,شو كل الملاعب متوسطة السعر؟,filter_by_price,0.067,False
+2026-10-11T22:19:29,test-v3-130,بدي مسابح فخمة، شو عندكم؟,filter_by_price,0.07,False
+2026-10-11T22:19:29,test-v3-131,عندكم كل المزارع الغالية؟ وريني ياها,filter_by_price,0.06,False
+2026-10-11T22:19:30,test-v3-132,وريني كل الملاهي الراقية عندكم,filter_by_price,0.071,False
+2026-10-11T22:19:30,test-v3-133,وين أقرب مول للشميساني؟,nearby_search,0.028,False
+2026-10-11T22:19:30,test-v3-134,بدي كافيه قريب من عبدون,nearby_search,0.029,False
+2026-10-11T22:19:31,test-v3-135,أقرب حديقة للدوار الأول,nearby_search,0.04,False
+2026-10-11T22:19:31,test-v3-136,في مطعم قريب من الدوار السابع؟,nearby_search,0.03,False
+2026-10-11T22:19:31,test-v3-137,وين أقرب مسجد لجبل الحسين؟,nearby_search,0.03,False
+2026-10-11T22:19:32,test-v3-138,بدي سوق شعبي قريب من الرابية,nearby_search,0.038,False
+2026-10-11T22:19:32,test-v3-139,أقرب متحف لتلاع العلي,nearby_search,0.033,False
+2026-10-11T22:19:32,test-v3-140,في ملعب كرة قدم قريب من صويلح؟,nearby_search,0.035,False
+2026-10-11T22:19:33,test-v3-141,وين أقرب حديقة لوسط البلد؟,nearby_search,0.043,False
+2026-10-11T22:19:33,test-v3-142,بدي كافيه قريب من الصويفية,nearby_search,0.033,False
+2026-10-11T22:19:33,test-v3-143,أقرب سوق شعبي لماركا,nearby_search,0.03,False
+2026-10-11T22:19:34,test-v3-144,في مول قريب من طبربور؟,nearby_search,0.032,False
+2026-10-11T22:19:34,test-v3-145,وين أقرب مطعم لأبو نصير؟,nearby_search,0.032,False
+2026-10-11T22:19:34,test-v3-146,أقرب مزرعة لدابوق,nearby_search,0.048,False
+2026-10-11T22:19:35,test-v3-147,بدي مسبح قريب من ناعور,nearby_search,0.034,False
+2026-10-11T22:19:35,test-v3-148,أقرب حديقة لمرج الحمام,nearby_search,0.044,False
+2026-10-11T22:19:35,test-v3-149,Nearest mall to Khalda,nearby_search,0.033,False
+2026-10-11T22:19:36,test-v3-150,Nearest museum to Downtown,nearby_search,0.031,False
+2026-10-11T22:19:36,test-v3-151,Cafe near Sweifieh please,nearby_search,0.066,False
+2026-10-11T22:19:36,test-v3-152,كم تقييم متحف السيارات الملكي؟,place_info,0.013,False
+2026-10-11T22:19:37,test-v3-153,رقم هاتف مطعم ليفانت شو؟,place_info,0.017,False
+2026-10-11T22:19:37,test-v3-154,عنوان سيتي مول وين بالضبط؟,place_info,0.013,False
+2026-10-11T22:19:37,test-v3-155,احكيلي عن مسجد الملك عبد الله,place_info,0.013,False
+2026-10-11T22:19:38,test-v3-156,هل سوق جارا مفتوح يوم السبت؟,place_info,0.021,False
+2026-10-11T22:19:38,test-v3-157,تفاصيل تاج مول شو ممكن تعرفيني عليها؟,place_info,0.016,False
+2026-10-11T22:19:38,test-v3-158,Jordan Museum rating please?,place_info,0.013,False
+2026-10-11T22:19:39,test-v3-159,مزرعة سكاي فارم مفتوحة يوم الجمعة؟,place_info,0.013,False
+2026-10-11T22:19:39,test-v3-160,تفاصيل عن رومي كافيه لو سمحتِ,place_info,0.013,False
+2026-10-11T22:19:39,test-v3-161,كم تقييم العبدلي مول؟,place_info,0.015,False
+2026-10-11T22:19:40,test-v3-162,Address of Royal Automobile Museum please,place_info,0.019,False
+2026-10-11T22:19:40,test-v3-163,مسبح المدينة المغطى مفتوح يوم الاثنين؟,place_info,0.025,False
+2026-10-11T22:19:40,test-v3-164,رشحلي أماكن متل متحف السيارات الملكي,get_recommendations,0.045,False
+2026-10-11T22:19:41,test-v3-165,جربت مطعم ليفانت وعجبني كتير، في متله؟,get_recommendations,0.059,False
+2026-10-11T22:19:41,test-v3-166,لو حبيت تاج مول وين بعد ممكن أروح؟,get_recommendations,0.037,False
+2026-10-11T22:19:41,test-v3-167,عجبتني حدائق الحسين، شو تقترح كمان؟,get_recommendations,0.04,False
+2026-10-11T22:19:42,test-v3-168,أماكن بتشبه سوق الوحدات الشعبي,get_recommendations,0.036,False
+2026-10-11T22:19:42,test-v3-169,Any places similar to Luna park?,get_recommendations,0.069,False
+2026-10-11T22:19:42,test-v3-170,قترحلي كافيهات متل ذا أوك كافيه,get_recommendations,0.05,False
+2026-10-11T22:19:43,test-v3-171,عجبني نادي عمان لكرة القدم، في متله؟,get_recommendations,0.04,False
+2026-10-11T22:19:43,test-v3-172,بدي مطعم مفتوح يوم الجمعة,combined_search,0.042,False
+2026-10-11T22:19:43,test-v3-173,كافيه رخيص مفتوح يوم السبت,combined_search,0.05,False
+2026-10-11T22:19:44,test-v3-174,بدي مكان قريب من الشميساني مفتوح يوم الاحد,combined_search,0.059,False
+2026-10-11T22:19:44,test-v3-175,بدي مول فخم قريب من خلدا,combined_search,0.061,False
+2026-10-11T22:19:45,test-v3-176,مطعم رخيص قريب من عبدون,combined_search,0.054,False
+2026-10-11T22:19:45,test-v3-177,كافيه متوسط السعر قريب من تلاع العلي,combined_search,0.061,False
+2026-10-11T22:19:45,test-v3-178,مسجد مفتوح يوم الجمعة قريب من الرابية,combined_search,0.051,False
+2026-10-11T22:19:46,test-v3-179,مسبح غالي قريب من الجبيهة مفتوح يوم السبت,combined_search,0.072,False
+2026-10-11T22:19:46,test-v3-180,مطعم متوسط السعر مفتوح يوم الخميس,combined_search,0.05,False
+2026-10-11T22:19:46,test-v3-181,بدي حديقة مفتوحة يوم الاثنين قريبة من وسط البلد,combined_search,0.051,False
+2026-10-11T22:19:47,test-v3-182,احكيلي عن متحف السيارات الملكي وبعدين احكيلي عن كافيهات قريبة منه,compound_query,0.041,False
+2026-10-11T22:19:47,test-v3-183,شو رأيك بسوق جارا وبعدين قول لي مطاعم قريبة منه,compound_query,0.052,False
+2026-10-11T22:19:47,test-v3-184,عجبني رومي كافيه وبعدين قول لي حدائق قريبة منه,compound_query,0.069,False
+2026-10-11T22:19:48,test-v3-185,بدي أشوف كل المتاحف وكمان قول لي تقييم متحف الأردن,compound_query,0.113,False
+2026-10-11T22:19:48,test-v3-186,أقرب مطعم لعبدون وبعدين احكيلي عن كافيهات قريبة منه,compound_query,0.07,False
+2026-10-11T22:19:49,test-v3-187,عجبتني حدائق الملك عبدالله الثاني وكمان احكيلي عن مطاعم قريبة منها,compound_query,0.076,False
+2026-10-11T22:19:49,test-v3-188,تاج مول تقييمه كم and then tell me about cafes near it,compound_query,0.041,False
+2026-10-11T22:19:49,test-v3-189,عجبني سيتي مول وبعدين قول لي مطاعم قريبة منه,compound_query,0.081,False
+2026-10-11T22:19:51,test-v3-190,بدي قعدة هادية بعيد عن الضجة,search_by_text,0.986,False
+2026-10-11T22:19:51,test-v3-191,وين أقدر آخذ صحابي الأجانب يوم الجمعة يشوفوا شي تراثي؟,search_by_text,0.618,False
+2026-10-11T22:19:52,test-v3-192,مكان مريح أقرا فيه كتاب,search_by_text,0.587,False
+2026-10-11T22:19:53,test-v3-193,Where can I try local Jordanian sweets?,search_by_text,0.419,False
+2026-10-11T22:19:54,test-v3-194,بدي مكان أحتفل فيه بعيد ميلاد صغير,search_by_text,0.507,False
+2026-10-11T22:19:55,test-v3-195,أبغى مكان يصور فيه أهل انستغرام,search_by_text,0.362,False
+2026-10-11T22:19:56,test-v3-196,Something chill for a Friday evening with friends,search_by_text,1.107,False
+2026-10-11T22:19:57,test-v3-197,وين ممكن أطلع مع عيلتي يوم العطلة,search_by_text,0.611,False
+2026-10-11T22:19:58,test-v3-198,بدي مكان يناسب كبار السن يمشوا فيه بهدوء,search_by_text,0.624,False
+2026-10-11T22:19:58,test-v3-199,Good spot to watch the sunset in Amman,search_by_text,0.279,False
+2026-10-11T22:19:59,test-v3-200,شو أحسن طريقة أتعلم فيها بايثون بسرعة؟,,0.52,False
+2026-10-11T22:20:00,test-v3-201,احكيلي نكتة قصيرة,,0.593,False
+2026-10-11T22:20:01,test-v3-202,كم عدد الكواكب بالمجموعة الشمسية؟,,0.553,False
+2026-10-11T22:20:02,test-v3-203,What is 15% of 200?,,0.613,False
+2026-10-11T22:20:03,test-v3-204,"ساعدني أحسب متوسط ثلاث درجات: 85, 90, 78",,0.831,False
+2026-10-11T22:20:04,test-v3-205,مين مخترع المصباح الكهربائي؟,,0.542,False
+2026-10-11T22:20:05,test-v3-206,اكتبلي دعوة لحفلة تخرج,,0.542,False
+2026-10-11T22:20:05,test-v3-207,What is the difference between AI and machine learning?,,0.328,False
+2026-10-11T22:20:06,test-v3-208,كيف اسوي حساب بنكي بالأردن؟,,0.763,False
+2026-10-11T22:20:07,test-v3-209,عندكم    كل    المتاحف   ,filter_by_category,0.08,False
+2026-10-11T22:20:07,test-v3-210,عَنْدَكُمْ كُلّ الْمَطَاعِمِ,filter_by_category,0.082,False
+2026-10-11T22:20:08,test-v3-211,مطعمممممم,search_by_text,0.049,False
+2026-10-11T22:20:08,test-v3-212,😂😂😂,,0.302,False
+2026-10-11T22:20:09,test-v3-213,...,,1.029,False
+2026-10-11T22:20:10,test-v3-214,؟؟؟؟؟,,0.233,False
+2026-10-11T22:20:11,test-v3-215,ok,,0.699,False
+2026-10-11T22:20:12,test-v3-216,test test test,,0.435,False
+2026-10-12T14:10:41,b2b30a83-a708-445e-9eaf-2aeb0153ad6b,مرحبا,,0.011,False
+2026-10-12T14:12:06,b2b30a83-a708-445e-9eaf-2aeb0153ad6b,اعطيني بعض الاقتراحات للمطاعم في عمان,search_by_text,1.13,False
+2026-10-12T14:12:23,b2b30a83-a708-445e-9eaf-2aeb0153ad6b,اعطيني موقع الاستقلال مول,place_info,0.028,False
+2026-10-12T14:12:32,b2b30a83-a708-445e-9eaf-2aeb0153ad6b,وين مكانه؟,search_by_text,1.095,False
+2026-10-12T14:13:22,b2b30a83-a708-445e-9eaf-2aeb0153ad6b,بدي مكان أدرس فيه,search_by_text,16.08,False
+2026-10-12T14:20:26,f77d30f0-b23a-4017-b59d-3f31e1805072,اعطيني موقع الاستقلال مول,place_info,0.028,False
+2026-10-12T14:20:34,f77d30f0-b23a-4017-b59d-3f31e1805072,وين مكانه؟,place_info,0.012,False
+2026-10-12T14:20:40,f77d30f0-b23a-4017-b59d-3f31e1805072,هات معلومات عنه,place_info,0.008,False
+2026-10-12T14:20:55,f77d30f0-b23a-4017-b59d-3f31e1805072,طيب شو في حديقة قريبة منه,nearby_to_place,0.024,False
+2026-10-12T14:22:59,f77d30f0-b23a-4017-b59d-3f31e1805072,متى اوقات دوامه؟,place_info,0.01,False
+2026-10-12T14:23:08,f77d30f0-b23a-4017-b59d-3f31e1805072,متى اوقات دوامه؟,place_info,0.01,False
+2026-10-12T14:23:37,f77d30f0-b23a-4017-b59d-3f31e1805072,فاتح يوم الجمعه؟,place_info,0.012,False
+2026-10-12T14:29:56,f77d30f0-b23a-4017-b59d-3f31e1805072,اا,search_by_text,32.365,False
+2026-10-12T14:30:16,f77d30f0-b23a-4017-b59d-3f31e1805072,هات كود بايثون,,11.103,False

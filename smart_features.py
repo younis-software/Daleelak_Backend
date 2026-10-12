@@ -1,12 +1,3 @@
-# -*- coding: utf-8 -*-
-"""
-1) find_nearby_places   -> "حديقة قريبة من مكان محدد"
-2) get_place_card       -> بطاقة تفاصيل كاملة لمكان (عنوان، هاتف، رابط خرائط...)
-3) get_rating_summary   -> "التقييم"
-4) is_open_on           -> "متى بكون المكان مفتوح"
-5) filter_by_price      -> فلترة حسب مستوى السعر (1/2/3) + تصنيف اختياري
-"""
-
 import re
 import math
 from recommendations import df
@@ -66,6 +57,7 @@ NEIGHBORHOOD_ALIASES_EN = {
 
 def normalize_ar(text):
     text = text.strip().lower()
+    text = re.sub(r"([\u0621-\u064A])\1{2,}", r"\1", text)
     text = re.sub(r"[إأآا]", "ا", text)
     text = re.sub(r"ى", "ي", text)
     text = re.sub(r"ؤ", "و", text)
@@ -76,7 +68,6 @@ def normalize_ar(text):
 
 
 def strip_prefixes(word):
-
     for p in ("بال", "كال", "فال", "وال", "لل", "ال", "و", "ف", "ب", "ك", "ل"):
         if word.startswith(p) and len(word) - len(p) >= 3:
             return word[len(p):]
@@ -84,7 +75,6 @@ def strip_prefixes(word):
 
 
 def core_text(text):
-
     return " ".join(strip_prefixes(w) for w in text.split())
 
 
@@ -92,7 +82,6 @@ _NEIGHBORHOOD_NORM = {core_text(normalize_ar(k)): (k, v) for k, v in NEIGHBORHOO
 
 
 def find_neighborhood(text):
-
     norm = core_text(normalize_ar(text))
     for norm_name, (official_name, coords) in _NEIGHBORHOOD_NORM.items():
         if norm_name in norm:
@@ -105,7 +94,6 @@ def find_neighborhood(text):
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
-
     R = 6371.0
     phi1, phi2 = math.radians(lat1), math.radians(lat2)
     dphi = math.radians(lat2 - lat1)
@@ -117,13 +105,14 @@ def haversine_km(lat1, lon1, lat2, lon2):
 def _valid_coords(row):
     try:
         lat, lon = float(row["Latitude"]), float(row["Longitude"])
+        if math.isnan(lat) or math.isnan(lon):
+            return None
         return lat, lon
     except (TypeError, ValueError):
         return None
 
 
 def find_nearby_places_by_coords(lat0, lon0, category=None, top_n=5, exclude_name=None):
-
     candidates = df
     if category:
         candidates = candidates[candidates["التصنيف_قائمة"].apply(lambda cats: category in cats)]
@@ -147,7 +136,6 @@ def find_nearby_places_by_coords(lat0, lon0, category=None, top_n=5, exclude_nam
 
 
 def find_nearby_places(neighborhood_query, category=None, top_n=5):
-
     official_name, coords = find_neighborhood(neighborhood_query)
     if coords is None:
         return None
@@ -164,7 +152,6 @@ def _row_by_place_name(place_name):
 
 
 def _clean(val):
-
     if isinstance(val, float) and math.isnan(val):
         return None
     if hasattr(val, "item") and not isinstance(val, str):
@@ -175,8 +162,17 @@ def _clean(val):
     return val
 
 
-def get_place_card(place_name):
+_PLUS_CODE_PREFIX = re.compile(r"^[A-Z0-9]{4,8}\+[A-Z0-9]{2,}\s*[،,]?\s*")
 
+
+def clean_address(address):
+    if not isinstance(address, str):
+        return address
+    cleaned = _PLUS_CODE_PREFIX.sub("", address).strip()
+    return cleaned or address
+
+
+def get_place_card(place_name):
     row = _row_by_place_name(place_name)
     if row is None:
         return None
@@ -187,7 +183,7 @@ def get_place_card(place_name):
         "rating": _clean(row.get("التقييم")),
         "rating_count": _clean(row.get("عدد التقييمات")),
         "price_level": _clean(row.get("مستوى السعر")),
-        "address": _clean(row.get("العنوان")),
+        "address": clean_address(_clean(row.get("العنوان"))),
         "phone": _clean(row.get("رقم الهاتف")),
         "website": _clean(row.get("الموقع الإلكتروني")),
         "maps_link": _clean(row.get("رابط خرائط جوجل")),
@@ -195,7 +191,6 @@ def get_place_card(place_name):
 
 
 def get_place_summary(place_name):
-
     row = _row_by_place_name(place_name)
     if row is None:
         return None
@@ -215,14 +210,13 @@ def get_place_summary(place_name):
 
 
 def get_rating_summary(place_name):
-
     card = get_place_card(place_name)
     if card is None or card["rating"] is None:
         return None
     rating = card["rating"]
     count = card["rating_count"]
     try:
-        count_str = f"{int(count):,}".replace(",", ",")
+        count_str = f"{int(count):,}"
     except (TypeError, ValueError):
         count_str = str(count)
     return {
@@ -230,7 +224,6 @@ def get_rating_summary(place_name):
         "rating": rating,
         "rating_count": count_str,
     }
-
 
 
 DAY_COLUMNS = {
@@ -284,7 +277,7 @@ def find_price_level(text):
     return None
 
 
-def filter_by_price(price_level, category=None, top_n=10):
+def filter_by_price(price_level, category=None, top_n=50):
     candidates = df[df["مستوى السعر"] == price_level]
     if category:
         candidates = candidates[candidates["التصنيف_قائمة"].apply(lambda cats: category in cats)]
@@ -297,7 +290,6 @@ def _day_is_open(row, day_column):
 
 
 def combined_search(category=None, price_level=None, neighborhood=None, day=None, top_n=10):
-
     def apply_filters(cat, price):
         candidates = df
         if cat:
