@@ -1,2 +1,11 @@
 node_modules/
 .env
+__pycache__/
+*.pyc
+
+chatbot_analytics.csv
+chatbot_errors.log
+chatbot_sessions.json
+unanswered_questions.csv
+test_results_v3.csv
+prf_metrics_v3.csv
