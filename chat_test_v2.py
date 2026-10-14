@@ -8,7 +8,7 @@ from test_bank_v3 import TEST_BANK_V3
 ALL_INTENTS = [
     "search_by_text", "filter_by_category", "get_recommendations",
     "nearby_search", "place_info", "filter_by_price", "combined_search",
-    "compound_query", "distance_check", None,
+    "compound_query", "distance_check", "no_answer", None,
 ]
 
 def run_tests():

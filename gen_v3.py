@@ -1,7 +1,7 @@
 import chatbot as chatbot
 
 cat_cases = [
-    ("عندي فضول، اعرضلي كل المطعمين المسجلين عندكم", "مطاعم"),
+    ("عندي فضول، عرضيلي كل المطعمين المسجلين عندكم", "مطاعم"),
     ("بدي قائمة بكل أماكن الأكل الموجودة", "مطاعم"),
     ("Show me all the restaurants you have", "مطاعم"),
     ("وريني جميع الكوفيات يلي عندكم", "كافيهات"),
@@ -259,6 +259,8 @@ follow_up_cases = [
     ("رقمه؟", "place_info", "الهاتف:"),
     ("في مثله؟", "get_recommendations", "أماكن مشابهة"),
     ("سعره؟", "place_info", "مستوى السعر:"),
+    ("متى اوقات دوامه؟", "place_info", "أوقات الدوام:"),
+    ("هل هو مفتوح اليوم؟", "place_info", "أوقات الدوام يوم"),
     ("احكيلي عنه", "place_info", "الاستقلال مول"),
 ]
 for q, exp_tool, exp_text in follow_up_cases:
@@ -270,3 +272,43 @@ print(f"  {'[PASS]' if 'لم يتضح المكان' in reply else '[FAIL]'} foll
 chatbot.ask_chatbot("وريني كل الحدائق", session_id="follow-list")
 reply, dbg = chatbot.ask_chatbot("رقمه؟", session_id="follow-list")
 print(f"  {'[PASS]' if 'لم يتضح المكان' in reply else '[FAIL]'} follow-up after a list does not guess a place")
+
+print("\nNEARBY TO A PLACE")
+nearby_place_cases = [
+    ("بدي مطعم قريب عن حديقة الملك عبد الله الثاني", "nearby_to_place", "(مطاعم) إلى حدائق الملك عبدالله الثاني"),
+    ("بدي مطعم قريب من الحديقة", "nearby_to_place", "(مطاعم) إلى حدائق الملك عبدالله الثاني"),
+    ("restaurants near Taj Mall", "nearby_to_place", "(مطاعم) to تاج مول"),
+    ("places near Luna Park", "nearby_to_place", "Nearest places to لونا بارك"),
+    ("أماكن قريبة من سوق جارا", "nearby_to_place", "أقرب الأماكن إلى سوق جارا"),
+    ("cafe near Sweifieh please", "nearby_search", None),
+]
+for i, (q, exp_tool, exp_text) in enumerate(nearby_place_cases):
+    sid = "nearplace-1" if i < 2 else f"nearplace-{i}"
+    reply, dbg = chatbot.ask_chatbot(q, session_id=sid)
+    ok = dbg.get("tool_used") == exp_tool and (exp_text is None or exp_text in reply)
+    print(f"  {'[PASS]' if ok else '[FAIL]'} {q!r} -> {dbg.get('tool_used')}")
+
+print("\nPLURAL FOLLOW-UPS")
+plural_cases = [
+    ("بدي مطعم قريب عن حديقة الملك عبد الله الثاني", "nearby_to_place", None),
+    ("وين اماكنهم ب اي منطقه؟", "results_info", "المنطقة التقريبية"),
+    ("ارقامهم؟", "results_info", "الهاتف:"),
+    ("تقييماتهم؟", "results_info", "التقييم:"),
+    ("رابط مواقعهم", "results_info", "خرائط جوجل:"),
+]
+for q, exp_tool, exp_text in plural_cases:
+    reply, dbg = chatbot.ask_chatbot(q, session_id="plural-1")
+    ok = dbg.get("tool_used") == exp_tool and (exp_text is None or exp_text in reply)
+    print(f"  {'[PASS]' if ok else '[FAIL]'} {q!r} -> {dbg.get('tool_used')}")
+reply, dbg = chatbot.ask_chatbot("وين اماكنهم؟", session_id="plural-empty")
+print(f"  {'[PASS]' if 'لا توجد قائمة سابقة' in reply else '[FAIL]'} plural follow-up with no previous list asks for names")
+
+print("\nNO ANSWER")
+import os
+if os.path.exists(chatbot.UNANSWERED_LOG_PATH):
+    os.remove(chatbot.UNANSWERED_LOG_PATH)
+reply, dbg = chatbot.ask_chatbot("بدي مكان حلو اليوم ضروري", session_id="noanswer-1")
+print(f"  {'[PASS]' if dbg.get('tool_used') == 'no_answer' and 'لا تتوفر لدي معلومات كافية' in reply else '[FAIL]'} vague request says it does not know")
+print(f"  {'[PASS]' if os.path.exists(chatbot.UNANSWERED_LOG_PATH) else '[FAIL]'} unanswered question is logged to a file")
+reply, dbg = chatbot.ask_chatbot("بدي مكان هادي", session_id="noanswer-2")
+print(f"  {'[PASS]' if dbg.get('tool_used') == 'search_by_text' else '[FAIL]'} request with a clear intent is still answered")

@@ -68,7 +68,7 @@ TEST_BANK_V2 = [
     {'intent': None, 'question': 'هل الأردن بلد آمن للسياحة؟'},
     {'intent': 'search_by_text', 'question': 'بديش مطعم، بدي مكان فيه طبيعة بس'},
     {'intent': 'search_by_text', 'question': 'متحف'},
-    {'intent': 'search_by_text', 'question': '😍 بدي مكان حلو اليوم ضروري ضروري'},
+    {'intent': 'no_answer', 'question': '😍 بدي مكان حلو اليوم ضروري ضروري'},
     {'intent': 'search_by_text', 'question': 'مزرعه مزرعه مزرعه'},
     {'intent': 'place_info', 'question': 'شو رأيك بحدائق الحسين، حلوة ولا لأ؟'},
     {'intent': 'place_info', 'question': 'ليش سوق جارا مشهور هيك؟'},

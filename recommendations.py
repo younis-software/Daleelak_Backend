@@ -2,6 +2,7 @@ from flask import Flask, request, jsonify
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 app = Flask(__name__)
 app.config['JSON_AS_ASCII'] = False
@@ -70,6 +71,19 @@ def get_recommendations(place_name, place_id=None, top_n=10):
 def filter_by_category(category):
     filtered = df[df['التصنيف_قائمة'].apply(lambda cats: category in cats)]
     return filtered['الاسم بالعربي'].tolist()
+
+
+_IDF_BY_TERM = dict(zip(tfidf.get_feature_names_out(), tfidf.idf_))
+_MIN_INFORMATIVE_IDF = 1.5
+
+
+def has_informative_terms(user_query):
+    for token in tfidf.build_analyzer()(user_query):
+        if token in ENGLISH_STOP_WORDS:
+            continue
+        if _IDF_BY_TERM.get(token, 0) >= _MIN_INFORMATIVE_IDF:
+            return True
+    return False
 
 
 def search_by_text(user_query, top_n=5, include_categories=None, exclude_categories=None, price_level=None):
