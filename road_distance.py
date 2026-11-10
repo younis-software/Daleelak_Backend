@@ -1,10 +1,3 @@
-"""Road (driving) distances via OpenRouteService, with a persistent cache and safe fallback.
-
-- The API key is read from OPENROUTESERVICE_API_KEY and is never logged.
-- Results are cached in road_distance_cache.json, so the same pair is never requested twice.
-- On auth/quota errors the service is disabled for the rest of the process; callers then
-  fall back to straight-line (Haversine) distances, which must be labelled as such.
-"""
 import json
 import logging
 import os
