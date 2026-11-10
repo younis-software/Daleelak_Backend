@@ -55,8 +55,15 @@ NEIGHBORHOOD_ALIASES_EN = {
 }
 
 
+_CHAR_VARIANTS = str.maketrans({
+    "گ": "ك", "ک": "ك", "ڤ": "ف", "پ": "ب", "چ": "ج", "ی": "ي", "ٱ": "ا",
+    **{chr(0x0660 + i): str(i) for i in range(10)},
+    **{chr(0x06F0 + i): str(i) for i in range(10)},
+})
+
+
 def normalize_ar(text):
-    text = text.strip().lower()
+    text = text.strip().lower().translate(_CHAR_VARIANTS)
     text = re.sub(r"([\u0621-\u064A])\1{2,}", r"\1", text)
     text = re.sub(r"[إأآا]", "ا", text)
     text = re.sub(r"ى", "ي", text)
@@ -81,14 +88,19 @@ def core_text(text):
 _NEIGHBORHOOD_NORM = {core_text(normalize_ar(k)): (k, v) for k, v in NEIGHBORHOODS.items()}
 
 
+def contains_phrase(haystack, phrase):
+    """Whole-word phrase match (avoids e.g. 'بلد' matching inside 'بلديه')."""
+    return bool(phrase) and re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", haystack) is not None
+
+
 def find_neighborhood(text):
     norm = core_text(normalize_ar(text))
     for norm_name, (official_name, coords) in _NEIGHBORHOOD_NORM.items():
-        if norm_name in norm:
+        if contains_phrase(norm, norm_name):
             return official_name, coords
     lower_text = text.lower()
     for alias, official_name in NEIGHBORHOOD_ALIASES_EN.items():
-        if alias in lower_text:
+        if contains_phrase(lower_text, alias):
             return official_name, NEIGHBORHOODS[official_name]
     return None, None
 
@@ -183,6 +195,9 @@ def get_place_card(place_name):
         "rating": _clean(row.get("التقييم")),
         "rating_count": _clean(row.get("عدد التقييمات")),
         "price_level": _clean(row.get("مستوى السعر")),
+        "entry_fee": _clean(row.get("رسوم الدخول (دينار)")),
+        "estimated_spending": _clean(row.get("الإنفاق التقديري")),
+        "price_note": _clean(row.get("ملاحظات السعر")),
         "address": clean_address(_clean(row.get("العنوان"))),
         "phone": _clean(row.get("رقم الهاتف")),
         "website": _clean(row.get("الموقع الإلكتروني")),
@@ -255,9 +270,9 @@ def get_hours(place_name, day_column):
     return _clean(row[day_column])
 
 PRICE_WORDS = {
-    1: ["رخيص", "رخيصة", "اقتصادي", "بسعر بسيط", "مش غالي", "cheap", "budget", "affordable"],
+    1: ["ارخص", "أرخص", "cheapest", "رخيص", "رخيصة", "اقتصادي", "بسعر بسيط", "مش غالي", "cheap", "budget", "affordable"],
     2: ["متوسط", "معقول", "moderate", "mid range", "mid-range"],
-    3: ["غالي", "فخم", "راقي", "expensive", "luxury", "fancy", "upscale"],
+    3: ["اغلى", "أغلى", "most expensive", "غالي", "فخم", "راقي", "expensive", "luxury", "fancy", "upscale"],
 }
 
 
@@ -284,12 +299,125 @@ def filter_by_price(price_level, category=None, top_n=50):
     return candidates["الاسم بالعربي"].head(top_n).tolist()
 
 
+# ---------- Area / street matching (CSV-derived, no external data) ----------
+# Radii are straight-line filters used only to decide "is this place in the area";
+# they are never shown to the user as road distances.
+NEIGHBORHOOD_RADIUS_KM = 2.5   # around the approximate neighborhood centre in NEIGHBORHOODS
+LANDMARK_RADIUS_KM = 0.8       # around a street/district that exists as a place in the CSV
+_STREET_PREFIX_RE = re.compile(r"^\s*(?:ش\.|ش\s|شارع\s|street\s|st\.\s)", re.I)
+_LANDMARK_PREFIXES = ("شارع ", "حي ")
+_AREA_STOP_CORES = {"عمان", "amman"}
+
+
+def add_area_stop_words(words):
+    """Words that must never be treated as an area name (e.g. category words)."""
+    _AREA_STOP_CORES.update(core_text(normalize_ar(w)) for w in words)
+
+
+def _address_phrases(address):
+    phrases = []
+    if not isinstance(address, str):
+        return phrases
+    for seg in re.split(r"[،,]", address):
+        seg = re.sub(r"\d+", " ", seg).strip() + " "
+        if not re.search(r"[ء-ي]", seg):
+            continue
+        is_street = bool(_STREET_PREFIX_RE.match(seg))
+        name = _STREET_PREFIX_RE.sub("", seg).strip()
+        core = core_text(normalize_ar(name))
+        if len(core.replace(" ", "")) >= 3:
+            phrases.append((core, is_street, name))
+    return phrases
+
+
+_ROW_ADDRESS_CORES = {}
+_ADDRESS_AREAS = {}
+_LANDMARKS = {}
+for _idx, _row in df.iterrows():
+    _cores = set()
+    for _core, _is_street, _name in _address_phrases(_row.get("العنوان")):
+        _cores.add(_core)
+        _entry = _ADDRESS_AREAS.setdefault(_core, {"name": _name, "is_street": _is_street})
+        _entry["is_street"] = _entry["is_street"] and _is_street
+    # Neighbourhood from OpenStreetMap (v3 column), treated like a non-street address part.
+    _osm_area = _row.get("المنطقة (OSM)")
+    if isinstance(_osm_area, str) and _osm_area != "غير معروف":
+        for _core, _is_street, _name in _address_phrases(_osm_area):
+            _cores.add(_core)
+            _ADDRESS_AREAS.setdefault(_core, {"name": _name, "is_street": False})
+    _ROW_ADDRESS_CORES[_idx] = _cores
+    _pname = _row.get("الاسم بالعربي")
+    if isinstance(_pname, str) and _pname.startswith(_LANDMARK_PREFIXES):
+        _c = _valid_coords(_row)
+        _lcore = core_text(normalize_ar(_pname.split(" ", 1)[1]))
+        if _c and len(_lcore) >= 3:
+            _LANDMARKS[_lcore] = {"name": _pname, "coords": _c}
+            _en = _row.get("الاسم بالإنجليزي")
+            if isinstance(_en, str):
+                _en_core = re.sub(r"\s+(?:street|district|st\.?)$", "", _en.strip().lower())
+                if len(_en_core) >= 4 and _en_core != _en.strip().lower():
+                    _LANDMARKS[_en_core] = {"name": _pname, "coords": _c}
+
+
+def _address_centroid(core):
+    pts = [c for i, cores in _ROW_ADDRESS_CORES.items()
+           if any(contains_phrase(x, core) for x in cores)
+           for c in [_valid_coords(df.loc[i])] if c]
+    if not pts:
+        return None
+    return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+
+
+def find_area(text):
+    """Detect a neighborhood, street or area mentioned in text.
+    Returns dict(name, coords, radius_km, address_core, place_name, match) or None."""
+    if not text:
+        return None
+    official, coords = find_neighborhood(text)
+    if official:
+        core = core_text(normalize_ar(official))
+        return {"name": official, "coords": coords, "radius_km": NEIGHBORHOOD_RADIUS_KM,
+                "address_core": core, "place_name": None, "match": core}
+    norm = core_text(normalize_ar(text))
+    best = None
+    for core, lm in _LANDMARKS.items():
+        if core not in _AREA_STOP_CORES and contains_phrase(norm, core):
+            if best is None or len(core) > len(best["match"]):
+                best = {"name": lm["name"], "coords": lm["coords"], "radius_km": LANDMARK_RADIUS_KM,
+                        "address_core": core, "place_name": lm["name"], "match": core}
+    if best:
+        return best
+    for core, info in _ADDRESS_AREAS.items():
+        if core in _AREA_STOP_CORES:
+            continue
+        if info["is_street"]:
+            hit = next((p for p in ("شارع " + core, "ش " + core) if contains_phrase(norm, p)), None)
+        else:
+            hit = core if len(core.replace(" ", "")) >= 5 and contains_phrase(norm, core) else None
+        if hit and (best is None or len(hit) > len(best["match"])):
+            best = {"name": ("شارع " + info["name"]) if info["is_street"] else info["name"],
+                    "coords": _address_centroid(core), "radius_km": None,
+                    "address_core": core, "place_name": None, "match": hit}
+    return best
+
+
+def _row_in_area(row, area, dist):
+    if area.get("place_name") and row["الاسم بالعربي"] == area["place_name"]:
+        return False
+    if any(contains_phrase(c, area["address_core"]) for c in _ROW_ADDRESS_CORES.get(row.name, ())):
+        return True
+    if isinstance(row["الاسم بالعربي"], str) and contains_phrase(core_text(normalize_ar(row["الاسم بالعربي"])), area["address_core"]):
+        return True
+    radius = area.get("radius_km")
+    return bool(radius) and dist is not None and dist <= radius
+
+
 def _day_is_open(row, day_column):
     val = row.get(day_column)
     return isinstance(val, str) and "مغلق" not in val
 
 
-def combined_search(category=None, price_level=None, neighborhood=None, day=None, top_n=10):
+def combined_search(category=None, price_level=None, neighborhood=None, day=None, top_n=10, strict_area=False):
     def apply_filters(cat, price):
         candidates = df
         if cat:
@@ -306,20 +434,37 @@ def combined_search(category=None, price_level=None, neighborhood=None, day=None
         candidates = apply_filters(category, None)
         relaxed_price = True
 
-    if neighborhood and not candidates.empty:
-        official_name, coords = find_neighborhood(neighborhood)
+    outside_area = False
+    area = find_area(neighborhood) if neighborhood else None
+    if area and not candidates.empty:
+        candidates = candidates.copy()
+        coords = area.get("coords")
         if coords:
             lat0, lon0 = coords
-            candidates = candidates.copy()
 
             def _dist(row):
                 c = _valid_coords(row)
                 return haversine_km(lat0, lon0, c[0], c[1]) if c else float("inf")
 
             candidates["_dist"] = candidates.apply(_dist, axis=1)
-            candidates = candidates.sort_values("_dist")
+        else:
+            candidates["_dist"] = float("inf")
+        if not strict_area:
+            # "قريب من X": keep the original nearest-first behaviour (no radius cut-off).
+            inside = candidates
+        else:
+            inside = candidates[candidates.apply(lambda r: _row_in_area(r, area, r["_dist"]), axis=1)]
+        if inside.empty and strict_area:
+            # Nothing registered inside the area: show the closest options instead (flagged to the user).
+            outside_area = True
+            candidates = candidates[candidates["_dist"] != float("inf")] if coords else inside
+        else:
+            candidates = inside
+        candidates = candidates.sort_values("_dist")
 
     return {
         "names": candidates["الاسم بالعربي"].head(top_n).tolist(),
         "relaxed_price": relaxed_price,
+        "outside_area": outside_area,
+        "area_name": area["name"] if area else None,
     }

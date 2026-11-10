@@ -3,6 +3,7 @@ import re
 import json
 import time
 import csv
+import difflib
 import atexit
 import logging
 import threading
@@ -18,7 +19,9 @@ from smart_features import (
     find_price_level, filter_by_price, combined_search,
     get_place_card, get_place_coords, get_place_summary,
     core_text, strip_prefixes, normalize_ar, NEIGHBORHOODS,
+    find_area, add_area_stop_words,
 )
+from road_distance import road_distances
 
 load_dotenv()
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
@@ -72,7 +75,7 @@ MODEL_NAME = "openai/gpt-oss-120b"
 
 CATEGORY_SYNONYMS = {
     "مطاعم": ["مطعم", "مطاعم", "أكل", "اكل", "مطعمين", "restaurant", "restaurants", "food"],
-    "كافيهات": ["كافيه", "كوفي", "كافيهات", "قهوة", "مقهى", "مقاهي", "cafe", "cafes", "coffee", "coffee shop"],
+    "كافيهات": ["كافيه", "كوفي", "كافيهات", "قهوة", "مقهى", "مقاهي", "cafe", "cafes", "café", "cafés", "coffee", "coffee shop"],
     "حدائق": ["حديقة", "حدائق", "متنزه", "متنزهات", "منتزه", "park", "parks", "garden", "gardens"],
     "مولات": ["مول", "مولات", "مركز تسوق", "مراكز تسوق", "مجمع تجاري", "mall", "malls", "shopping center", "shopping centre"],
     "متاحف": ["متحف", "متاحف", "museum", "museums"],
@@ -95,7 +98,7 @@ NEARBY_TRIGGERS = [
 RATING_TRIGGERS = [
     "رأيك", "رايك", "تقييم", "تقييمه", "كم نجمة", "كم نجمه", "منيح هالمكان",
     "كويس هالمكان", "rating", "review", "stars",
-    "مشهور", "مشهورة", "famous", "popular",
+    "مشهور", "مشهورة", "famous", "popular", "أفضل",
 ]
 INFO_TRIGGERS = [
     "احكيلي عن", "معلومات عن", "تفاصيل", "عنوان", "عنوانه", "رقمه",
@@ -116,7 +119,7 @@ FULL_INFO_TRIGGERS = [
 FIELD_TRIGGERS = {
     "website": ["موقع الكتروني", "موقعه الالكتروني", "الموقع الالكتروني", "website", "رابط الموقع"],
     "rating": RATING_TRIGGERS,
-    "price_level": ["سعر", "اسعار", "price", "cost"],
+    "price_level": ["سعر", "اسعار", "تكلفه", "بكلف", "رسوم", "تذكره", "price", "cost", "fee", "ticket", "how much"],
     "hours": ["دوام", "اوقات", "ساعات", "يفتح", "بيفتح", "يسكر", "بسكر", "يقفل", "بقفل", "مفتوح", "مغلق",
               "hours", "opening", "closing", "what time"],
     "phone": ["رقم هاتف", "تلفون", "تليفون", "هاتف", "رقمه", "رقمها", "ارقام", "رقمهم", "هواتف", "phone"],
@@ -127,6 +130,10 @@ FIELD_TRIGGERS = {
 DISTANCE_TRIGGERS = [
     "قريب", "قريبة", "قريبه", "بعيد", "بعيدة", "بعيده", "كم يبعد", "كم تبعد",
     "المسافة", "far from", "how far", "distance", "close to",
+]
+
+PRICE_QUESTION_TRIGGERS = [
+    "سعر", "اسعار", "تكلفه", "بكلف", "رسوم", "تذكره", "price", "prices", "cost", "fee", "ticket", "how much",
 ]
 
 LOCATION_TRIGGERS = [
@@ -177,6 +184,7 @@ GENERIC_NAME_WORDS = {
 
 
 _GENERIC_NAME_WORDS_NORM = {normalize_ar(w) for w in GENERIC_NAME_WORDS}
+add_area_stop_words(GENERIC_NAME_WORDS | {s for syns in CATEGORY_SYNONYMS.values() for s in syns})
 
 
 WEEK_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
@@ -265,8 +273,11 @@ def find_all_category_matches(norm_query):
     matched = []
     for official_category, synonyms in CATEGORY_SYNONYMS.items():
         for syn in synonyms:
-            syn_core = core_text(normalize_ar(syn))
-            pattern = re.escape(syn_core) + r"(?!ه)"
+            syn_norm = normalize_ar(syn)
+            syn_core = core_text(syn_norm)
+            # Must start at a word boundary: core_text("كوره") -> "وره" used to match
+            # inside "مشهوره" and pull football fields into unrelated searches.
+            pattern = r"(?<!\w)(?:" + re.escape(syn_norm) + "|" + re.escape(syn_core) + r")(?!ه)"
             if re.search(pattern, norm_query_core):
                 matched.append(official_category)
                 break
@@ -293,8 +304,22 @@ def expand_query_tokens(query_tokens):
     return expanded
 
 
-def find_place_match(query_tokens):
-    query_tokens = expand_query_tokens(query_tokens)
+_NAME_VOCAB = {
+    t for entry in _PLACE_INDEX for name_tokens in entry["token_sets"]
+    for t in name_tokens - _GENERIC_NAME_WORDS_NORM
+}
+
+
+def _nisba_base(token):
+    # Adjective form -> noun: الاردني/الاردنيه -> الاردن (so "المتحف الأردني" finds "متحف الأردن").
+    if len(token) >= 6 and token.endswith("يه"):
+        return token[:-2]
+    if len(token) >= 5 and token.endswith("ي"):
+        return token[:-1]
+    return None
+
+
+def _score_names(query_tokens, nisba_tokens=frozenset()):
     scores_by_name = {}
     for entry in _PLACE_INDEX:
         name = entry["official_name"]
@@ -303,6 +328,10 @@ def find_place_match(query_tokens):
             if not meaningful_name_tokens:
                 continue
             overlap = meaningful_name_tokens & query_tokens
+            # Adjective forms only count when the place's type word is also mentioned
+            # (e.g. "متحف"), so "المطاعم الأردنية" does not jump to "متحف الأردن".
+            if nisba_tokens and (name_tokens & _GENERIC_NAME_WORDS_NORM & query_tokens):
+                overlap = overlap | (meaningful_name_tokens & nisba_tokens)
             if not overlap:
                 continue
             score = sum(len(t) for t in overlap)
@@ -310,6 +339,25 @@ def find_place_match(query_tokens):
             prev = scores_by_name.get(name)
             if prev is None or (score, coverage) > prev:
                 scores_by_name[name] = (score, coverage)
+    return scores_by_name
+
+
+def find_place_match(query_tokens):
+    query_tokens = expand_query_tokens(query_tokens)
+    nisba_tokens = {b for t in query_tokens for b in [_nisba_base(t)] if b} - query_tokens
+    scores_by_name = _score_names(query_tokens, nisba_tokens)
+
+    if not scores_by_name:
+        # Last resort: tolerate small spelling mistakes in long English words (e.g. "citadle").
+        # Arabic is excluded on purpose: common Arabic words are too close to place-name
+        # words (e.g. "الافضل" vs "الفضل"); Arabic variants are handled by normalize_ar.
+        fuzzy = set()
+        for t in query_tokens:
+            if (len(t) >= 6 and t.isascii() and t.isalpha()
+                    and t not in _GENERIC_NAME_WORDS_NORM and t not in _NAME_VOCAB):
+                fuzzy.update(difflib.get_close_matches(t, _NAME_VOCAB, n=2, cutoff=0.85))
+        if fuzzy:
+            scores_by_name = _score_names(query_tokens | fuzzy)
 
     if not scores_by_name:
         return None
@@ -411,6 +459,12 @@ def rule_based_classify(user_message, last_place=None, last_results=None):
     place = find_place_match(query_tokens)
     category = find_category_match(norm_query)
     neighborhood_name, neighborhood_coords = find_neighborhood(user_message)
+    area = find_area(user_message)
+    if area and not neighborhood_coords:
+        # Don't let the street word itself ("شارع" -> tourist streets) decide the category.
+        without_area = re.sub(r"(?<!\w)" + re.escape(area["match"]) + r"(?!\w)", " ", core_text(norm_query))
+        without_area = re.sub(r"(?<!\w)(?:شارع|ش|street|st)(?!\w)", " ", without_area)
+        category = find_category_match(without_area)
     day = find_day(user_message) or find_today_if_asked(norm_query)
     price_level = find_price_level(user_message)
 
@@ -420,23 +474,48 @@ def rule_based_classify(user_message, last_place=None, last_results=None):
         normalize_ar(neighborhood_name or "") in normalize_ar(place or "")
         or (bool(place_meaningful) and place_meaningful <= neighborhood_meaningful)
     )
-    combined_blocked_by_place = place and not place_is_just_the_neighborhood
+    area_tokens = set()
+    for t in (area["match"].split() if area else []):
+        area_tokens |= {t, "ال" + t}
+    place_is_just_the_area = place_is_just_the_neighborhood
+    if place and area and not place_is_just_the_area:
+        expanded_query = expand_query_tokens(query_tokens)
+        place_tokens = tokens_of(place)
+        matched_via = (place_tokens - _GENERIC_NAME_WORDS_NORM) & expanded_query
+        place_type_mentioned = bool(place_tokens & _GENERIC_NAME_WORDS_NORM & expanded_query)
+        place_is_just_the_area = place == area.get("place_name") or (
+            # "ملاهي في العبدلي" / "كافيهات بشارع مكة": the place ("العبدلي مول",
+            # "ألموند كوفي هاوس - شارع مكة") was only matched through the area words.
+            bool(matched_via) and matched_via <= area_tokens
+            and (not place_type_mentioned or (bool(category) and category not in _categories_of(place)))
+        )
+    combined_blocked_by_place = place and not place_is_just_the_area
+    area_name = neighborhood_name or (area["name"] if area else None)
 
-    day_combo = bool(day) and (bool(category) or bool(price_level) or bool(neighborhood_coords))
-    price_geo_combo = bool(price_level) and bool(neighborhood_coords)
+    day_combo = bool(day) and (bool(category) or bool(price_level) or bool(area))
+    price_geo_combo = bool(price_level) and bool(area)
     if (day_combo or price_geo_combo) and not (place and has_similarity_trigger) and not combined_blocked_by_place:
         return "combined_search", {
             "category": category, "price_level": price_level,
-            "neighborhood": neighborhood_name, "day": day,
+            "neighborhood": area_name, "day": day, "strict_area": not has_nearby_trigger,
         }
 
     has_distance_trigger = any(normalize_ar(t) in norm_query for t in DISTANCE_TRIGGERS)
     if (place and neighborhood_coords and has_distance_trigger and not has_similarity_trigger
-            and not has_list_trigger and not place_is_just_the_neighborhood and normalize_ar(place) in norm_query):
+            and not has_list_trigger and not place_is_just_the_neighborhood
+            and (normalize_ar(place) in norm_query or _place_coverage(place, query_tokens) >= 0.99)):
         return "distance_check", {"place_name": place, "neighborhood": neighborhood_name}
 
     if neighborhood_coords and has_nearby_trigger and (not place or place_is_just_the_neighborhood):
         return "nearby_search", {"neighborhood": neighborhood_name, "category": category}
+
+    # "كافيهات في الصويفية" / "مطاعم بشارع الرينبو": category restricted to an area.
+    if (area and (category or query_tokens & _ANY_PLACE_WORDS) and not has_nearby_trigger
+            and not has_distance_trigger and not has_similarity_trigger and not combined_blocked_by_place):
+        return "combined_search", {
+            "category": category, "price_level": None, "neighborhood": area_name, "day": None,
+            "strict_area": True,
+        }
 
     if last_results and not place and has_plural_reference(user_message):
         wanted = detect_requested_fields(norm_query, has_day=False)
@@ -473,11 +552,23 @@ def rule_based_classify(user_message, last_place=None, last_results=None):
 
     resolved_place = place or last_place
     has_attribute_ref = has_attribute_reference(user_message)
-    if (resolved_place and (has_rating_trigger or has_info_trigger or day or has_attribute_ref)) or (place and has_location_trigger):
+    has_price_question = any(normalize_ar(t) in norm_query for t in PRICE_QUESTION_TRIGGERS)
+    if ((resolved_place and (has_rating_trigger or has_info_trigger or day or has_attribute_ref))
+            or (place and (has_location_trigger or has_price_question))
+            # "وين مكسيم مول" (bare "where" + a fully named place).
+            or (place and query_tokens & {"وين", "فين", "where"} and not has_list_trigger
+                and not has_similarity_trigger
+                and _place_coverage(place, query_tokens) >= 0.99)
+            # Follow-up "شو الأسعار؟" about the last place (not a new price search).
+            or (last_place and not place and has_price_question and not category and not price_level
+                and len(query_tokens - _GENERIC_NAME_WORDS_NORM) <= 3)):
         return "place_info", {"place_name": resolved_place, "day": day, "fields": detect_requested_fields(norm_query, has_day=bool(day))}
 
     if has_similarity_trigger and (place or (follow_up and (query_tokens & _SIMILAR_REFERENCE_WORDS))):
         return "get_recommendations", {"place_name": place or last_place}
+
+    if category and price_level and not place and not area:
+        return "filter_by_price", {"price_level": price_level, "category": category}
 
     if category and has_list_trigger:
         if price_level:
@@ -581,6 +672,43 @@ def format_list_reply(user_message, names, intro_ar, intro_en, empty_ar, empty_e
     intro = intro_ar if arabic else intro_en
     return f"{intro}\n{bullet_list}"
 
+ROAD_NOTE_AR = "(المسافات بالطريق وأوقات القيادة تقديرية وقد تختلف حسب الطريق والازدحام.)"
+ROAD_NOTE_EN = "(Road distances and driving times are estimates and may vary with route and traffic.)"
+
+
+def _apply_road_distances(origin, results, top_n=5):
+    """Re-rank straight-line candidates by real driving distance when OpenRouteService is
+    available. Each result gets distance_type 'road' or 'straight_line'."""
+    if not results:
+        return results
+    routes = road_distances(origin, [get_place_coords(r["name"]) or origin for r in results])
+    out = []
+    for r, route in zip(results, routes):
+        if route:
+            out.append({**r, "straight_km": r["distance_km"], "distance_km": route["km"],
+                        "duration_min": route["minutes"], "distance_type": "road"})
+        else:
+            out.append({**r, "distance_type": "straight_line"})
+    if all(r["distance_type"] == "road" for r in out):
+        out.sort(key=lambda r: r["distance_km"])
+    return out[:top_n]
+
+
+def _distance_line(r, arabic):
+    if r.get("distance_type") == "road":
+        return (f"• {r['name']} — {r['distance_km']} كم بالطريق (حوالي {r['duration_min']} دقيقة بالسيارة)"
+                if arabic else
+                f"• {r['name']} — {r['distance_km']} km by road (about {r['duration_min']} min drive)")
+    return (f"• {r['name']} — {r['distance_km']} كم (بخط مستقيم)" if arabic
+            else f"• {r['name']} — {r['distance_km']} km (straight line)")
+
+
+def _distance_footer(results, arabic):
+    if any(r.get("distance_type") == "road" for r in results):
+        return ROAD_NOTE_AR if arabic else ROAD_NOTE_EN
+    return None
+
+
 def _places_payload(items):
     payload = []
     for item in items or []:
@@ -589,7 +717,10 @@ def _places_payload(items):
         if summary is None:
             continue
         if isinstance(item, dict) and item.get("distance_km") is not None:
-            summary = {**summary, "distance_km": item["distance_km"]}
+            summary = {**summary, "distance_km": item["distance_km"],
+                       "distance_type": item.get("distance_type", "straight_line")}
+            if item.get("duration_min") is not None:
+                summary["duration_min"] = item["duration_min"]
         payload.append(summary)
     return payload
 
@@ -663,6 +794,19 @@ _NEGATION_RE = re.compile(
 )
 
 
+_LATIN_TERM_RE = re.compile(r"^[a-z][a-z ]*$")
+
+
+def _term_in(norm_text, term):
+    """Hint/cuisine term match. English terms must be whole words (so 'work' does not
+    match 'network'); Arabic terms keep the original substring behaviour so attached
+    suffixes (e.g. كتابه) still match."""
+    nt = normalize_ar(term)
+    if _LATIN_TERM_RE.match(nt):
+        return re.search(r"\b" + re.escape(nt) + r"(?:s|es)?\b", norm_text) is not None
+    return nt in norm_text
+
+
 def _names_containing(keywords):
     keys = [k.lower() for k in keywords]
     names = []
@@ -678,7 +822,7 @@ def _names_containing(keywords):
 def _smart_search(user_query, top_n=5):
     norm_query = normalize_ar(user_query)
     for rule in CUISINE_RULES:
-        if any(normalize_ar(t) in norm_query for t in rule["terms"]):
+        if any(_term_in(norm_query, t) for t in rule["terms"]):
             matched = _names_containing(rule["name_keywords"]) if rule["name_keywords"] else []
             if matched:
                 return {"names": matched[:top_n], "note": None, "confident": True}
@@ -695,7 +839,7 @@ def _smart_search(user_query, top_n=5):
     include = [c for c in find_all_category_matches(norm_cleaned) if c not in excluded]
     if not include:
         for hint in SEARCH_HINTS:
-            if any(normalize_ar(t) in norm_cleaned for t in hint["terms"]):
+            if any(_term_in(norm_cleaned, t) for t in hint["terms"]):
                 for category in hint["include"]:
                     if category not in include and category not in excluded:
                         include.append(category)
@@ -834,6 +978,7 @@ def approximate_area(lat, lon, address=None, max_km=1.5):
 
 
 def format_results_info(names, fields, include_area, include_link, arabic):
+    price_shown = False
     wanted = list(fields) if fields else []
     if not wanted:
         wanted = ["address"]
@@ -862,12 +1007,15 @@ def format_results_info(names, fields, include_area, include_link, arabic):
             if value is None:
                 continue
             if field == "price_level":
-                levels = {1: "منخفض", 2: "متوسط", 3: "مرتفع"} if arabic else {1: "Low", 2: "Medium", 3: "High"}
-                value = levels.get(value, value)
+                parts.append(format_price_info(card, arabic, compact=True))
+                price_shown = True
+                continue
             if field == "rating":
                 value = f"{value}/5 ({format_count(card.get('rating_count'))})"
             parts.append(f"{labels[field]}: {value}")
         lines.append(f"• {card['name_ar'] if arabic else (card.get('name_en') or card['name_ar'])}" + (" — " + " — ".join(parts) if parts else ""))
+    if price_shown:
+        lines.append(PRICES_VARY_AR if arabic else PRICES_VARY_EN)
     return "\n".join(lines)
 
 
@@ -888,6 +1036,76 @@ FIELD_LABELS_EN = {
 }
 
 
+_PRICE_LEVELS_AR = {1: "منخفض", 2: "متوسط", 3: "مرتفع"}
+_PRICE_LEVELS_EN = {1: "Low", 2: "Medium", 3: "High"}
+_UNKNOWN_AR, _UNKNOWN_EN = "غير معروف", "Unknown"
+_PRICE_TEXT_EN = {
+    "غير معروف": "Unknown", "مجاني": "Free", "لا يوجد عادةً": "Usually none",
+    "حسب المشتريات": "Depends on purchases", "حسب الطلب": "Depends on the order",
+    "من حوالي 3 دنانير للشخص": "From about 3 JOD per person",
+    "حوالي 5 دنانير للشخص": "About 5 JOD per person",
+    "حوالي 2 دينار للدخول، إضافة إلى تكلفة الألعاب والمشتريات": "About 2 JOD entry, plus rides and purchases",
+}
+
+
+def _entry_fee_text(fee, arabic):
+    """fee is a number (JOD) or a text value from the CSV. Unknown is never shown as blank or free."""
+    if fee is None or str(fee).strip() == "":
+        return _UNKNOWN_AR if arabic else _UNKNOWN_EN
+    try:
+        amount = float(fee)
+    except (TypeError, ValueError):
+        text = str(fee).strip()
+        return text if arabic else _PRICE_TEXT_EN.get(text, _UNKNOWN_EN)
+    if amount == 0:
+        return "مجاني" if arabic else "Free"
+    return f"حوالي {amount:g} دينار" if arabic else f"About {amount:g} JOD"
+
+
+def _spending_text(spending, arabic):
+    if spending is None or str(spending).strip() == "":
+        return _UNKNOWN_AR if arabic else _UNKNOWN_EN
+    text = str(spending).strip()
+    return text if arabic else _PRICE_TEXT_EN.get(text, _UNKNOWN_EN)
+
+
+def format_price_info(card, arabic=True, compact=False):
+    """Entry fee, estimated spending and general price level are shown separately,
+    always with a 'prices are approximate and may vary' notice."""
+    fee = _entry_fee_text(card.get("entry_fee"), arabic)
+    spending = _spending_text(card.get("estimated_spending"), arabic)
+    level = card.get("price_level")
+    if compact:
+        if arabic:
+            return f"الدخول: {fee}؛ الإنفاق التقديري: {spending}"
+        return f"Entry: {fee}; estimated spending: {spending}"
+    if arabic:
+        lines = ["الأسعار (تقديرية):", f"• رسوم الدخول: {fee}", f"• الإنفاق التقديري: {spending}"]
+        if level is not None:
+            lines.append(f"• مستوى السعر العام: {_PRICE_LEVELS_AR.get(level, level)}")
+        lines.append(f"• ملاحظة: {card.get('price_note') or 'الأسعار تقديرية وقد تختلف.'}")
+    else:
+        lines = ["Prices (estimates):", f"• Entry fee: {fee}", f"• Estimated spending: {spending}"]
+        if level is not None:
+            lines.append(f"• General price level: {_PRICE_LEVELS_EN.get(level, level)}")
+        if fee == "Free":
+            lines.append("• Free entry does not mean a free visit: total spending depends on purchases/activities.")
+        lines.append("• Prices are approximate and may vary.")
+    return "\n".join(lines)
+
+
+PRICES_VARY_AR = "(الأسعار تقديرية وقد تختلف.)"
+PRICES_VARY_EN = "(Prices are approximate and may vary.)"
+
+
+def _names_with_prices(names, arabic):
+    out = []
+    for n in names:
+        card = get_place_card(n)
+        out.append(f"{n} — {format_price_info(card, arabic, compact=True)}" if card else n)
+    return out
+
+
 def format_place_card(card, day=None, day_hours=None, arabic=True, fields=None, week_hours=None):
     labels = FIELD_LABELS_AR if arabic else FIELD_LABELS_EN
     lines = [card["name_ar"] if arabic else (card.get("name_en") or card["name_ar"])]
@@ -903,8 +1121,8 @@ def format_place_card(card, day=None, day_hours=None, arabic=True, fields=None, 
                 )
             continue
         if field == "price_level":
-            levels = {1: "منخفض", 2: "متوسط", 3: "مرتفع"} if arabic else {1: "Low", 2: "Medium", 3: "High"}
-            value = levels.get(value, value)
+            lines.append(format_price_info(card, arabic))
+            continue
         if field == "rating":
             value = (
                 f"{value} من 5 ({format_count(card.get('rating_count'))} تقييم)" if arabic
@@ -967,8 +1185,26 @@ def _ask_chatbot_impl(user_message, session_id="default"):
             ), debug_info
         distance = round(haversine_km(place_coords[0], place_coords[1], hood_coords[0], hood_coords[1]), 2)
         _remember_place(session_id, tool_args["place_name"])
-        debug_info["tool_result"] = {"distance_km": distance}
+        route = road_distances(hood_coords, [place_coords])[0]
+        debug_info["tool_result"] = {"distance_km": distance, "road": route}
         debug_info["places"] = _places_payload([tool_args["place_name"]])
+        if route:
+            road_km, minutes = route["km"], route["minutes"]
+            if road_km <= 3:
+                q_ar, q_en = "وهي قريبة نسبياً", "which is relatively close"
+            elif road_km <= 8:
+                q_ar, q_en = "وهي على مسافة متوسطة", "which is a moderate distance"
+            else:
+                q_ar, q_en = "وهي بعيدة نسبياً", "which is relatively far"
+            return (
+                f"تبعد {tool_args['place_name']} حوالي {road_km} كم بالطريق عن {tool_args['neighborhood']} "
+                f"(حوالي {minutes} دقيقة بالسيارة)، {q_ar}. "
+                f"(القياس من مركز تقريبي للمنطقة، والمسافة والوقت تقديريان وقد يختلفان حسب الطريق والازدحام.)"
+                if arabic else
+                f"{tool_args['place_name']} is about {road_km} km by road from {tool_args['neighborhood']} "
+                f"(about {minutes} min drive), {q_en}. "
+                f"(Measured from an approximate area centre; distance and time are estimates and may vary with traffic.)"
+            ), debug_info
         if distance <= 2:
             qualifier_ar, qualifier_en = "وهي قريبة نسبياً", "which is relatively close"
         elif distance <= 5:
@@ -976,9 +1212,11 @@ def _ask_chatbot_impl(user_message, session_id="default"):
         else:
             qualifier_ar, qualifier_en = "وهي بعيدة نسبياً", "which is relatively far"
         return (
-            f"تبعد {tool_args['place_name']} مسافة تقريبية قدرها {distance} كم عن {tool_args['neighborhood']}، {qualifier_ar}."
+            f"تبعد {tool_args['place_name']} حوالي {distance} كم بخط مستقيم عن {tool_args['neighborhood']}، {qualifier_ar}. "
+            f"(مسافة الطريق الفعلية بالسيارة تكون أطول عادةً.)"
             if arabic else
-            f"{tool_args['place_name']} is approximately {distance} km from {tool_args['neighborhood']}, {qualifier_en}."
+            f"{tool_args['place_name']} is about {distance} km from {tool_args['neighborhood']} in a straight line, {qualifier_en}. "
+            f"(The actual driving distance is usually longer.)"
         ), debug_info
 
     if tool_name == "results_info":
@@ -996,8 +1234,9 @@ def _ask_chatbot_impl(user_message, session_id="default"):
             ), debug_info
         results = find_nearby_places_by_coords(
             anchor_coords[0], anchor_coords[1], category=tool_args.get("category"),
-            top_n=5, exclude_name=anchor,
+            top_n=10, exclude_name=anchor,
         )
+        results = _apply_road_distances(anchor_coords, results, top_n=5)
         _remember_place(session_id, anchor)
         debug_info["tool_result"] = {"results": results}
         debug_info["places"] = _places_payload([r["name"] for r in results])
@@ -1012,12 +1251,16 @@ def _ask_chatbot_impl(user_message, session_id="default"):
             if arabic else
             (f"Nearest places ({category_label}) to {anchor}:" if category_label else f"Nearest places to {anchor}:")
         )
-        unit = "كم" if arabic else "km"
-        lines = [header] + [f"• {r['name']} — {r['distance_km']} {unit}" for r in results]
+        lines = [header] + [_distance_line(r, arabic) for r in results]
+        footer = _distance_footer(results, arabic)
+        if footer:
+            lines.append(footer)
         return "\n".join(lines), debug_info
 
     if tool_name == "nearby_search":
-        result = find_nearby_places(tool_args["neighborhood"], category=tool_args.get("category"), top_n=5)
+        result = find_nearby_places(tool_args["neighborhood"], category=tool_args.get("category"), top_n=10)
+        if result and result["results"]:
+            result["results"] = _apply_road_distances(NEIGHBORHOODS[result["neighborhood"]], result["results"], top_n=5)
         debug_info["tool_result"] = result
         if not result or not result["results"]:
             return (
@@ -1028,7 +1271,10 @@ def _ask_chatbot_impl(user_message, session_id="default"):
         debug_info["places"] = _places_payload(result["results"])
         lines = [f"أقرب الأماكن إلى {result['neighborhood']}:" if arabic else f"Nearest places to {result['neighborhood']}:"]
         for r in result["results"]:
-            lines.append(f"• {r['name']} — {r['distance_km']} كم" if arabic else f"• {r['name']} — {r['distance_km']} km")
+            lines.append(_distance_line(r, arabic))
+        footer = _distance_footer(result["results"], arabic)
+        if footer:
+            lines.append(footer)
         return "\n".join(lines), debug_info
 
     if tool_name == "place_info":
@@ -1072,23 +1318,27 @@ def _ask_chatbot_impl(user_message, session_id="default"):
                 found_label_en = {1: "low", 2: "medium", 3: "high"}.get(found_level, "")
                 requested_label_en = {1: "low", 2: "medium", 3: "high"}.get(tool_args["price_level"], "")
                 return format_list_reply(
-                    user_message, result,
+                    user_message, _names_with_prices(result, arabic),
                     f"لا تتوفر أماكن ضمن تصنيف {category} بمستوى السعر {price_label}. جميع الأماكن المسجلة ضمن هذا التصنيف بمستوى السعر {found_label}:",
                     f"No places in {category} have a {requested_label_en} price level. All registered places in this category have a {found_label_en} price level:",
                     "", "", limit=len(result),
-                ), debug_info
-        return format_list_reply(
-            user_message, result,
+                ) + "\n" + (PRICES_VARY_AR if arabic else PRICES_VARY_EN), debug_info
+        reply = format_list_reply(
+            user_message, _names_with_prices(result, arabic),
             f"الأماكن التالية ({tool_args.get('category', '')}) ضمن مستوى السعر {price_label}:",
             "Places in this price range:",
             "لم يتم العثور على أماكن ضمن هذا النطاق السعري وهذا التصنيف.", "Could not find places in that price range.",
             limit=len(result),
-        ), debug_info
+        )
+        if result:
+            reply += "\n" + (PRICES_VARY_AR if arabic else PRICES_VARY_EN)
+        return reply, debug_info
 
     if tool_name == "combined_search":
         result = combined_search(
             category=tool_args.get("category"), price_level=tool_args.get("price_level"),
             neighborhood=tool_args.get("neighborhood"), day=tool_args.get("day"),
+            strict_area=tool_args.get("strict_area", False),
         )
         debug_info["tool_result"] = result
         names = result["names"]
@@ -1108,15 +1358,26 @@ def _ask_chatbot_impl(user_message, session_id="default"):
             label = {1: "منخفض", 2: "متوسط", 3: "مرتفع"}.get(tool_args["price_level"], "")
             parts_ar.append(f"مستوى السعر {label}")
             parts_en.append("that price range")
-        if tool_args.get("neighborhood"):
-            parts_ar.append(f"بالقرب من {tool_args['neighborhood']}")
-            parts_en.append(f"near {tool_args['neighborhood']}")
+        area_label = result.get("area_name") or tool_args.get("neighborhood")
+        if area_label and not result.get("outside_area"):
+            if tool_args.get("strict_area"):
+                parts_ar.append(f"في {area_label} ومحيطها")
+                parts_en.append(f"in/around {area_label}")
+            else:
+                parts_ar.append(f"بالقرب من {area_label}")
+                parts_en.append(f"near {area_label}")
         if tool_args.get("day"):
             parts_ar.append(f"مفتوح يوم {tool_args['day']}")
             parts_en.append(f"open on {tool_args['day']}")
 
         intro_ar = "الأماكن التالية (" + "، ".join(parts_ar) + "):"
         intro_en = "Here are places (" + ", ".join(parts_en) + "):"
+        if result.get("outside_area"):
+            intro_ar = (f"لا تتوفر في البيانات الحالية أماكن مطابقة داخل {area_label}. "
+                        f"أقرب الخيارات المسجلة إليها (" + "، ".join(parts_ar) + "):") if parts_ar else \
+                       f"لا تتوفر في البيانات الحالية أماكن مطابقة داخل {area_label}. أقرب الخيارات المسجلة إليها:"
+            intro_en = (f"No matching places are registered inside {area_label}. "
+                        f"Closest registered options:")
         note = ""
         if result.get("relaxed_price"):
             note = (
@@ -1124,7 +1385,10 @@ def _ask_chatbot_impl(user_message, session_id="default"):
                 if arabic else
                 "\n(Note: no exact price match found, showing places matching the other filters instead)"
             )
-        lines = [intro_ar if arabic else intro_en] + [f"• {n}" for n in names]
+        shown = _names_with_prices(names, arabic) if tool_args.get("price_level") else names
+        lines = [intro_ar if arabic else intro_en] + [f"• {n}" for n in shown]
+        if tool_args.get("price_level"):
+            lines.append(PRICES_VARY_AR if arabic else PRICES_VARY_EN)
         return "\n".join(lines) + note, debug_info
 
     search_note = None
@@ -1252,8 +1516,9 @@ def _handle_compound_query(part1, part2, session_id):
         if anchor_coords:
             nearby = find_nearby_places_by_coords(
                 anchor_coords[0], anchor_coords[1], category=category2,
-                top_n=5, exclude_name=anchor_place,
+                top_n=10, exclude_name=anchor_place,
             )
+            nearby = _apply_road_distances(anchor_coords, nearby, top_n=5)
             if nearby:
                 lines = [reply1, ""]
                 lines.append(
@@ -1261,7 +1526,10 @@ def _handle_compound_query(part1, part2, session_id):
                     if arabic else f"And nearest ({category2}) to {anchor_place}:"
                 )
                 for r in nearby:
-                    lines.append(f"• {r['name']} — {r['distance_km']} كم" if arabic else f"• {r['name']} — {r['distance_km']} km")
+                    lines.append(_distance_line(r, arabic))
+                footer = _distance_footer(nearby, arabic)
+                if footer:
+                    lines.append(footer)
                 debug = {
                     "tool_used": "compound_query",
                     "tool_args": {"part1": part1, "part2": part2, "relation": "nearby_to_anchor", "anchor": anchor_place},

@@ -9,3 +9,10 @@ chatbot_sessions.json
 unanswered_questions.csv
 test_results_v3.csv
 prf_metrics_v3.csv
+category_coverage.csv
+collection_errors.csv
+places.py
+collection_progress.json
+geographic_hierarchy.csv
+road_distance_cache.json
+uncertain_places.csv
