@@ -1,0 +1,2 @@
+{"interests": {"history": 1.0, "cafes": 0.6}, "avoid_interests": ["shopping"],
+ "top_k": 5, "language": "ar", "location": {"lat": 31.9539, "lon": 35.9106}, "radius_km": 5}

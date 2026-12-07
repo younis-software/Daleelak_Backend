@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "notes": "Each interest maps dataset categories (التصنيف) and tags (Tags) to a match strength between 0 and 1. Only values that exist in the dataset are used; nothing here describes a place beyond what its category or tags already say. Edit freely.",
+  "category_labels": {
+    "حدائق": {"ar": "حدائق", "en": "Parks"},
+    "كافيهات": {"ar": "كافيهات", "en": "Cafes"},
+    "مطاعم": {"ar": "مطاعم", "en": "Restaurants"},
+    "مساجد و اماكن دينية": {"ar": "مساجد وأماكن دينية", "en": "Mosques & religious sites"},
+    "مولات": {"ar": "مولات", "en": "Malls"},
+    "اماكن كرة قدم (رياضة)": {"ar": "ملاعب كرة قدم", "en": "Football venues"},
+    "مسابح": {"ar": "مسابح", "en": "Swimming pools"},
+    "ملاهي": {"ar": "ملاهي", "en": "Amusement parks"},
+    "متاحف": {"ar": "متاحف", "en": "Museums"},
+    "اماكن أثرية": {"ar": "أماكن أثرية", "en": "Archaeological sites"},
+    "اسواق شعبية": {"ar": "أسواق شعبية", "en": "Traditional markets"},
+    "شوارع ومناطق سياحية": {"ar": "شوارع ومناطق سياحية", "en": "Tourist streets & areas"},
+    "مزارع": {"ar": "مزارع", "en": "Farms"},
+    "الأماكن المائية": {"ar": "أماكن مائية", "en": "Water venues"}
+  },
+  "tag_labels": {
+    "عائلي": {"ar": "عائلي", "en": "family"},
+    "أنشطة ومغامرة": {"ar": "أنشطة ومغامرة", "en": "activities & adventure"},
+    "ترفيه": {"ar": "ترفيه", "en": "entertainment"},
+    "أطفال وشباب": {"ar": "أطفال وشباب", "en": "kids & youth"},
+    "ثقافي": {"ar": "ثقافي", "en": "cultural"},
+    "تاريخي": {"ar": "تاريخي", "en": "historical"},
+    "صور": {"ar": "تصوير", "en": "photo spots"},
+    "سياحة تعليمية": {"ar": "سياحة تعليمية", "en": "educational tourism"},
+    "سهرة": {"ar": "سهرات", "en": "evening outings"},
+    "جلسات شبابية وعائلية": {"ar": "جلسات شبابية وعائلية", "en": "youth & family gatherings"},
+    "أكل وشرب": {"ar": "أكل وشرب", "en": "food & drink"},
+    "جلسات خارجية": {"ar": "جلسات خارجية", "en": "outdoor seating"},
+    "أطفال": {"ar": "أطفال", "en": "kids"},
+    "طبيعة": {"ar": "طبيعة", "en": "nature"},
+    "تسوق": {"ar": "تسوق", "en": "shopping"},
+    "مطاعم ومحلات": {"ar": "مطاعم ومحلات", "en": "restaurants & shops"},
+    "عام": {"ar": "عام", "en": "general"}
+  },
+  "interests": {
+    "restaurants": {
+      "label": {"ar": "المطاعم", "en": "Restaurants"},
+      "categories": {"مطاعم": 1.0},
+      "tags": {"أكل وشرب": 0.3},
+      "keywords": {
+        "ar": ["مطعم", "مطاعم", "اكل", "وجبة", "غداء", "عشاء", "فطور"],
+        "en": ["restaurant", "food", "dinner", "lunch", "breakfast", "eat", "dining"]
+      }
+    },
+    "cafes": {
+      "label": {"ar": "الكافيهات", "en": "Cafes"},
+      "categories": {"كافيهات": 1.0},
+      "tags": {},
+      "keywords": {
+        "ar": ["كافيه", "كافيهات", "قهوه", "مقهى", "مقاهي", "كوفي"],
+        "en": ["cafe", "coffee", "coffeeshop"]
+      }
+    },
+    "parks": {
+      "label": {"ar": "الحدائق", "en": "Parks"},
+      "categories": {"حدائق": 1.0},
+      "tags": {},
+      "keywords": {
+        "ar": ["حديقه", "حدائق", "منتزه", "متنزه"],
+        "en": ["park", "garden"]
+      }
+    },
+    "nature": {
+      "label": {"ar": "الطبيعة", "en": "Nature"},
+      "categories": {"حدائق": 0.9, "مزارع": 0.9},
+      "tags": {"طبيعة": 0.9},
+      "keywords": {
+        "ar": ["طبيعه", "خضره", "مزرعه", "مزارع"],
+        "en": ["nature", "green", "farm", "scenery"]
+      }
+    },
+    "entertainment": {
+      "label": {"ar": "الترفيه", "en": "Entertainment"},
+      "categories": {"ملاهي": 1.0, "الأماكن المائية": 1.0},
+      "tags": {"ترفيه": 0.7},
+      "keywords": {
+        "ar": ["ترفيه", "تسليه", "العاب", "ملاهي", "مرح"],
+        "en": ["entertainment", "fun", "amusement", "games", "rides"]
+      }
+    },
+    "history": {
+      "label": {"ar": "التاريخ", "en": "History"},
+      "categories": {"اماكن أثرية": 1.0, "متاحف": 0.9},
+      "tags": {"تاريخي": 0.6},
+      "keywords": {
+        "ar": ["تاريخ", "تاريخي", "تاريخيه", "اثار", "اثري", "اثريه", "قديم", "قديمه", "تراث", "تراثي", "تراثيه"],
+        "en": ["history", "historical", "historic", "heritage", "ruins", "ancient", "archaeological"]
+      }
+    },
+    "shopping": {
+      "label": {"ar": "التسوق", "en": "Shopping"},
+      "categories": {"مولات": 1.0, "اسواق شعبية": 0.9},
+      "tags": {"تسوق": 0.8},
+      "keywords": {
+        "ar": ["تسوق", "مول", "مولات", "سوق", "اسواق", "تسوّق"],
+        "en": ["shopping", "mall", "malls", "market", "souq", "souk", "bazaar"]
+      }
+    },
+    "family": {
+      "label": {"ar": "الأنشطة العائلية", "en": "Family activities"},
+      "categories": {"ملاهي": 0.8},
+      "tags": {"عائلي": 0.8, "أطفال": 0.7, "أطفال وشباب": 0.4},
+      "keywords": {
+        "ar": ["عائله", "عائلي", "عائليه", "اطفال", "عيله"],
+        "en": ["family", "kids", "children", "child"]
+      }
+    },
+    "outdoor": {
+      "label": {"ar": "الأنشطة الخارجية", "en": "Outdoor activities"},
+      "categories": {"حدائق": 1.0, "مزارع": 0.9},
+      "tags": {"جلسات خارجية": 0.9},
+      "keywords": {
+        "ar": ["خارجي", "خارجيه", "هواء طلق", "طلعه", "رحله"],
+        "en": ["outdoor", "outdoors", "outside", "open-air", "picnic"]
+      }
+    },
+    "culture": {
+      "label": {"ar": "الثقافة", "en": "Culture & learning"},
+      "categories": {"متاحف": 1.0},
+      "tags": {"ثقافي": 0.8, "سياحة تعليمية": 0.7},
+      "keywords": {
+        "ar": ["ثقافه", "ثقافي", "ثقافيه", "تعليمي", "معرض", "معارض", "متحف", "متاحف", "فن", "فنون"],
+        "en": ["culture", "cultural", "educational", "learning", "museum", "museums"]
+      }
+    },
+    "religious": {
+      "label": {"ar": "الأماكن الدينية", "en": "Religious sites"},
+      "categories": {"مساجد و اماكن دينية": 1.0},
+      "tags": {},
+      "keywords": {
+        "ar": ["مسجد", "مساجد", "ديني", "دينيه", "كنيسه"],
+        "en": ["mosque", "mosques", "religious", "church"]
+      }
+    },
+    "sports": {
+      "label": {"ar": "الرياضة", "en": "Sports"},
+      "categories": {"اماكن كرة قدم (رياضة)": 1.0, "مسابح": 0.7},
+      "tags": {},
+      "keywords": {
+        "ar": ["رياضه", "رياضي", "كره قدم", "ملعب", "ملاعب"],
+        "en": ["sport", "sports", "football", "soccer", "stadium"]
+      }
+    },
+    "water": {
+      "label": {"ar": "السباحة والمياه", "en": "Swimming & water"},
+      "categories": {"مسابح": 1.0, "الأماكن المائية": 0.9},
+      "tags": {},
+      "keywords": {
+        "ar": ["سباحه", "مسبح", "مسابح", "مائي", "مائيه", "مياه"],
+        "en": ["swimming", "pool", "pools", "water", "waterpark"]
+      }
+    },
+    "sightseeing": {
+      "label": {"ar": "المعالم السياحية", "en": "Sightseeing"},
+      "categories": {"شوارع ومناطق سياحية": 1.0, "اماكن أثرية": 0.7},
+      "tags": {"صور": 0.6},
+      "keywords": {
+        "ar": ["سياحه", "سياحي", "معالم", "تصوير", "صور"],
+        "en": ["sightseeing", "tourist", "tourism", "landmarks", "photos", "photography"]
+      }
+    },
+    "evening": {
+      "label": {"ar": "السهرات", "en": "Evening outings"},
+      "categories": {},
+      "tags": {"سهرة": 0.8},
+      "keywords": {
+        "ar": ["سهره", "سهرات", "مساء", "ليلي"],
+        "en": ["evening", "night", "nightlife", "late"]
+      }
+    }
+  }
+}

@@ -24,6 +24,11 @@ NEIGHBORHOODS = {
     "ناعور":            (31.8830, 35.8280),
     "مرج الحمام":        (31.9020, 35.8300),
     "صويلح":            (32.0200, 35.8580),
+    "اللويبدة": (31.9585, 35.9185),
+    "العبدلي": (31.9645, 35.9075),
+    "الدوار الثالث": (31.9500, 35.9045),
+    "الدوار الرابع": (31.9535, 35.8960),
+    "الجاردنز": (31.9870, 35.8700),
 }
 
 NEIGHBORHOOD_ALIASES_EN = {
@@ -52,6 +57,34 @@ NEIGHBORHOOD_ALIASES_EN = {
     "naour": "ناعور",
     "marj al hamam": "مرج الحمام",
     "sweileh": "صويلح",
+    "weibdeh": "اللويبدة",
+    "lweibdeh": "اللويبدة",
+    "luweibdeh": "اللويبدة",
+    "abdali": "العبدلي",
+    "third circle": "الدوار الثالث",
+    "3rd circle": "الدوار الثالث",
+    "fourth circle": "الدوار الرابع",
+    "4th circle": "الدوار الرابع",
+    "gardens street": "الجاردنز",
+    "1st circle": "الدوار الاول",
+    "7th circle": "الدوار السابع",
+}
+
+NEIGHBORHOOD_ALIASES_AR = {
+    "الشمساني": "الشميساني",
+    "الشميسانى": "الشميساني",
+    "الويبده": "اللويبدة",
+    "جبل اللويبده": "اللويبدة",
+    "شارع الجاردنز": "الجاردنز",
+    "الجاردنز": "الجاردنز",
+    "الدوار ثالث": "الدوار الثالث",
+    "الدوار رابع": "الدوار الرابع",
+    "دوار الرابع": "الدوار الرابع",
+    "دوار الثالث": "الدوار الثالث",
+    "دوار الاول": "الدوار الاول",
+    "دوار السابع": "الدوار السابع",
+    "وسط عمان": "وسط البلد",
+    "الصويفيه": "الصويفية",
 }
 
 
@@ -75,7 +108,7 @@ def normalize_ar(text):
 
 
 def strip_prefixes(word):
-    for p in ("بال", "كال", "فال", "وال", "لل", "ال", "و", "ف", "ب", "ك", "ل"):
+    for p in ("وبال", "وب", "بال", "كال", "فال", "وال", "لل", "ال", "و", "ف", "ب", "ك", "ل"):
         if word.startswith(p) and len(word) - len(p) >= 3:
             return word[len(p):]
     return word
@@ -89,7 +122,6 @@ _NEIGHBORHOOD_NORM = {core_text(normalize_ar(k)): (k, v) for k, v in NEIGHBORHOO
 
 
 def contains_phrase(haystack, phrase):
-    """Whole-word phrase match (avoids e.g. 'بلد' matching inside 'بلديه')."""
     return bool(phrase) and re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", haystack) is not None
 
 
@@ -98,6 +130,9 @@ def find_neighborhood(text):
     for norm_name, (official_name, coords) in _NEIGHBORHOOD_NORM.items():
         if contains_phrase(norm, norm_name):
             return official_name, coords
+    for alias, official_name in NEIGHBORHOOD_ALIASES_AR.items():
+        if contains_phrase(norm, core_text(normalize_ar(alias))):
+            return official_name, NEIGHBORHOODS[official_name]
     lower_text = text.lower()
     for alias, official_name in NEIGHBORHOOD_ALIASES_EN.items():
         if contains_phrase(lower_text, alias):
@@ -163,6 +198,11 @@ def _row_by_place_name(place_name):
     return matches.iloc[0]
 
 
+def _clean_name(val):
+    val = _clean(val)
+    return re.sub(r"\s*%+\s*$", "", val) or None if isinstance(val, str) else val
+
+
 def _clean(val):
     if isinstance(val, float) and math.isnan(val):
         return None
@@ -190,7 +230,7 @@ def get_place_card(place_name):
         return None
     return {
         "name_ar": row["الاسم بالعربي"],
-        "name_en": _clean(row.get("الاسم بالإنجليزي")),
+        "name_en": _clean_name(row.get("الاسم بالإنجليزي")),
         "category": _clean(row.get("التصنيف")),
         "rating": _clean(row.get("التقييم")),
         "rating_count": _clean(row.get("عدد التقييمات")),
@@ -213,7 +253,7 @@ def get_place_summary(place_name):
     return {
         "place_id": _clean(row.get("Place ID")),
         "name_ar": row["الاسم بالعربي"],
-        "name_en": _clean(row.get("الاسم بالإنجليزي")),
+        "name_en": _clean_name(row.get("الاسم بالإنجليزي")),
         "category": _clean(row.get("التصنيف")),
         "latitude": coords[0] if coords else None,
         "longitude": coords[1] if coords else None,
@@ -249,6 +289,8 @@ DAY_COLUMNS = {
     "الخميس": "الخميس",
     "الجمعة": "الجمعة", "الجمعه": "الجمعة",
     "السبت": "السبت",
+    "sunday": "الأحد", "monday": "الاثنين", "tuesday": "الثلاثاء", "wednesday": "الأربعاء",
+    "thursday": "الخميس", "friday": "الجمعة", "saturday": "السبت",
 }
 
 _DAY_NORM = {normalize_ar(k): v for k, v in DAY_COLUMNS.items()}
@@ -299,18 +341,14 @@ def filter_by_price(price_level, category=None, top_n=50):
     return candidates["الاسم بالعربي"].head(top_n).tolist()
 
 
-# ---------- Area / street matching (CSV-derived, no external data) ----------
-# Radii are straight-line filters used only to decide "is this place in the area";
-# they are never shown to the user as road distances.
-NEIGHBORHOOD_RADIUS_KM = 2.5   # around the approximate neighborhood centre in NEIGHBORHOODS
-LANDMARK_RADIUS_KM = 0.8       # around a street/district that exists as a place in the CSV
+NEIGHBORHOOD_RADIUS_KM = 2.5
+LANDMARK_RADIUS_KM = 0.8
 _STREET_PREFIX_RE = re.compile(r"^\s*(?:ش\.|ش\s|شارع\s|street\s|st\.\s)", re.I)
 _LANDMARK_PREFIXES = ("شارع ", "حي ")
 _AREA_STOP_CORES = {"عمان", "amman"}
 
 
 def add_area_stop_words(words):
-    """Words that must never be treated as an area name (e.g. category words)."""
     _AREA_STOP_CORES.update(core_text(normalize_ar(w)) for w in words)
 
 
@@ -339,7 +377,6 @@ for _idx, _row in df.iterrows():
         _cores.add(_core)
         _entry = _ADDRESS_AREAS.setdefault(_core, {"name": _name, "is_street": _is_street})
         _entry["is_street"] = _entry["is_street"] and _is_street
-    # Neighbourhood from OpenStreetMap (v3 column), treated like a non-street address part.
     _osm_area = _row.get("المنطقة (OSM)")
     if isinstance(_osm_area, str) and _osm_area != "غير معروف":
         for _core, _is_street, _name in _address_phrases(_osm_area):
@@ -369,8 +406,6 @@ def _address_centroid(core):
 
 
 def find_area(text):
-    """Detect a neighborhood, street or area mentioned in text.
-    Returns dict(name, coords, radius_km, address_core, place_name, match) or None."""
     if not text:
         return None
     official, coords = find_neighborhood(text)
@@ -450,12 +485,10 @@ def combined_search(category=None, price_level=None, neighborhood=None, day=None
         else:
             candidates["_dist"] = float("inf")
         if not strict_area:
-            # "قريب من X": keep the original nearest-first behaviour (no radius cut-off).
             inside = candidates
         else:
             inside = candidates[candidates.apply(lambda r: _row_in_area(r, area, r["_dist"]), axis=1)]
         if inside.empty and strict_area:
-            # Nothing registered inside the area: show the closest options instead (flagged to the user).
             outside_area = True
             candidates = candidates[candidates["_dist"] != float("inf")] if coords else inside
         else:

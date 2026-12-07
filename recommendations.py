@@ -1,3 +1,4 @@
+import os
 from flask import Flask, request, jsonify
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -8,7 +9,10 @@ app = Flask(__name__)
 app.config['JSON_AS_ASCII'] = False
 
 
-CSV_PATH = "amman_places_final_v3.csv"
+CSV_PATH = os.environ.get(
+    "DALEELAK_PLACES_CSV",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "amman_places_final_v3.csv"),
+)
 REQUIRED_COLUMNS = ["الاسم بالعربي", "التصنيف", "Tags", "Description"]
 
 try:
@@ -61,11 +65,58 @@ def get_recommendations(place_name, place_id=None, top_n=10):
         return None
 
     idx = matches.index[0]
-    similarity_scores = list(enumerate(similarity_matrix[idx]))
-    similarity_scores = sorted(similarity_scores, key=lambda x: x[1], reverse=True)
-    similarity_scores = similarity_scores[1:top_n + 1]
-    recommended_indices = [i[0] for i in similarity_scores]
+    scores = [(_similar_score(idx, j), j) for j in df.index if j != idx]
+    scores.sort(key=lambda x: (-x[0], x[1]))
+    recommended_indices = [j for _, j in scores[:top_n]]
     return df['الاسم بالعربي'].iloc[recommended_indices].tolist()
+
+
+_CATS = df['التصنيف_قائمة'].apply(lambda cats: {c for c in cats if c})
+_TAGS = df['Tags'].apply(lambda t: {x.strip() for x in str(t).replace(',', '،').split('،') if x.strip()})
+_RATING = pd.to_numeric(df['التقييم'], errors='coerce').fillna(0)
+_COUNT = pd.to_numeric(df['عدد التقييمات'], errors='coerce').fillna(0)
+_LAT = pd.to_numeric(df['Latitude'], errors='coerce')
+_LON = pd.to_numeric(df['Longitude'], errors='coerce')
+_AFFINITY = {}
+for _a, _b, _w in [
+    ('شوارع ومناطق سياحية', 'اسواق شعبية', 0.7), ('شوارع ومناطق سياحية', 'اماكن أثرية', 0.5),
+    ('شوارع ومناطق سياحية', 'حدائق', 0.3), ('متاحف', 'اماكن أثرية', 0.6), ('كافيهات', 'مطاعم', 0.6),
+    ('مولات', 'اسواق شعبية', 0.4), ('ملاهي', 'الأماكن المائية', 0.6), ('مسابح', 'الأماكن المائية', 0.7),
+    ('حدائق', 'مزارع', 0.4),
+]:
+    _AFFINITY[(_a, _b)] = _AFFINITY[(_b, _a)] = _w
+
+
+def _jaccard(a, b):
+    return len(a & b) / len(a | b) if (a or b) else 0.0
+
+
+def _category_similarity(a, b):
+    if not a or not b:
+        return 0.0
+    aff = lambda x, y: 1.0 if x == y else _AFFINITY.get((x, y), 0.0)
+    ab = sum(max(aff(x, y) for y in b) for x in a) / len(a)
+    ba = sum(max(aff(y, x) for x in a) for y in b) / len(b)
+    return (ab + ba) / 2
+
+
+def _quality(j):
+    import math
+    return max(0.0, (_RATING.iloc[j] - 3) / 2) * min(1.0, math.log1p(_COUNT.iloc[j]) / math.log1p(5000))
+
+
+def _nearness(i, j):
+    import math
+    if pd.isna(_LAT.iloc[i]) or pd.isna(_LAT.iloc[j]):
+        return 0.0
+    dy = (_LAT.iloc[i] - _LAT.iloc[j]) * 111.0
+    dx = (_LON.iloc[i] - _LON.iloc[j]) * 94.0
+    return math.exp(-math.hypot(dx, dy) / 3.0)
+
+
+def _similar_score(i, j):
+    return (0.5 * _category_similarity(_CATS.iloc[i], _CATS.iloc[j]) + 0.25 * _jaccard(_TAGS.iloc[i], _TAGS.iloc[j])
+            + 0.1 * _nearness(i, j) + 0.15 * _quality(j))
 
 
 def filter_by_category(category):

@@ -16,3 +16,4 @@ collection_progress.json
 geographic_hierarchy.csv
 road_distance_cache.json
 uncertain_places.csv
+*.md

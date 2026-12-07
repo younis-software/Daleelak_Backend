@@ -8,14 +8,15 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-ORS_MATRIX_URL = "https://api.openrouteservice.org/v2/matrix/driving-car"
+ORS_MATRIX_URL = os.environ.get("OPENROUTESERVICE_MATRIX_URL") or \
+    "https://api.heigit.org/openrouteservice/v2/matrix/driving-car"
 CACHE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "road_distance_cache.json")
-REQUEST_TIMEOUT_S = 8
-MAX_DESTINATIONS = 25  # keep each matrix request small
+REQUEST_TIMEOUT_S = 6
+MAX_DESTINATIONS = 25
 
 _lock = threading.Lock()
 _disabled_reason = None
-_retry_after = 0.0  # back-off after network failures
+_retry_after = 0.0
 NETWORK_BACKOFF_S = 120
 try:
     with open(CACHE_PATH, encoding="utf-8") as _f:
@@ -39,9 +40,7 @@ def is_available():
     return _disabled_reason is None and bool(os.environ.get("OPENROUTESERVICE_API_KEY"))
 
 
-def road_distances(origin, destinations):
-    """origin/destinations are (lat, lon). Returns a list aligned with destinations, each item
-    {"km": float, "minutes": float} or None when road routing is unavailable for that pair."""
+def road_distances(origin, destinations, max_per_request=MAX_DESTINATIONS):
     global _disabled_reason, _retry_after
     results = [None] * len(destinations)
     missing = []
@@ -56,8 +55,8 @@ def road_distances(origin, destinations):
     if not missing or not api_key or _disabled_reason or time.time() < _retry_after:
         return results
 
-    for start in range(0, len(missing), MAX_DESTINATIONS):
-        chunk = missing[start:start + MAX_DESTINATIONS]
+    for start in range(0, len(missing), max_per_request):
+        chunk = missing[start:start + max_per_request]
         locations = [[origin[1], origin[0]]] + [[destinations[i][1], destinations[i][0]] for i in chunk]
         try:
             resp = requests.post(
@@ -86,7 +85,7 @@ def road_distances(origin, destinations):
                 km = dists[j] if j < len(dists) else None
                 sec = durs[j] if j < len(durs) else None
                 if km is None or sec is None:
-                    continue  # no route found (e.g. point off the road network)
+                    continue
                 value = {"km": round(km, 1), "minutes": round(sec / 60)}
                 _cache[_key(origin, destinations[i])] = value
                 results[i] = value
