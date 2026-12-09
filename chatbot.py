@@ -2563,6 +2563,12 @@ def _parse_location(value):
     return None
 
 
+@app.get("/health")
+def health():
+    """Fast local readiness check used by the one-click launcher."""
+    return jsonify({"status": "ok", "service": "daleelak-chatbot"})
+
+
 @app.route("/chat", methods=["POST"])
 def chat():
     try:
@@ -2603,4 +2609,4 @@ def _warm_up():
 
 if __name__ == "__main__":
     threading.Thread(target=_warm_up, daemon=True).start()
-    app.run(debug=False, port=5001)
+    app.run(debug=False, host="127.0.0.1", port=int(os.environ.get("CHATBOT_PORT", "5001")))
