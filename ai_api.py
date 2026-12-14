@@ -5,7 +5,9 @@ import threading
 from flask import Blueprint, jsonify, request
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-PLACES_CSV = os.environ.get("DALEELAK_PLACES_CSV") or os.path.join(BASE_DIR, "amman_places_final_v3.csv")
+PLACES_CSV = os.environ.get("DALEELAK_PLACES_CSV") or next(
+    (os.path.join(BASE_DIR, n) for n in ("amman_places_final_v4.csv", "amman_places_final_v3.csv")
+     if os.path.exists(os.path.join(BASE_DIR, n))), os.path.join(BASE_DIR, "amman_places_final_v3.csv"))
 ROAD_CACHE = os.environ.get("TRIP_PLANNER_ROAD_CACHE") or os.path.join(BASE_DIR, "road_distance_cache.json")
 
 _REC_ROOT = os.path.join(BASE_DIR, "recommendation_engine")

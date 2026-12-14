@@ -72,11 +72,14 @@ class ZoneModel:
         clusters = sorted((g for lab, g in groups.items() if lab >= 0), key=lambda g: (-len(g), g[0].place_id))
         self.standalone = groups.get(-1, [])
         self.zones = [self._profile(i + 1, g, quality) for i, g in enumerate(clusters)]
-        seen = Counter(z["name"] for z in self.zones)
+        seen, used = Counter(z["name"] for z in self.zones), set()
         for z, g in zip(self.zones, clusters):
             if seen[z["name"]] > 1:
-                landmark = _area_name([p.address for p in g])
-                z["name"] = f"{z['name']} ({landmark})" if landmark else f"{z['name']} {z['zone_id']}"
+                if z["name"] not in used:
+                    used.add(z["name"])
+                    continue
+                landmark = _area_name([p.address for p in g if z["name"] not in (p.address or "")])
+                z["name"] = f"{z['name']} ({landmark})" if landmark and landmark != z["name"] else f"{z['name']} {z['zone_id']}"
         self._zone_of = {p.place_id: z["zone_id"] for z, g in zip(self.zones, clusters) for p in g}
 
     def _profile(self, zone_id, members, quality):

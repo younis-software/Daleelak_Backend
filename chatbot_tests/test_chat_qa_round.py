@@ -43,8 +43,11 @@ def test_dish_in_area_says_dishes_are_unknown(llm):
 
 
 def test_cuisine_outside_area_is_honest(llm):
-    reply, _ = talk("qa-pizza", "بيتزا بالصويفيه")
-    assert "لا يوجد ضمن «الصويفية»" in reply
+    reply, debug = talk("qa-pizza", "بيتزا بدابوق")
+    assert "لا يوجد ضمن «دابوق»" in reply
+    lat0, lon0 = chatbot.NEIGHBORHOODS["دابوق"]
+    first = debug["places"][0]
+    assert chatbot.haversine_km(lat0, lon0, first["latitude"], first["longitude"]) < 6
 
 
 def test_prices_in_area_list(llm):

@@ -6,7 +6,7 @@ const CHATBOT_TIMEOUT_MS = 60000;
 const getChatbotUrl = () => process.env.CHATBOT_URL || 'http://127.0.0.1:5001';
 
 router.post('/', async (req, res) => {
-    const { message, session_id } = req.body || {};
+    const { message, session_id, location } = req.body || {};
 
     if (typeof message !== 'string' || !message.trim()) {
         return res.status(400).json({ error: 'يجب إرسال الرسالة كنص غير فارغ' });
@@ -16,7 +16,7 @@ router.post('/', async (req, res) => {
         const response = await fetch(`${getChatbotUrl()}/chat`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message, session_id }),
+            body: JSON.stringify({ message, session_id, ...(location ? { location } : {}) }),
             signal: AbortSignal.timeout(CHATBOT_TIMEOUT_MS),
         });
 

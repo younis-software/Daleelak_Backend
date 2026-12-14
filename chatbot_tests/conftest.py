@@ -15,7 +15,7 @@ _LOG_DIR = tempfile.mkdtemp(prefix="daleelak_chatbot_tests_")
 os.environ["DALEELAK_LOG_DIR"] = _LOG_DIR
 for _key in ("GROQ_API_KEY", "OPENROUTESERVICE_API_KEY", "DALEELAK_SEARCH_ENGINE", "HYBRID_SEARCH"):
     os.environ.pop(_key, None)
-os.environ.setdefault("DALEELAK_PLACES_CSV", str(ROOT / "amman_places_final_v3.csv"))
+os.environ.setdefault("DALEELAK_PLACES_CSV", str(ROOT / "amman_places_final_v4.csv"))
 os.environ["DALEELAK_WEATHER"] = "off"
 os.environ["DALEELAK_PRAYER_NUDGE"] = "0"
 

@@ -113,9 +113,17 @@ def test_route_link_has_every_stop_in_order(world):
     _, debug = chatbot.ask_chatbot("خططلي رحلة طبيعة يوم كامل بكرا بالسيارة مش فارقة", "ta-link")
     day = debug["trip"]["plan"]["days"][0]
     p = _params(day["route_url"])
-    ids = [s["place_id"] for s in day["stops"]]
-    assert p["destination_place_id"] == ids[-1]
-    assert p.get("waypoint_place_ids", "").split("|") == ids[:-1] if len(ids) > 1 else True
+    stops = day["stops"]
+    ids = [s["place_id"] for s in stops]
+    coords = [f"{s['lat']:.6f},{s['lon']:.6f}" for s in stops]
+    assert p["destination"] == coords[-1]
+    assert p.get("destination_place_id") == (ids[-1] if ids[-1].startswith("ChIJ") else None)
+    if len(stops) > 1:
+        assert p["waypoints"].split("|") == coords[:-1]
+        if all(i.startswith("ChIJ") for i in ids[:-1]):
+            assert p["waypoint_place_ids"].split("|") == ids[:-1]
+        else:
+            assert "waypoint_place_ids" not in p
     assert all(s["directions_url"].startswith("https://www.google.com/maps/dir/") for s in day["stops"])
 
 
@@ -629,7 +637,7 @@ def test_prayer_between_stops_goes_under_the_next_stop(world, monkeypatch):
                      {"arrival": hm(t + 1), "departure": hm(t + 60), "lat": 31.9581, "lon": 35.9152, "name": "b", "category": "كافيهات"}]}
     notes = [n for n in ta.prayer_stops(day) if "isha" in n["prayers"]]
     assert notes and notes[0]["stop_index"] == 1 and not notes[0]["during"]
-    assert "وإنت واصل" in ta._prayer_text(notes[0], True)
+    assert "وإنت بالطريق لهون" in ta._prayer_text(notes[0], True)
 
 
 def _walk_pick_for_me(session):
@@ -731,7 +739,9 @@ def test_relax_request_in_a_trip_gives_a_plan(world):
 
 
 def test_filler_heavy_plan_explains_why(world):
-    reply, _ = _walk_adventure("ta-filler-note")
+    for text in ("خططلي رحلة", "6", "3", "1", "1"):
+        chatbot.ask_chatbot(text, "ta-filler-note")
+    reply, _ = chatbot.ask_chatbot("5", "ta-filler-note")
     assert "ℹ️" in reply and "قليلة" in reply
 
 

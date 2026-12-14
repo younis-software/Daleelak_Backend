@@ -79,6 +79,9 @@ def _cost_summary(places: List[Place]) -> dict:
     }
 
 
+
+_NOT_VISIT_STOPS = {_norm(c) for c in ("فنادق", "نوادي رياضية")}
+
 class TripPlanner:
     def __init__(self, config: Union[PlannerConfig, dict]):
         if isinstance(config, dict):
@@ -139,6 +142,8 @@ class TripPlanner:
     @staticmethod
     def _filter_reason(p: Place, f: FilterSpec) -> Optional[str]:
         unknown_ok = f.include_unknown_values
+        if not f.categories and p.categories and _norm(p.categories[0]) in _NOT_VISIT_STOPS:
+            return "not_a_visit_stop"
         if f.categories:
             if not p.categories:
                 if not unknown_ok:

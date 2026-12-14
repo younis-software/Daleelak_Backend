@@ -104,6 +104,14 @@ class Dataset:
         return {coord_key(p.latitude, p.longitude) for p in self}
 
 
+NO_RATING_MARKERS = ("لا يوجد تقييم", "no rating", "not rated")
+
+
+def _is_no_rating(value: str) -> bool:
+    v = value.strip().lower()
+    return any(m in v for m in NO_RATING_MARKERS)
+
+
 def _text(value) -> Optional[str]:
     if value is None:
         return None
@@ -204,6 +212,8 @@ def _read_rows(reader, columns, headers, report) -> List[Place]:
                 bump("price_level")
         rating = None
         raw_r = _text(cell(row, "rating"))
+        if raw_r is not None and _is_no_rating(raw_r):
+            raw_r = None
         if raw_r is not None:
             try:
                 rating = float(raw_r)
@@ -214,6 +224,8 @@ def _read_rows(reader, columns, headers, report) -> List[Place]:
                 bump("rating")
         rating_count = None
         raw_rc = _text(cell(row, "rating_count"))
+        if rating is None and raw_rc is not None and raw_rc.strip() in ("0", "0.0"):
+            raw_rc = None
         if raw_rc is not None:
             try:
                 rating_count = int(float(raw_rc))

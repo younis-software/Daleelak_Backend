@@ -4,7 +4,7 @@ from typing import Optional
 import numpy as np
 
 from . import resources as R
-from .areas import AreaIndex
+from .areas import AreaIndex, haversine_km
 from .contracts import SearchRequest, SearchResponse, SearchResult
 from .filters import FilterEngine
 from .keyword_engine import KeywordEngine
@@ -37,7 +37,8 @@ class HybridSearchEngine:
         self.df = self.repo.as_dataframe()
         self.built_version = self.repo.version()
         self.areas = AreaIndex(self.df, extra_stop_words=self._stop_words_for_areas())
-        self.parser = QueryParser(self.areas)
+        present = {c for cats in self.df["categories"] for c in cats}
+        self.parser = QueryParser(self.areas, present_categories=present)
         self.filters = FilterEngine(self.df, self.areas, unknown_hours=self.unknown_hours)
         self.keyword = KeywordEngine(self.df)
         emb = self._make_embedding_backend()
@@ -102,6 +103,10 @@ class HybridSearchEngine:
             if not inside and rf.area:
                 outcome.flags["cuisine_outside_area"] = True
             idx = inside or [i for i in cuisine_names]
+            if not inside and rf.area and rf.area.get("coords") and len(idx) > req.top_n:
+                lat0, lon0 = rf.area["coords"]
+                idx = sorted(idx, key=lambda i: haversine_km(lat0, lon0, df.at[i, "lat"], df.at[i, "lon"])
+                             if df.at[i, "lat"] == df.at[i, "lat"] else 1e9)[:max(req.top_n, 5)]
         cand = idx
 
         kw_raw, kw_matched, informative = self.keyword.score(parsed.keyword_terms)

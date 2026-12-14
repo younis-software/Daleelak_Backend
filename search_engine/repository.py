@@ -19,7 +19,8 @@ COL_RATING = "التقييم"
 COL_RATING_COUNT = "عدد التقييمات"
 COL_MAPS = "رابط خرائط جوجل"
 REQUIRED_COLUMNS = [COL_ID, COL_NAME_AR, COL_CATEGORY]
-DEFAULT_CSV_NAME = "amman_places_final_v3.csv"
+DEFAULT_CSV_NAMES = ("amman_places_final_v4.csv", "amman_places_final_v3.csv")
+DEFAULT_CSV_NAME = DEFAULT_CSV_NAMES[-1]
 
 
 def default_csv_path():
@@ -27,10 +28,11 @@ def default_csv_path():
     if env:
         return Path(env)
     here = Path(__file__).resolve().parent
-    for base in (here.parent / "data", here.parent, Path.cwd() / "data", Path.cwd()):
-        candidate = base / DEFAULT_CSV_NAME
-        if candidate.exists():
-            return candidate
+    for name in DEFAULT_CSV_NAMES:
+        for base in (here.parent / "data", here.parent, Path.cwd() / "data", Path.cwd()):
+            candidate = base / name
+            if candidate.exists():
+                return candidate
     raise FileNotFoundError(
         f"{DEFAULT_CSV_NAME} not found. Set DALEELAK_PLACES_CSV or pass a path to CsvPlacesRepository."
     )

@@ -18,11 +18,12 @@ MOODS = {
     "culture": (["تاريخ", "تاريخي", "ثقافه", "ثقافي", "اثار", "اثري", "متاحف", "متحف", "تراث", "history", "culture",
                  "museum", "heritage"],
                 {"متاحف": 1.0, "اماكن أثرية": 1.0, "شوارع ومناطق سياحية": 0.7, "مساجد و اماكن دينية": 0.7,
-                 "اسواق شعبية": 0.6}),
-    "nature": (["طبيعه", "هوا", "خضره", "حدايق", "حدائق", "حديقه", "برا", "مزرعه", "nature", "park", "outdoor"],
+                 "اسواق شعبية": 0.6, "مراكز ثقافية ومعارض": 0.8}),
+    "nature": (["طبيعه", "هوا", "خضره", "حدايق", "حدائق", "حديقه", "برا", "مزرعه", "خارجي", "خارجيه", "بالطلق",
+                "nature", "park", "outdoor"],
                {"حدائق": 1.0, "مزارع": 1.0, "الأماكن المائية": 0.8}),
     "food": (["اكل", "مطاعم", "مطعم", "جوعان", "سهر", "سهره", "عشا", "غدا", "فطور", "food", "eat", "dinner", "lunch"],
-             {"مطاعم": 1.0, "كافيهات": 0.9, "شوارع ومناطق سياحية": 0.6}),
+             {"مطاعم": 1.0, "كافيهات": 0.9, "شوارع ومناطق سياحية": 0.6, "حلويات ومخابز": 0.6}),
     "shopping": (["تسوق", "شوبينج", "شوبنج", "مول", "مولات", "سوق", "اسواق", "shopping", "mall", "market"],
                  {"مولات": 1.0, "اسواق شعبية": 1.0, "شوارع ومناطق سياحية": 0.6}),
     "adventure": (["مغامره", "نشاط", "حماس", "اكشن", "رياضه", "العاب", "ملاهي", "adventure", "active", "fun", "sport"],
@@ -34,16 +35,19 @@ MOODS = {
                  {"كافيهات": 1.0, "مطاعم": 0.9, "شوارع ومناطق سياحية": 0.8, "حدائق": 0.6}),
     "coffee": (["قهوه", "كافيه", "كوفي", "coffee", "cafe"], {"كافيهات": 1.0}),
     "religious": (["مسجد", "مساجد", "ديني", "دينيه", "mosque", "religious"], {"مساجد و اماكن دينية": 1.0}),
-    "swim": (["سباحه", "مسبح", "مسابح", "swim", "pool"], {"مسابح": 1.0, "الأماكن المائية": 0.9}),
+    "swim": (["سباحه", "مسبح", "مسابح", "اسبح", "نسبح", "swim", "pool"], {"مسابح": 1.0, "الأماكن المائية": 0.9}),
+    "movie": (["سينما", "فلم", "فيلم", "افلام", "مسرح", "مسرحيه", "movie", "movies", "cinema", "film", "theatre", "theater"],
+              {"سينما ومسارح": 1.0, "مطاعم": 0.6, "كافيهات": 0.6, "حلويات ومخابز": 0.5}),
 }
 MOOD_LABEL_AR = {"calm": "رايق", "culture": "ثقافة وتاريخ", "nature": "طبيعة", "food": "أكل وسهر", "shopping": "تسوق",
                  "adventure": "مغامرة ونشاط", "family": "مع العيلة", "romantic": "رومانسي", "coffee": "قهوة",
-                 "religious": "أماكن دينية", "swim": "سباحة"}
+                 "religious": "أماكن دينية", "swim": "سباحة", "movie": "سينما ومسرح"}
 MOOD_LABEL_EN = {"calm": "relaxed", "culture": "culture & history", "nature": "nature", "food": "food & evening out",
                  "shopping": "shopping", "adventure": "adventure", "family": "family", "romantic": "romantic",
-                 "coffee": "coffee", "religious": "religious sites", "swim": "swimming"}
+                 "coffee": "coffee", "religious": "religious sites", "swim": "swimming", "movie": "cinema & theatre"}
 DEFAULT_WEIGHTS = {"مساجد و اماكن دينية": 0.35, "اماكن كرة قدم (رياضة)": 0.2, "مسابح": 0.3, "مزارع": 0.4,
-                   "الأماكن المائية": 0.35}
+                   "الأماكن المائية": 0.35, "سينما ومسارح": 0.4, "مراكز ثقافية ومعارض": 0.5, "حلويات ومخابز": 0.35}
+NEVER_STOPS = {"فنادق", "نوادي رياضية"}
 
 TRANSPORT = {
     "walk": ["مشي", "ماشي", "ماشيه", "مشيا", "على اجري", "على رجلي", "walk", "walking", "on foot"],
@@ -66,6 +70,21 @@ BUDGET_WORDS = {
 BUDGET_AR = {"low": "اقتصادية", "mid": "متوسطة", "high": "مفتوحة"}
 BUDGET_EN = {"low": "low", "mid": "medium", "high": "flexible"}
 BUDGET_LIMIT = {"low": 10, "mid": 25, "high": None}
+
+
+def _budget_limit(prefs):
+    lim = BUDGET_LIMIT.get(prefs.get("budget"))
+    amount = prefs.get("budget_amount")
+    if amount:
+        lim = amount if lim is None else min(lim, amount)
+    return lim
+
+
+def _budget_label(prefs, arabic=True):
+    amount = prefs.get("budget_amount")
+    if amount:
+        return f"حدود {amount:g} د.أ" if arabic else f"up to {amount:g} JOD"
+    return BUDGET_AR[prefs["budget"]] if arabic else f"{BUDGET_EN[prefs['budget']]} budget"
 BUDGET_PRICE = {"low": {1: 1.0, 2: 0.45}, "mid": {1: 1.0, 2: 1.0, 3: 0.5}, "high": {1: 0.9, 2: 1.0, 3: 1.0}}
 
 SKIP_WORDS = ["مش فارقه", "مش فارق", "اي اشي", "أي إشي", "انت اختار", "اختارلي", "اختار انت", "عادي", "مش مهم",
@@ -101,18 +120,22 @@ ORDINALS = [(r"(الاول|الأول|اول مكان|رقم ?1\b|^1$|first)", 0
 
 VISIT_MINUTES = {"كافيهات": 60, "مطاعم": 75, "مولات": 90, "اماكن كرة قدم (رياضة)": 90, "حدائق": 60,
                  "مساجد و اماكن دينية": 30, "مسابح": 150, "متاحف": 75, "اسواق شعبية": 60, "ملاهي": 120,
-                 "مزارع": 150, "اماكن أثرية": 75, "شوارع ومناطق سياحية": 60, "الأماكن المائية": 150}
+                 "مزارع": 150, "اماكن أثرية": 75, "شوارع ومناطق سياحية": 60, "الأماكن المائية": 150,
+                 "سينما ومسارح": 150, "مراكز ثقافية ومعارض": 60, "حلويات ومخابز": 30, "إطلالات": 30}
 MIN_VISIT = 25
 SPEND_GUESS = {"كافيهات": {1: 3, 2: 5, 3: 8}, "مطاعم": {1: 5, 2: 10, 3: 20}, "ملاهي": {1: 5, 2: 10, 3: 15},
                "مسابح": {1: 5, 2: 10, 3: 20}, "الأماكن المائية": {1: 5, 2: 12, 3: 20}, "مزارع": {1: 5, 2: 10, 3: 20},
-               "اماكن كرة قدم (رياضة)": {1: 3, 2: 5, 3: 8}}
+               "اماكن كرة قدم (رياضة)": {1: 3, 2: 5, 3: 8}, "حلويات ومخابز": {1: 2, 2: 4, 3: 6},
+               "سينما ومسارح": {1: 5, 2: 7, 3: 10}}
 MAX_SAME_CATEGORY = 2
-COMPLEMENT = {"كافيهات": 0.45, "شوارع ومناطق سياحية": 0.4, "مولات": 0.35, "اسواق شعبية": 0.3}
+COMPLEMENT = {"كافيهات": 0.45, "شوارع ومناطق سياحية": 0.4, "مولات": 0.35, "اسواق شعبية": 0.3, "حلويات ومخابز": 0.3}
 BROWSE_FREE = {"مولات", "اسواق شعبية", "شوارع ومناطق سياحية", "حدائق", "مساجد و اماكن دينية"}
 CATEGORY_EN = {"حدائق": "park", "كافيهات": "cafe", "مطاعم": "restaurant", "مساجد و اماكن دينية": "mosque",
                "مولات": "mall", "اماكن كرة قدم (رياضة)": "football", "مسابح": "pool", "ملاهي": "amusement park",
                "متاحف": "museum", "اماكن أثرية": "historic site", "اسواق شعبية": "market",
-               "شوارع ومناطق سياحية": "tourist street", "مزارع": "farm", "الأماكن المائية": "water park"}
+               "شوارع ومناطق سياحية": "tourist street", "مزارع": "farm", "الأماكن المائية": "water park",
+               "سينما ومسارح": "cinema / theatre", "مراكز ثقافية ومعارض": "cultural centre", "حلويات ومخابز": "sweets shop",
+               "فنادق": "hotel", "نوادي رياضية": "gym"}
 
 
 def _n(text):
@@ -168,7 +191,7 @@ def parse_time(norm, current=None):
         out["date_offset"] = 1
     elif re.search(r"(بعد بكرا|بعد بكره|day after tomorrow)", norm):
         out["date_offset"] = 2
-    elif re.search(r"(اليوم|هلا|هلأ|هسا|هسه|الحين|now|today)", norm):
+    elif re.search(r"(اليوم|هلا|هلأ|هسا|هسه|الحين|(?<!\w)(?:الان|الآن|حالا|هلق)(?!\w)|now|today)", norm):
         out["date_offset"] = 0
     m = re.search(r"(\d+)\s*(?:ايام|days?)", norm)
     days = None
@@ -225,13 +248,22 @@ def parse_time(norm, current=None):
     elif re.search(r"(يوم كامل|طول اليوم|كل اليوم|full day|whole day|all day)", norm):
         out["minutes"] = 9 * 60
         out.setdefault("start_min", 10 * 60)
-    if re.search(r"(هلا|هلأ|هسا|هسه|الحين|من هلا|now|right away)", norm) and "start_min" not in out:
+    if re.search(r"(هلا|هلأ|هسا|هسه|الحين|من هلا|(?<!\w)(?:الان|الآن|حالا|هلق)(?!\w)|now|right away)", norm) and "start_min" not in out:
         out["start_now"] = True
         out["date_offset"] = 0
     return out
 
 
+def parse_budget_amount(norm):
+    m = re.search(r"(?<![\d.])([-−–]\s*)?(\d+(?:\.\d+)?)\s*(?:دينار|دنانير|ليره|ليرات|د\.?ا|jd|jod|dinar)", norm)
+    if not m or m.group(1):
+        return None
+    return float(m.group(2))
+
+
 def parse_budget(norm):
+    if re.search(r"[-−–]\s*\d+(?:\.\d+)?\s*(?:دينار|دنانير|ليره|jd|jod|dinar)|(?:سالب|ناقص)\s*\d", norm):
+        return None
     m = re.search(r"(\d+)\s*(?:دينار|دنانير|ليره|jd|jod|dinar)", norm)
     if m:
         v = int(m.group(1))
@@ -347,6 +379,11 @@ def _apply_answers(prefs, text, norm, category_finder=None, only=None):
     b = parse_budget(norm)
     if b and not (b == "mid" and only not in (None, "budget") and _has_sub(norm, ["عادي"])):
         prefs["budget"] = b
+        amount = parse_budget_amount(norm)
+        if amount and amount > 0:
+            prefs["budget_amount"] = amount
+        else:
+            prefs.pop("budget_amount", None)
         got.append("budget")
     area = parse_area(text, norm)
     if only == "hotel" and not area and re.search(r"(هلا|هلأ|هسا|الحين|now|بالفندق|at the hotel)", norm):
@@ -516,6 +553,8 @@ def _score_places(planner, quality, prefs, weekday, start, minutes, times, weath
         if p.place_id in exclude:
             continue
         cat = _cat(p)
+        if cat in NEVER_STOPS or any(c in NEVER_STOPS for c in (p.categories or [])[:1]):
+            continue
         if cat == "مطاعم" and not food_ok:
             continue
         if cat in prefs.get("_done_cats", ()) and cat not in prefs.get("extra_cats", []):
@@ -604,7 +643,7 @@ def _radius(prefs):
 
 
 def _limit(prefs):
-    lim = BUDGET_LIMIT.get(prefs.get("budget"))
+    lim = _budget_limit(prefs)
     if lim and prefs.get("_spent"):
         return max(lim - prefs["_spent"], 1.5)
     return lim
@@ -748,18 +787,34 @@ def _leg_mode(a, b, transport, walk_short=False):
     return transport
 
 
-def _travel_minutes(planner, a, b, transport, walk_short=False):
+ROAD_TRAFFIC_FACTOR = 1.6
+ROAD_MAX_KMH = 40
+CITY_KMH = 26
+PARK_MINUTES = {"car": 5, "taxi": 3}
+
+
+def _drive_minutes(entry_minutes, road_km):
+    if entry_minutes is None:
+        return max(3, int(round(road_km / CITY_KMH * 60)))
+    return max(3, int(round(max(entry_minutes * ROAD_TRAFFIC_FACTOR, road_km / ROAD_MAX_KMH * 60))))
+
+
+def _travel_parts(planner, a, b, transport, walk_short=False):
     straight = _km(a, b)
     transport = _leg_mode(a, b, transport, walk_short)
     if transport == "walk":
-        return max(3, int(round(straight * 1.3 / 4.5 * 60))), round(straight * 1.3, 2), False
+        return max(3, int(round(straight * 1.3 / 4.5 * 60))), 0, round(straight * 1.3, 2), False
     if transport == "bus":
-        return max(8, int(round(straight * 1.4 / 16 * 60 + 12))), round(straight * 1.4, 2), False
+        return max(8, int(round(straight * 1.4 / 16 * 60 + 12))), 0, round(straight * 1.4, 2), False
     entry = planner.road_cache.get(a, b)
     if entry is not None:
-        mins = entry.minutes + (5 if transport == "car" else 3)
-        return int(round(mins)), round(entry.km, 2), True
-    return int(round(straight * 1.4 / 28 * 60 + (5 if transport == "car" else 3))), round(straight * 1.4, 2), False
+        return _drive_minutes(entry.minutes, entry.km), PARK_MINUTES.get(transport, 3), round(entry.km, 2), True
+    return _drive_minutes(None, straight * 1.4), PARK_MINUTES.get(transport, 3), round(straight * 1.4, 2), False
+
+
+def _travel_minutes(planner, a, b, transport, walk_short=False):
+    move, park, km, is_road = _travel_parts(planner, a, b, transport, walk_short)
+    return move + park, km, is_road
 
 
 def _visit_plan(planner, places, prefs, minutes, start_xy):
@@ -787,6 +842,8 @@ def _stop_penalty(place, arr, times, month, condition):
     if cat == "مطاعم" and not _meal_time(place, a):
         pen += 60
         fit = min(fit, 0.4)
+    elif cat == "مطاعم" and not BREAKFAST_RE.search(_n(place.name_ar or "") + " " + (place.name_en or "").lower()):
+        pen += _meal_drift(a) * MEAL_DRIFT_WEIGHT
     if cat not in ctx.OUTDOOR and fit >= 1.0 and part in ("evening", "night") and ctx.season(month) in ("winter", "cool"):
         pen -= 15
     if cat in DARK_CATS and a > times["maghrib"] + 10 and ctx.season(month) in ("winter", "cool"):
@@ -799,8 +856,20 @@ DARK_CATS = {"حدائق", "مزارع", "اماكن أثرية", "الأماك�
 BREAKFAST_RE = re.compile(r"(فطور|فول|حمص|فلافل|هاشم|كنافه|breakfast|brunch|bakery|مخبز)")
 
 
+LUNCH_IDEAL = (12 * 60 + 30, 14 * 60)
+DINNER_IDEAL = (19 * 60, 20 * 60 + 30)
+MEAL_DRIFT_WEIGHT = 1.2
+
+
+def _meal_drift(minute):
+    gaps = []
+    for lo, hi in (LUNCH_IDEAL, DINNER_IDEAL):
+        gaps.append(0 if lo <= minute <= hi else min(abs(minute - lo), abs(minute - hi)))
+    return min(gaps)
+
+
 def _meal_time(place, minute):
-    if 12 * 60 <= minute <= 15 * 60 + 30 or 18 * 60 + 30 <= minute <= 21 * 60 + 30:
+    if 12 * 60 <= minute <= 15 * 60 or 18 * 60 + 30 <= minute <= 21 * 60 + 30:
         return True
     if 7 * 60 + 30 <= minute <= 11 * 60 and BREAKFAST_RE.search(_n(place.name_ar or "") + " " + (place.name_en or "").lower()):
         return True
@@ -1235,21 +1304,27 @@ def _fill_free_time(planner, plan, group, scored, prefs, weekday, start_min, min
     return plan
 
 
+def _google_place_id(pid):
+    return isinstance(pid, str) and pid.startswith("ChIJ")
+
+
 def _maps_url(origin, stops, transport, single_leg=False):
     params = {"api": "1", "travelmode": TRAVEL_MODE[transport]}
     if origin:
         params["origin"] = f"{origin[0]:.6f},{origin[1]:.6f}"
-        if origin[2]:
+        if _google_place_id(origin[2]):
             params["origin_place_id"] = origin[2]
     last = stops[-1]
     params["destination"] = f"{last['lat']:.6f},{last['lon']:.6f}"
-    params["destination_place_id"] = last["place_id"]
+    if _google_place_id(last["place_id"]):
+        params["destination_place_id"] = last["place_id"]
     mids = stops[:-1][:9]
     if mids and not single_leg:
         if transport == "bus":
             params["travelmode"] = "driving"
         params["waypoints"] = "|".join(f"{s['lat']:.6f},{s['lon']:.6f}" for s in mids)
-        params["waypoint_place_ids"] = "|".join(s["place_id"] for s in mids)
+        if all(_google_place_id(s["place_id"]) for s in mids):
+            params["waypoint_place_ids"] = "|".join(s["place_id"] for s in mids)
     return "https://www.google.com/maps/dir/?" + urllib.parse.urlencode(params, safe=",|")
 
 
@@ -1291,7 +1366,7 @@ def _compact_day(plan, planner, prefs, date, weekday, start):
         place = by_id[pl["place_id"]]
         cat = _cat(place)
         if prev is not None:
-            mins, km, is_road = _travel_minutes(planner, prev, place.coords, prefs["transport"], prefs.get("walk_short"))
+            mins, _park, km, is_road = _travel_parts(planner, prev, place.coords, prefs["transport"], prefs.get("walk_short"))
             mode = _leg_mode(prev, place.coords, prefs["transport"], prefs.get("walk_short"))
         else:
             mins, km, is_road, mode = None, None, False, prefs["transport"]
@@ -1333,6 +1408,9 @@ def _first_leg_km(plan, start):
     return _km((start["lat"], start["lon"]), (p["latitude"], p["longitude"]))
 
 
+AUTO_AREA_DISTANCE_DECAY = 0.45
+
+
 def _auto_area(planner, quality, prefs, date, avoid=(), near=None):
     from smart_features import NEIGHBORHOODS
     weekday = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")[date.weekday()]
@@ -1351,9 +1429,10 @@ def _auto_area(planner, quality, prefs, date, avoid=(), near=None):
             continue
         per_cat = {}
         for sc, p in scored:
-            if _km(coords, p.coords) <= reach:
+            d = _km(coords, p.coords)
+            if d <= reach:
                 c = _cat(p)
-                per_cat[c] = max(per_cat.get(c, 0.0), sc)
+                per_cat[c] = max(per_cat.get(c, 0.0), sc * (1.0 - AUTO_AREA_DISTANCE_DECAY * d / reach))
         if not per_cat:
             continue
         top = sorted(per_cat.values(), reverse=True)[:n]
@@ -1542,12 +1621,12 @@ def render_plan(state, arabic=True, intro=None):
         hours_txt = {1: "ساعة", 2: "ساعتين"}.get(hours) or (f"{int(hours)} ساعات" if hours == int(hours) and hours <= 10
                                                           else f"{hours:g} ساعة")
         lines.append(f"🗺️ {' · '.join(moods) if moods else 'أحلى الأماكن'}")
-        meta = f"{transport_label(prefs, True)} · 💰 {BUDGET_AR[prefs['budget']]}"
+        meta = f"{transport_label(prefs, True)} · 💰 {_budget_label(prefs, True)}"
         if len(plan["days"]) == 1:
             meta += f" · ⏱️ حوالي {hours_txt}"
     else:
         lines.append(f"🗺️ {' · '.join(moods) if moods else 'Top places'}")
-        meta = f"{transport_label(prefs, False)} · 💰 {BUDGET_EN[prefs['budget']]} budget"
+        meta = f"{transport_label(prefs, False)} · 💰 {_budget_label(prefs, False)}"
         if len(plan["days"]) == 1:
             meta += f" · ⏱️ about {hours:g} hours"
     lines.append(meta)
@@ -1635,7 +1714,7 @@ def render_plan(state, arabic=True, intro=None):
                 lines.append("💰 التكلفة: شبه ببلاش 🎉")
             else:
                 lines.append(f"💰 التكلفة: حوالي {c['total_jod']:g} د.أ للشخص{detail}")
-            limit = BUDGET_LIMIT.get(prefs["budget"])
+            limit = _budget_limit(prefs)
             if limit and c["total_jod"] >= limit and any(s.get("status") != "done" for s in day["stops"]):
                 lines.append("   " + _over_budget_hint(day, limit))
             lines.append(f"🧭 المسار كامل على خرائط Google:\n{day['route_url']}")
@@ -1645,7 +1724,7 @@ def render_plan(state, arabic=True, intro=None):
                     lines.append(f"   • {st['name']}: {st['directions_url']}")
         else:
             lines.append(f"💰 Cost: about {c['total_jod']:g} JOD per person, excluding shopping")
-            limit = BUDGET_LIMIT.get(prefs["budget"])
+            limit = _budget_limit(prefs)
             if limit and c["total_jod"] >= limit and any(s.get("status") != "done" for s in day["stops"]):
                 lines.append("   " + _over_budget_hint(day, limit, arabic=False))
             lines.append(f"🧭 Full route on Google Maps:\n{day['route_url']}")
@@ -1864,7 +1943,7 @@ def _prayer_text(note, arabic, used=None):
         names = [ctx.PRAYER_NAMES_AR[k] for k, _ in pairs]
         how = f"{_minutes_text(note['minutes'])} {MODE_AR[note['mode']]}"
         if len(pairs) == 1:
-            head = f"الساعة {pairs[0][1]} بأذّن {names[0]}" + ("" if note.get("during", True) else " وإنت واصل لهون")
+            head = f"الساعة {pairs[0][1]} بأذّن {names[0]}" + ("" if note.get("during", True) else " وإنت بالطريق لهون")
         else:
             head = "بأذّن " + " و".join(f"{ctx.PRAYER_NAMES_AR[k]} {t}" for k, t in pairs)
         if note.get("far"):
@@ -1900,7 +1979,7 @@ def _payload(state, question=None, quick=None):
     plan = state.get("plan")
     out = {"stage": state.get("stage"), "question": question, "quick_replies": quick or [],
            "prefs": {k: v for k, v in state.get("prefs", {}).items() if k in
-                     ("moods", "minutes", "start_min", "date_offset", "days", "transport", "budget", "start",
+                     ("moods", "minutes", "start_min", "date_offset", "days", "transport", "budget", "budget_amount", "start",
                       "walk_short", "spread", "extra_cats", "weights", "indoor", "weather_override")}}
     if plan:
         out["plan"] = {"days": [dict({k: v for k, v in d.items() if k != "prayer_minutes"},
@@ -1935,11 +2014,49 @@ _QUESTION_HELP = {
 }
 
 
-def _ask(state, key, arabic, prefix=""):
+KEYCAPS = ("1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣")
+OPTIONS_ASK_RE = re.compile(r"(?<!\w)(?:ال)?(?:خيارات|خيار|اختيارات|الاختيارات|options?|choices?)(?!\w)")
+
+
+def options_in_text():
+    return os.environ.get("DALEELAK_OPTIONS_IN_TEXT", "on").strip().lower() not in ("0", "off", "false", "no")
+
+
+def _options_block(key, quick, arabic):
+    lines = [f"{KEYCAPS[i]} {q}" for i, q in enumerate(quick[:len(KEYCAPS)])]
+    if arabic:
+        tail = ("اكتب رقم أو أكثر (مثلاً: 1 و 3)، أو جاوب بطريقتك." if key == "mood"
+                else "اكتب رقم الخيار، أو جاوب بطريقتك.")
+    else:
+        tail = ("Type one or more numbers (e.g. 1 and 3), or answer in your own words." if key == "mood"
+                else "Type the option number, or answer in your own words.")
+    return "\n" + "\n".join(lines) + "\n" + tail
+
+
+def _ask(state, key, arabic, prefix="", force_options=False):
     text, quick = _questions(arabic)[key]
     state["stage"] = "asking"
     state["asked"] = key
+    if quick and (force_options or options_in_text()):
+        text += _options_block(key, quick, arabic)
     return (prefix + text), _payload(state, key, quick), []
+
+
+_GOT_LABEL_AR = {"mood": "المزاج", "time": "الوقت", "transport": "طريقة التنقل", "area": "نقطة البداية", "hotel": "الفندق"}
+_GOT_LABEL_EN = {"mood": "your mood", "time": "the time", "transport": "how you'll get around", "area": "the start point",
+                 "hotel": "the hotel"}
+
+
+def _saved_prefix(prefs, keys, arabic):
+    parts = []
+    for k in keys:
+        if k == "budget":
+            parts.append(("الميزانية " if arabic else "your budget ") + f"({_budget_label(prefs, arabic)})")
+        elif k in _GOT_LABEL_AR:
+            parts.append(_GOT_LABEL_AR[k] if arabic else _GOT_LABEL_EN[k])
+    if not parts:
+        return "تمام، سجلتها 👍 " if arabic else "Got it 👍 "
+    return (f"تمام، سجلت {' و'.join(parts)} 👍 " if arabic else f"Got it, saved {' and '.join(parts)} 👍 ")
 
 
 RELAX_STEPS = [
@@ -1961,9 +2078,10 @@ def _relax(prefs, step):
         prefs["indoor"] = False
     elif step == "budget":
         prefs["budget"] = {"low": "mid", "mid": "high"}.get(prefs.get("budget"), prefs.get("budget"))
+        prefs.pop("budget_amount", None)
 
 
-RELAX_KEYS = ("radius_factor", "moods", "weights", "extra_cats", "indoor", "budget")
+RELAX_KEYS = ("radius_factor", "moods", "weights", "extra_cats", "indoor", "budget", "budget_amount")
 
 
 def _undo_relax(prefs):
@@ -2101,6 +2219,8 @@ def _continue_questions(state, message, arabic, category_finder, location, is_ot
     if _has_sub(norm, GO_WORDS):
         return _finish(state, arabic, location)
     picked = _pick_options(message, asked, arabic)
+    if not picked and asked and OPTIONS_ASK_RE.search(norm) and len(norm.split()) <= 5:
+        return _ask(state, asked, arabic, "هاي الخيارات 👇 " if arabic else "Here are the options 👇 ", force_options=True)
     if picked:
         message, norm = picked, _n(picked)
     elif SIDE_QUESTION_RE.search(norm) and is_other_query and is_other_query(message):
@@ -2123,9 +2243,9 @@ def _continue_questions(state, message, arabic, category_finder, location, is_ot
             state["side_pending"] = True
             return None
         elif asked not in ("hotel", "area") and state.get("retries", 0) < MAX_RETRIES and \
-                [k for k in _apply_answers(prefs, message, norm, category_finder) if k != asked]:
+                (other_keys := [k for k in _apply_answers(prefs, message, norm, category_finder) if k != asked]):
             state["retries"] = state.get("retries", 0) + 1
-            return _ask(state, asked, arabic, "تمام، سجلتها 👍 " if arabic else "Got it 👍 ")
+            return _ask(state, asked, arabic, _saved_prefix(prefs, other_keys, arabic))
         elif state.get("retries", 0) < MAX_RETRIES:
             state["retries"] = state.get("retries", 0) + 1
             hint = ("ما فهمت عليك تماماً 😅 اختار من الخيارات أو اكتبها بطريقتك. " if arabic else
@@ -2488,7 +2608,7 @@ def _swap_stop(state, di, si, reason, arabic, want_cats=()):
     sub = dict(prefs)
     cond = (day.get("weather") or {}).get("condition")
     new_plan = new_place = None
-    limit = BUDGET_LIMIT.get(prefs.get("budget"))
+    limit = _budget_limit(prefs)
     spent_done = _day_cost(planner, {"stops": [s for s in day["stops"] if s.get("status") == "done"]})["total_jod"]
     if limit and spent_done:
         limit = spent_done + max(limit - spent_done, 1.5)

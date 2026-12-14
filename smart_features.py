@@ -5,7 +5,7 @@ NEIGHBORHOODS = {
     "المقابلين":        (31.9250, 35.8820),
     "الشميساني":         (31.9620, 35.9040),
     "عبدون":            (31.9480, 35.8730),
-    "الدوار الاول":      (31.9540, 35.9160),
+    "الدوار الاول":      (31.9517, 35.9238),
     "الدوار السابع":     (31.9610, 35.8800),
     "جبل عمان":          (31.9510, 35.9220),
     "جبل الحسين":        (31.9560, 35.9110),
@@ -224,16 +224,47 @@ def clean_address(address):
     return cleaned or address
 
 
+def _rating_value(val):
+    val = _clean(val)
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return None
+    return val if num > 0 and not math.isnan(num) else None
+
+
+def _rating_count_value(val, rating):
+    return _clean(val) if rating is not None else None
+
+
+NO_RATING_AR = "لا يوجد تقييم حالياً لهذا المكان"
+NO_RATING_EN = "This place has no rating yet"
+
+
+def no_rating_text(card, arabic=True):
+    link = (card or {}).get("maps_link")
+    if arabic:
+        text = NO_RATING_AR + "."
+        if link:
+            text = NO_RATING_AR + "، وبتقدر تشوف تقييمه وآراء الزوار على Google Maps:\n" + link
+        return text
+    text = NO_RATING_EN + "."
+    if link:
+        text = NO_RATING_EN + ". You can check its reviews on Google Maps:\n" + link
+    return text
+
+
 def get_place_card(place_name):
     row = _row_by_place_name(place_name)
     if row is None:
         return None
+    rating = _rating_value(row.get("التقييم"))
     return {
         "name_ar": row["الاسم بالعربي"],
         "name_en": _clean_name(row.get("الاسم بالإنجليزي")),
         "category": _clean(row.get("التصنيف")),
-        "rating": _clean(row.get("التقييم")),
-        "rating_count": _clean(row.get("عدد التقييمات")),
+        "rating": rating,
+        "rating_count": _rating_count_value(row.get("عدد التقييمات"), rating),
         "price_level": _clean(row.get("مستوى السعر")),
         "entry_fee": _clean(row.get("رسوم الدخول (دينار)")),
         "estimated_spending": _clean(row.get("الإنفاق التقديري")),
@@ -257,8 +288,8 @@ def get_place_summary(place_name):
         "category": _clean(row.get("التصنيف")),
         "latitude": coords[0] if coords else None,
         "longitude": coords[1] if coords else None,
-        "rating": _clean(row.get("التقييم")),
-        "rating_count": _clean(row.get("عدد التقييمات")),
+        "rating": _rating_value(row.get("التقييم")),
+        "rating_count": _rating_count_value(row.get("عدد التقييمات"), _rating_value(row.get("التقييم"))),
         "price_level": _clean(row.get("مستوى السعر")),
         "maps_link": _clean(row.get("رابط خرائط جوجل")),
     }
@@ -500,4 +531,4 @@ def combined_search(category=None, price_level=None, neighborhood=None, day=None
         "relaxed_price": relaxed_price,
         "outside_area": outside_area,
         "area_name": area["name"] if area else None,
-    }
+    }

@@ -15,7 +15,12 @@
     "اسواق شعبية": {"ar": "أسواق شعبية", "en": "Traditional markets"},
     "شوارع ومناطق سياحية": {"ar": "شوارع ومناطق سياحية", "en": "Tourist streets & areas"},
     "مزارع": {"ar": "مزارع", "en": "Farms"},
-    "الأماكن المائية": {"ar": "أماكن مائية", "en": "Water venues"}
+    "الأماكن المائية": {"ar": "أماكن مائية", "en": "Water venues"},
+    "فنادق": {"ar": "فنادق", "en": "Hotels"},
+    "حلويات ومخابز": {"ar": "حلويات ومخابز", "en": "Sweets & bakeries"},
+    "نوادي رياضية": {"ar": "نوادي رياضية", "en": "Gyms & sports clubs"},
+    "سينما ومسارح": {"ar": "سينما ومسارح", "en": "Cinemas & theatres"},
+    "مراكز ثقافية ومعارض": {"ar": "مراكز ثقافية ومعارض", "en": "Cultural centres & galleries"}
   },
   "tag_labels": {
     "عائلي": {"ar": "عائلي", "en": "family"},
@@ -39,7 +44,7 @@
   "interests": {
     "restaurants": {
       "label": {"ar": "المطاعم", "en": "Restaurants"},
-      "categories": {"مطاعم": 1.0},
+      "categories": {"مطاعم": 1.0, "حلويات ومخابز": 0.5},
       "tags": {"أكل وشرب": 0.3},
       "keywords": {
         "ar": ["مطعم", "مطاعم", "اكل", "وجبة", "غداء", "عشاء", "فطور"],
@@ -75,7 +80,7 @@
     },
     "entertainment": {
       "label": {"ar": "الترفيه", "en": "Entertainment"},
-      "categories": {"ملاهي": 1.0, "الأماكن المائية": 1.0},
+      "categories": {"ملاهي": 1.0, "الأماكن المائية": 1.0, "سينما ومسارح": 0.8},
       "tags": {"ترفيه": 0.7},
       "keywords": {
         "ar": ["ترفيه", "تسليه", "العاب", "ملاهي", "مرح"],
@@ -120,7 +125,7 @@
     },
     "culture": {
       "label": {"ar": "الثقافة", "en": "Culture & learning"},
-      "categories": {"متاحف": 1.0},
+      "categories": {"متاحف": 1.0, "مراكز ثقافية ومعارض": 0.9},
       "tags": {"ثقافي": 0.8, "سياحة تعليمية": 0.7},
       "keywords": {
         "ar": ["ثقافه", "ثقافي", "ثقافيه", "تعليمي", "معرض", "معارض", "متحف", "متاحف", "فن", "فنون"],
@@ -138,7 +143,7 @@
     },
     "sports": {
       "label": {"ar": "الرياضة", "en": "Sports"},
-      "categories": {"اماكن كرة قدم (رياضة)": 1.0, "مسابح": 0.7},
+      "categories": {"اماكن كرة قدم (رياضة)": 1.0, "مسابح": 0.7, "نوادي رياضية": 0.8},
       "tags": {},
       "keywords": {
         "ar": ["رياضه", "رياضي", "كره قدم", "ملعب", "ملاعب"],
@@ -165,11 +170,38 @@
     },
     "evening": {
       "label": {"ar": "السهرات", "en": "Evening outings"},
-      "categories": {},
+      "categories": {"سينما ومسارح": 0.8},
       "tags": {"سهرة": 0.8},
       "keywords": {
         "ar": ["سهره", "سهرات", "مساء", "ليلي"],
         "en": ["evening", "night", "nightlife", "late"]
+      }
+    },
+    "cinema": {
+      "label": {"ar": "السينما والمسرح", "en": "Cinema & theatre"},
+      "categories": {"سينما ومسارح": 1.0},
+      "tags": {},
+      "keywords": {
+        "ar": ["سينما", "سينمات", "فيلم", "فلم", "افلام", "مسرح", "مسرحيه"],
+        "en": ["cinema", "movie", "movies", "film", "theatre", "theater"]
+      }
+    },
+    "sweets": {
+      "label": {"ar": "الحلويات والمخابز", "en": "Sweets & bakeries"},
+      "categories": {"حلويات ومخابز": 1.0},
+      "tags": {},
+      "keywords": {
+        "ar": ["حلويات", "كنافه", "قطايف", "بوظه", "مخبز", "مخابز", "معجنات", "كيك"],
+        "en": ["sweets", "dessert", "desserts", "bakery", "pastry", "ice cream", "kunafa"]
+      }
+    },
+    "hotels": {
+      "label": {"ar": "الفنادق والإقامة", "en": "Hotels & stays"},
+      "categories": {"فنادق": 1.0},
+      "tags": {},
+      "keywords": {
+        "ar": ["فندق", "فنادق", "اوتيل", "اقامه", "مبيت", "شقق فندقيه"],
+        "en": ["hotel", "hotels", "hostel", "stay", "accommodation"]
       }
     }
   }

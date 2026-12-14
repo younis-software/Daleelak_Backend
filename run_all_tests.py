@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 CSV = ROOT / "amman_places_final_v3.csv"
+CSV_V4 = ROOT / "amman_places_final_v4.csv"
 ROAD_CACHE = ROOT / "road_distance_cache.json"
 
 
@@ -22,8 +23,9 @@ def suites(quick):
     yield "Search engine", ROOT, ["search_engine/tests"], real_data
     yield "Recommendation engine", ROOT / "recommendation_engine", [], real_data
     yield "Trip planner", ROOT, ["trip_planner/tests"], real_data
-    yield "AI models", ROOT, ["ai_models/tests"], {"DALEELAK_PLACES_CSV": str(CSV)}
-    yield "Chatbot + AI API", ROOT, ["chatbot_tests"], {"DALEELAK_PLACES_CSV": str(CSV)}
+    live = CSV_V4 if CSV_V4.exists() else CSV
+    yield "AI models", ROOT, ["ai_models/tests"], {"DALEELAK_PLACES_CSV": str(live)}
+    yield "Chatbot + AI API", ROOT, ["chatbot_tests"], {"DALEELAK_PLACES_CSV": str(live)}
     if not quick:
         yield "Recommendation engine (no dataset)", ROOT / "recommendation_engine", [], {}
 

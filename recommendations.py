@@ -9,10 +9,10 @@ app = Flask(__name__)
 app.config['JSON_AS_ASCII'] = False
 
 
-CSV_PATH = os.environ.get(
-    "DALEELAK_PLACES_CSV",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "amman_places_final_v3.csv"),
-)
+_BASE = os.path.dirname(os.path.abspath(__file__))
+CSV_PATH = os.environ.get("DALEELAK_PLACES_CSV") or next(
+    (os.path.join(_BASE, n) for n in ("amman_places_final_v4.csv", "amman_places_final_v3.csv")
+     if os.path.exists(os.path.join(_BASE, n))), os.path.join(_BASE, "amman_places_final_v3.csv"))
 REQUIRED_COLUMNS = ["الاسم بالعربي", "التصنيف", "Tags", "Description"]
 
 try:
@@ -31,7 +31,7 @@ missing_cols = [c for c in REQUIRED_COLUMNS if c not in df.columns]
 if missing_cols:
     raise SystemExit(
         f"ملف البيانات ينقصه الأعمدة التالية: {missing_cols}. "
-        f"يُرجى التأكد من أنه نفس الملف الأصلي amman_places_final_v3.csv دون تعديل."
+        f"يُرجى التأكد من أنه ملف الأماكن الأصلي (amman_places_final_v4.csv أو v3) دون تعديل."
     )
 
 df = df.drop_duplicates(subset=["الاسم بالعربي"], keep="first").reset_index(drop=True)
@@ -192,4 +192,4 @@ def search():
 
 
 if __name__ == '__main__':
-    app.run(debug=False)
+    app.run(debug=False)

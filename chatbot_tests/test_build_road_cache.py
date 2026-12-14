@@ -154,3 +154,61 @@ def test_trip_plan_fetches_hotel_legs_once(flask_client, monkeypatch):
     assert len(calls) == 1 and calls[0][1] == calls[0][2] == len(planner.dataset)
     first = r.get_json()["days"][0]["stops"][0]["leg_from_previous"]
     assert first["is_road_distance"] and first["duration_minutes"] == 5
+
+
+def test_max_km_only_fetches_near_pairs_but_centres_get_all(tmp_path):
+    csv_path, cache_path = _csv(tmp_path, n=6), tmp_path / "c.json"
+    points = brc.load_points(str(csv_path))
+    centre = (31.95, 35.91)
+    todo = brc.pending_pairs(points, {}, [centre], max_km=2.0)
+    assert all(brc._km(o, d) <= 2.0 for o, ds in todo.items() if o != centre for d in ds)
+    assert len(todo[centre]) == len(points)
+    session = FakeSession()
+    assert brc.run(str(csv_path), str(cache_path), "k", 15, 0, False, session=session, out=lambda *a: None,
+                   extra_origins=[centre], max_km=2.0) == 0
+    cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    assert brc.pending_pairs(points, cache, [centre], max_km=2.0) == {}
+    assert all(len(c["sources"]) * len(c["destinations"]) <= brc.MAX_ROUTES_PER_REQUEST for c in session.calls)
+
+
+def test_gyms_are_not_cache_points_but_hotels_are(tmp_path):
+    p = tmp_path / "places.csv"
+    p.write_text("Place ID,التصنيف,Latitude,Longitude\n"
+                 "a,فنادق,31.90000,35.90000\nb,نوادي رياضية,31.91000,35.90000\n"
+                 "c,مطاعم,31.92000,35.90000\nd,\"حدائق, شوارع ومناطق سياحية\",31.93000,35.90000\n", encoding="utf-8")
+    assert brc.load_points(str(p), brc.NON_STOP_CATEGORIES) == [(31.9, 35.9), (31.92, 35.9), (31.93, 35.9)]
+    assert len(brc.load_points(str(p))) == 4
+
+
+def test_plan_requests_respects_limits():
+    todo = {(31.9 + i * 0.001, 35.9): [(31.9, 35.9 + j * 0.001) for j in range(400)] for i in range(30)}
+    planned = brc.plan_requests(todo, 15)
+    assert sum(len(s) for s, _ in planned) == 30
+    assert all(len(s) * len(d) <= brc.MAX_ROUTES_PER_REQUEST and len(s) <= 15 for s, d in planned)
+
+
+class FlakySession(FakeSession):
+    def __init__(self, drops):
+        super().__init__()
+        self.drops = drops
+
+    def post(self, url, json=None, timeout=None, headers=None):
+        if self.drops:
+            self.drops -= 1
+            raise ConnectionError("connect timeout")
+        return super().post(url, json=json, timeout=timeout, headers=headers)
+
+
+def test_network_drop_is_retried(tmp_path, monkeypatch):
+    monkeypatch.setattr(brc, "NETWORK_RETRY_WAITS", (0, 0, 0))
+    brc._working_url.clear()
+    lines = []
+    assert brc.run(str(_csv(tmp_path)), str(tmp_path / "c.json"), "k", 3, 0, False,
+                   session=FlakySession(2), out=lines.append) == 0
+    assert any("retrying" in l for l in lines)
+    brc._working_url.clear()
+    lines = []
+    assert brc.run(str(_csv(tmp_path)), str(tmp_path / "d.json"), "k", 3, 0, False,
+                   session=FlakySession(10), out=lines.append) == 1
+    assert "internet" in lines[-1]
+    brc._working_url.clear()

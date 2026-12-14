@@ -15,6 +15,11 @@ CATEGORY_SYNONYMS = {
     "ملاهي": ["ملاهي", "ملهى", "أراجيح", "اراجيح", "amusement park", "fun city", "amusement"],
     "الأماكن المائية": ["أماكن مائية", "اماكن مائية", "ألعاب مائية", "العاب مائية", "water park", "water games"],
     "اماكن كرة قدم (رياضة)": ["ملعب", "ملاعب", "كرة قدم", "كوره", "كورة", "رياضة", "رياضية", "football", "soccer", "sports field"],
+    "فنادق": ["فندق", "فنادق", "اوتيل", "أوتيل", "هوتيل", "شقق فندقية", "شقة فندقية", "شقق فندقيه", "اجنحة فندقية", "مكان اقامة", "مكان إقامة", "مبيت", "hotel", "hotels", "hostel", "hostels", "motel", "accommodation"],
+    "حلويات ومخابز": ["حلويات", "حلويات ومخابز", "كنافة", "كنافه", "قطايف", "بوظة", "بوظه", "ايس كريم", "آيس كريم", "مخبز", "مخابز", "افران", "معجنات", "كيك", "sweets", "dessert", "desserts", "bakery", "bakeries", "ice cream", "kunafa", "knafeh", "pastry", "pastries", "cake", "cakes"],
+    "نوادي رياضية": ["جيم", "نادي رياضي", "نوادي رياضية", "نوادي رياضيه", "صالة رياضية", "صاله رياضيه", "لياقة", "لياقه", "gym", "gyms", "fitness", "sports club", "sports centre", "sports center"],
+    "سينما ومسارح": ["سينما", "سينمات", "فيلم", "افلام", "أفلام", "مسارح", "cinema", "cinemas", "movie", "movies", "theaters", "theatres"],
+    "مراكز ثقافية ومعارض": ["مركز ثقافي", "مراكز ثقافية", "مراكز ثقافيه", "معرض فني", "معارض فنية", "معارض", "جاليري", "غاليري", "مكتبة عامة", "مكتبه عامه", "مكتبات", "gallery", "galleries", "art gallery", "library", "libraries", "cultural center", "cultural centre"],
 }
 
 CATEGORY_LABEL_EN = {
@@ -24,6 +29,8 @@ CATEGORY_LABEL_EN = {
     "اسواق شعبية": "traditional markets", "مسابح": "swimming pools", "مزارع": "farms",
     "ملاهي": "amusement parks", "الأماكن المائية": "water attractions",
     "اماكن كرة قدم (رياضة)": "football / sports venues",
+    "فنادق": "hotels", "حلويات ومخابز": "sweets & bakeries", "نوادي رياضية": "gyms & sports clubs",
+    "سينما ومسارح": "cinemas & theatres", "مراكز ثقافية ومعارض": "cultural centres & galleries",
 }
 
 PRICE_WORDS = {
@@ -37,7 +44,7 @@ PRICE_LABEL = {
 
 NEIGHBORHOODS = {
     "المقابلين": (31.9250, 35.8820), "الشميساني": (31.9620, 35.9040), "عبدون": (31.9480, 35.8730),
-    "الدوار الاول": (31.9540, 35.9160), "الدوار السابع": (31.9610, 35.8800), "جبل عمان": (31.9510, 35.9220),
+    "الدوار الاول": (31.9517, 35.9238), "الدوار السابع": (31.9610, 35.8800), "جبل عمان": (31.9510, 35.9220),
     "جبل الحسين": (31.9560, 35.9110), "الرابية": (31.9650, 35.8650), "خلدا": (31.9670, 35.8480),
     "تلاع العلي": (31.9800, 35.8650), "الجبيهة": (32.0150, 35.8720), "الجامعة الاردنية": (32.0100, 35.8720),
     "وسط البلد": (31.9520, 35.9350), "البلد": (31.9520, 35.9350), "الصويفية": (31.9530, 35.8680),
@@ -144,11 +151,6 @@ CUISINE_RULES = [
      "fallback": ["مطاعم"],
      "note": ("لا تتوفر في قاعدة البيانات الحالية معلومات عن الأطباق المقدمة في كل مطعم، وفيما يلي المطاعم المسجلة:",
               "The current database does not include information on the dishes served by each restaurant; the following restaurants are registered:")},
-    {"terms": ["حلويات", "كنافه", "قطايف", "sweets", "dessert", "desserts", "kunafa", "knafeh"],
-     "name_keywords": [],
-     "fallback": ["كافيهات", "مطاعم"],
-     "note": ("لا توجد في قاعدة البيانات الحالية أماكن مخصصة للحلويات، وفيما يلي المقاهي والمطاعم المسجلة:",
-              "The current database does not include places dedicated to sweets; the following cafes and restaurants are registered:")},
 ]
 
 CONCEPTS = [
@@ -210,11 +212,20 @@ CONCEPTS = [
      "categories": {"مساجد و اماكن دينية": 1.0}, "tags": {}, "names": {}},
     {"id": "fun", "label": ("ترفيه ومغامرة", "fun / adventure"),
      "terms": ["ترفيه", "مغامره", "طفشان", "fun", "adventure", "entertainment", "bored"],
-     "categories": {"ملاهي": 1.0, "مسابح": 0.5, "الأماكن المائية": 0.6, "اماكن كرة قدم (رياضة)": 0.4},
+     "categories": {"ملاهي": 1.0, "مسابح": 0.5, "الأماكن المائية": 0.6, "اماكن كرة قدم (رياضة)": 0.4, "سينما ومسارح": 0.6},
      "tags": {"أنشطة ومغامرة": 0.5, "ترفيه": 0.5}, "names": {}},
     {"id": "culture", "label": ("ثقافة وتعلّم", "culture / learning"),
      "terms": ["ثقافه", "ثقافي", "تعلم", "تعليمي", "culture", "cultural", "educational", "learn"],
-     "categories": {"متاحف": 1.0, "اماكن أثرية": 0.8}, "tags": {"ثقافي": 0.5, "سياحة تعليمية": 0.5}, "names": {}},
+     "categories": {"متاحف": 1.0, "اماكن أثرية": 0.8, "مراكز ثقافية ومعارض": 0.9}, "tags": {"ثقافي": 0.5, "سياحة تعليمية": 0.5}, "names": {}},
+    {"id": "movie", "label": ("سينما", "a movie / show"),
+     "terms": ["فلم", "فيلم", "افلام", "سينما", "عرض", "مسرحيه", "movie", "film", "cinema", "show"],
+     "categories": {"سينما ومسارح": 1.0}, "tags": {}, "names": {}},
+    {"id": "stay", "label": ("إقامة", "a place to stay"),
+     "terms": ["انام", "انام فيه", "انزل فيه", "انزل فيها", "انزل بفندق", "حجز", "ليله", "ليلتين", "stay", "sleep", "overnight", "booking"],
+     "categories": {"فنادق": 1.0}, "tags": {}, "names": {}},
+    {"id": "workout", "label": ("رياضة ولياقة", "workout / fitness"),
+     "terms": ["تمرين", "اتمرن", "نتمرن", "حديد", "workout", "exercise", "training"],
+     "categories": {"نوادي رياضية": 1.0, "اماكن كرة قدم (رياضة)": 0.6}, "tags": {}, "names": {}},
     {"id": "romantic", "label": ("رومانسي", "romantic"),
      "terms": ["رومانسي", "رومانسيه", "romantic", "date", "عشاء رومانسي", "خطيبتي", "خطيبي", "مرتي", "زوجتي", "جوزي", "حبيبتي", "حبيبي", "girlfriend", "boyfriend", "wife", "husband", "anniversary"],
      "categories": {"مطاعم": 1.0, "كافيهات": 0.9}, "tags": {}, "names": {"roof": 0.4, "روف": 0.4}},

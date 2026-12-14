@@ -101,8 +101,9 @@ class ParsedQuery:
 
 
 class QueryParser:
-    def __init__(self, area_index):
+    def __init__(self, area_index, present_categories=None):
         self.areas = area_index
+        self.present = set(present_categories) if present_categories is not None else None
 
     def parse(self, query, lang=None):
         query = query or ""
@@ -124,6 +125,8 @@ class QueryParser:
         p.excluded_categories = sorted(excluded)
 
         cat_matches = match_categories(norm_cleaned)
+        if self.present is not None:
+            cat_matches = {c: t for c, t in cat_matches.items() if c in self.present}
         p.explicit_categories = [c for c in cat_matches if c not in excluded]
         consumed = set()
         for c in p.explicit_categories:

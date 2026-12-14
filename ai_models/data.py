@@ -1,6 +1,8 @@
 import os
 
-DEFAULT_CSV = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "amman_places_final_v3.csv")
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_CSV = next((os.path.join(_ROOT, n) for n in ("amman_places_final_v4.csv", "amman_places_final_v3.csv")
+                    if os.path.exists(os.path.join(_ROOT, n))), os.path.join(_ROOT, "amman_places_final_v3.csv"))
 
 
 def default_csv_path():
