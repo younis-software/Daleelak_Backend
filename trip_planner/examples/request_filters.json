@@ -1,0 +1,6 @@
+{
+  "filters": {"categories": ["كافيهات"], "min_rating": 4.0},
+  "limit": 4,
+  "days": 1,
+  "schedule": {"start_weekday": "sunday"}
+}

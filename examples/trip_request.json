@@ -1,0 +1,4 @@
+{"filters": {"categories": ["اماكن أثرية", "متاحف"], "min_rating": 4.3}, "limit": 6, "days": 2,
+ "max_stops_per_day": 3,
+ "start": {"latitude": 31.9539, "longitude": 35.9106, "name": "فندق وسط البلد"},
+ "schedule": {"start_weekday": "الخميس", "start_time": "10:00", "visit_minutes": 75}}

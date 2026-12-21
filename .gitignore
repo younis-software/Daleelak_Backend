@@ -1,2 +1,37 @@
 node_modules/
 .env
+__pycache__/
+*.pyc
+
+chatbot_analytics.csv
+chatbot_errors.log
+chatbot_sessions.json
+unanswered_questions.csv
+test_results_v3.csv
+prf_metrics_v3.csv
+category_coverage.csv
+collection_errors.csv
+places.py
+collection_progress.json
+geographic_hierarchy.csv
+uncertain_places.csv
+*.md
+
+# editor
+/.vscode/
+
+# OSM raw downloads and temp files (build_v4.py and fetch_osm.py stay)
+_osm_raw/*.json
+_osm_raw/*.tgz
+_osm_raw/fetch_log*.txt
+_osm_raw/fetch_osm.ps1
+_osm_raw/_to_delete/
+
+# backups, caches, logs
+_backup_*
+*.tgz
+*.zip
+*.log
+*.tmp
+.pytest_cache/
+road_distance_cache.json.tmp

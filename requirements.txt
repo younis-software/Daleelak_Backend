@@ -1,0 +1,17 @@
+# Python (AI) side of Daleelak. Install with:  python -m pip install -r requirements.txt
+# Tested with Python 3.13 (Windows/Linux). Versions are lower bounds that were tested.
+
+# chatbot.py, recommendations.py, smart_features.py, search_engine/
+flask>=3.0
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.4
+groq>=0.9
+python-dotenv>=1.0
+requests>=2.31
+
+# tests
+pytest>=7.0
+
+# optional, not installed by default: embeddings for search_engine (HYBRID_SEARCH_EMBEDDINGS=on)
+# sentence-transformers
