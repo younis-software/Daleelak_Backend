@@ -23,7 +23,7 @@ uncertain_places.csv
 # OSM raw downloads and temp files (build_v4.py and fetch_osm.py stay)
 _osm_raw/*.json
 _osm_raw/*.tgz
-_osm_raw/fetch_log.txt
+_osm_raw/fetch_log*.txt
 _osm_raw/fetch_osm.ps1
 _osm_raw/_to_delete/
 

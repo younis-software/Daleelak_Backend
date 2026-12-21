@@ -68,12 +68,13 @@ def _km(a, b):
     return 2 * 6371.0 * math.asin(math.sqrt(h))
 
 
-def pending_pairs(points, cache, extra_origins=(), max_km=None):
+def pending_pairs(points, cache, extra_origins=(), max_km=None, skip=frozenset()):
     point_set = set(points)
     todo = {}
     for o in list(points) + [o for o in extra_origins if o not in point_set]:
         near = max_km is not None and o in point_set
-        dests = [d for d in points if d != o and key(o, d) not in cache and (not near or _km(o, d) <= max_km)]
+        dests = [d for d in points if d != o and key(o, d) not in cache and key(o, d) not in skip
+                 and (not near or _km(o, d) <= max_km)]
         if dests:
             todo[o] = dests
     return todo
@@ -147,7 +148,51 @@ def request_matrix(session, api_key, sources, points, timeout=60):
                        + ". Set OPENROUTESERVICE_MATRIX_URL in .env to the current matrix URL.")
 
 
-def merge(cache, sources, points, distances, durations):
+SANITY_RATIO = 0.9
+SANITY_SLACK_KM = 0.1
+
+
+def plausible(origin, dest, km):
+    return km is not None and km + SANITY_SLACK_KM >= SANITY_RATIO * _km(origin, dest)
+
+
+def _parse_key(k):
+    a, b = k.split(">")
+    return tuple(float(x) for x in a.split(",")), tuple(float(x) for x in b.split(","))
+
+
+def skip_path(cache_path):
+    root, _ = os.path.splitext(cache_path)
+    return root + "_unroutable.json"
+
+
+def load_skip(cache_path):
+    data = load_cache(skip_path(cache_path))
+    return set(data) if isinstance(data, dict) else set()
+
+
+def save_skip(cache_path, skip):
+    save_cache(skip_path(cache_path), {k: "road distance shorter than straight line" for k in sorted(skip)})
+
+
+def drop_implausible(cache, skip=None):
+    bad = []
+    for k, v in cache.items():
+        try:
+            origin, dest = _parse_key(k)
+            ok = isinstance(v, dict) and plausible(origin, dest, v.get("km"))
+        except (ValueError, TypeError):
+            ok = False
+        if not ok:
+            bad.append(k)
+    for k in bad:
+        del cache[k]
+        if skip is not None:
+            skip.add(k)
+    return len(bad)
+
+
+def merge(cache, sources, points, distances, durations, skip=None):
     added = 0
     for i, origin in enumerate(sources):
         for j, dest in enumerate(points):
@@ -155,6 +200,10 @@ def merge(cache, sources, points, distances, durations):
                 continue
             km, sec = distances[i][j], durations[i][j]
             if km is None or sec is None:
+                continue
+            if not plausible(origin, dest, km):
+                if skip is not None:
+                    skip.add(key(origin, dest))
                 continue
             k = key(origin, dest)
             if k not in cache:
@@ -167,7 +216,14 @@ def run(csv_path, cache_path, api_key, sources_per_request, pause, dry_run, sess
         extra_origins=(), max_km=None):
     points = load_points(csv_path, NON_STOP_CATEGORIES)
     cache = load_cache(cache_path)
-    todo = pending_pairs(points, cache, extra_origins, max_km)
+    skip = load_skip(cache_path)
+    dropped = drop_implausible(cache, skip)
+    if dropped:
+        out(f"removed {dropped} cached pairs whose road distance was shorter than the straight line")
+        if not dry_run:
+            save_cache(cache_path, cache)
+            save_skip(cache_path, skip)
+    todo = pending_pairs(points, cache, extra_origins, max_km, skip)
     planned = plan_requests(todo, max(1, sources_per_request))
     scope = f"pairs up to {max_km:g} km apart" if max_km is not None else "every pair"
     out(f"places: {len(points)} | extra origins: {len(extra_origins)} | cached pairs: {len(cache)} | "
@@ -196,8 +252,11 @@ def run(csv_path, cache_path, api_key, sources_per_request, pause, dry_run, sess
                 hint = " Check the internet connection." if network else ""
                 out(f"request {n}/{len(planned)} failed: {exc}.{hint} Progress is saved; run again later.")
                 return 1
-        added = merge(cache, sources, dests, distances, durations)
+        before_skip = len(skip)
+        added = merge(cache, sources, dests, distances, durations, skip)
         save_cache(cache_path, cache)
+        if len(skip) != before_skip:
+            save_skip(cache_path, skip)
         out(f"request {n}/{len(planned)}: +{added} pairs (total {len(cache)})")
         if n < len(planned) and pause:
             time.sleep(pause)

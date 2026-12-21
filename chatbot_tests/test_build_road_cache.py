@@ -51,7 +51,7 @@ def test_dry_run_sends_nothing(tmp_path):
 
 def test_resumes_after_failure_and_keeps_existing(tmp_path):
     csv_path, cache_path = _csv(tmp_path), tmp_path / "cache.json"
-    cache_path.write_text(json.dumps({"1.00000,2.00000>3.00000,4.00000": {"km": 1, "minutes": 2}}))
+    cache_path.write_text(json.dumps({"31.80000,35.80000>31.81000,35.80000": {"km": 1.4, "minutes": 2}}))
     assert brc.run(str(csv_path), str(cache_path), "k", 3, 0, False,
                    session=FakeSession(fail_after=1), out=lambda *a: None) == 1
     partial = json.loads(cache_path.read_text())
@@ -60,7 +60,7 @@ def test_resumes_after_failure_and_keeps_existing(tmp_path):
     assert brc.run(str(csv_path), str(cache_path), "k", 3, 0, False, session=second, out=lambda *a: None) == 0
     assert len(second.calls) == 2
     final = json.loads(cache_path.read_text())
-    assert len(final) == 43 and "1.00000,2.00000>3.00000,4.00000" in final
+    assert len(final) == 43 and "31.80000,35.80000>31.81000,35.80000" in final
 
 
 def test_missing_key(tmp_path):
@@ -212,3 +212,35 @@ def test_network_drop_is_retried(tmp_path, monkeypatch):
                    session=FlakySession(10), out=lines.append) == 1
     assert "internet" in lines[-1]
     brc._working_url.clear()
+
+
+def test_road_shorter_than_straight_line_is_never_stored(tmp_path):
+    cache = {}
+    skip = set()
+    a, b = (30.3239, 35.4425), (30.3282, 35.4510)
+    brc.merge(cache, [a], [b], [[0.0]], [[0]], skip)
+    assert cache == {} and brc.key(a, b) in skip
+    brc.merge(cache, [a], [b], [[1.4]], [[180]], skip)
+    assert cache[brc.key(a, b)]["km"] == 1.4
+
+
+def test_run_cleans_bad_pairs_and_does_not_request_them_again(tmp_path):
+    csv_path, cache_path = _csv(tmp_path), tmp_path / "cache.json"
+    bad = "31.90000,35.85000>31.94000,35.90200"
+    cache_path.write_text(json.dumps({bad: {"km": 0.0, "minutes": 0}}))
+    msgs = []
+    assert brc.run(str(csv_path), str(cache_path), "k", 3, 0, True, out=msgs.append) == 0
+    assert any("shorter than the straight line" in m for m in msgs)
+    brc.run(str(csv_path), str(cache_path), "k", 3, 0, False, session=FakeSession(), out=lambda *a: None)
+    final = json.loads(cache_path.read_text())
+    assert final.get(bad, {}).get("km") != 0.0
+    assert bad in brc.load_skip(str(cache_path))
+    assert brc.pending_pairs(brc.load_points(str(csv_path)), {}, skip=brc.load_skip(str(cache_path)))
+
+
+def test_chatbot_ignores_implausible_cached_pairs(monkeypatch):
+    import road_distance as rd
+    a, b = (30.3239, 35.4425), (30.3282, 35.4510)
+    monkeypatch.setitem(rd._cache, rd._key(a, b), {"km": 0.0, "minutes": 0})
+    monkeypatch.delenv("OPENROUTESERVICE_API_KEY", raising=False)
+    assert rd.road_distances(a, [b]) == [None]

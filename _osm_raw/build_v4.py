@@ -425,6 +425,31 @@ def venue_check(cat, t, nar, nen):
     return None
 
 
+MAAN_AREAS = {
+    "معان": (30.1962, 35.7341, 5000), "وادي موسى": (30.3197, 35.4790, 3000), "البتراء": (30.3290, 35.4440, 2600),
+    "أم صيحون": (30.3350, 35.4630, 900), "الطيبة": (30.2580, 35.4870, 2500), "الشوبك": (30.5310, 35.5600, 4000),
+    "أذرح": (30.3330, 35.5980, 3000), "راس النقب": (30.0000, 35.4900, 4000), "الجفر": (30.2950, 36.1880, 5000),
+}
+MAAN_AR_NAMES = {
+    "the treasury (al-khazneh)": "الخزنة", "monastery (ad deir)": "الدير", "petra museum": "متحف البترا",
+    "colonnaded street (cardo maximus)": "الشارع المعمّد", "urn tomb": "قبر الجرّة", "palace tomb": "قبر القصر",
+    "corinthian tomb": "القبر الكورنثي", "silk tomb": "قبر الحرير", "high place of sacrifice": "المذبح (المكان المرتفع)",
+    "lion triclinium": "قاعة الأسود", "roman soldier tomb": "قبر الجندي الروماني", "crusaders castle": "قلعة الحبيس",
+    "the outer siq": "السيق الخارجي", "street of facades (necropolis)": "شارع الواجهات", "royal palace": "القصر الملكي",
+    "temenos gate": "بوابة التيمنوس", "garden temple": "معبد الحديقة", "upper market": "السوق العلوي",
+    "middle market": "السوق الأوسط", "unfinished tomb": "القبر غير المكتمل", "the two obelisks": "المسلّتان",
+    "lion monument": "نصب الأسد", "monumental pool": "البركة الأثرية", "garden and pool complex": "مجمّع الحديقة والبركة",
+    "sextius florentinus tomb": "قبر سكستيوس فلورنتينوس", "villa on ez-zantur hill": "فيلا الزنطور",
+    "north ridge church": "كنيسة الحافة الشمالية (أثرية)", "al-wu'eira fort": "قلعة الوعيرة",
+    "ba'ja": "بعجة", "castra dajaniya": "قصر الدجانية", "abu hutana": "أبو حطانة",
+    "khirbet el-qirana": "خربة القرانة", "mughar an-nasara": "مغر النصارى", "ma'an khirbet es-samra": "خربة السمرا",
+}
+MAAN_CITY = "معان"
+MAAN_GOV = "محافظة معان"
+MAAN_NAMES_NORM = {norm(k) for k in MAAN_AREAS} | {norm("maan"), norm("petra"), norm("wadi musa"), norm("محافظة معان")}
+MAAN_MINOR_RE = re.compile(r"(?i)cistern|walls?\b|column|room|blocks|wadi |rujm|رجم|بئر|^road |view$|chemical|biclinium|"
+                           r"khirb|خرب|قلبان|طلعة")
+MAAN_THEATRE_RE = re.compile(r"(?i)^the theat|المسرح")
 AREA_NAMES_NORM = {norm(k) for k in NEIGHBORHOODS} | {norm("البلد"), norm("downtown"), norm("عمان"), norm("amman")}
 
 
@@ -516,6 +541,19 @@ def gmaps_link(name, lat, lon):
     return f"https://www.google.com/maps/search/{quote(name)}/@{lat:.6f},{lon:.6f},17z"
 
 
+def maan_area(lat, lon):
+    best, bd = None, 1e18
+    for k, (a, b, r) in MAAN_AREAS.items():
+        d = hav(lat, lon, a, b)
+        if d <= r and d < bd:
+            best, bd = k, d
+    return best
+
+
+def region_of(lat):
+    return "maan" if lat < 31.0 else "amman"
+
+
 def main():
     rings, btags = load_boundary()
     v3 = list(csv.DictReader(open(V3, encoding="utf-8-sig")))
@@ -524,7 +562,7 @@ def main():
               r["التصنيف"].replace("مطاعم", "مطاعم مطاعم_سريعة")) for r in v3]
 
     elements = {}
-    for f in sorted(glob.glob(os.path.join(RAW, "g4_*.json"))):
+    for f in sorted(glob.glob(os.path.join(RAW, "g4_*.json"))) + sorted(glob.glob(os.path.join(RAW, "m_*.json"))):
         for el in json.load(open(f, encoding="utf-8")).get("elements", []):
             elements[(el["type"], el["id"])] = el
     stats = Counter()
@@ -552,12 +590,31 @@ def main():
             stats["no_name"] += 1
             continue
         why = is_bad(t, nar, nen) or venue_check(cat, t, nar, nen)
-        if not why and (norm(nar) in AREA_NAMES_NORM or norm(nen) in AREA_NAMES_NORM):
+        area_names = MAAN_NAMES_NORM if lat < 31.0 else AREA_NAMES_NORM
+        if not why and (norm(nar) in area_names or norm(nen) in area_names):
             why = "named_like_an_area"
+        if lat < 31.0 and not AR_RE.search(nar or ""):
+            ar = MAAN_AR_NAMES.get((nen or "").strip().lower())
+            if ar:
+                nar = ar
+        if not why and lat < 31.0:
+            known = bool(t.get("wikidata") or t.get("wikipedia"))
+            if cat == "إطلالات":
+                why = "maan_viewpoint"
+            elif MAAN_MINOR_RE.search(f"{nar} {nen}") and not known:
+                why = "maan_minor"
+            elif cat == "اماكن أثرية" and not known and not t.get("tourism") \
+                    and hav(lat, lon, 30.3290, 35.4440) > 4000:
+                why = "maan_minor_historic"
+            elif cat == "سينما ومسارح" and MAAN_THEATRE_RE.search(f"{nen} {nar}") and t.get("historic"):
+                cat = "اماكن أثرية"
         if why:
             stats["drop_" + why] += 1
             continue
-        if rings and not point_in_poly(lat, lon, rings):
+        if lat < 31.0 and not (29.0 <= lat <= 31.0 and 34.9 <= lon <= 39.4):
+            stats["outside_jordan"] += 1
+            continue
+        if lat >= 31.0 and rings and not point_in_poly(lat, lon, rings):
             stats["outside_amman"] += 1
             continue
         if cat == "مساجد و اماكن دينية" and t.get("religion") == "muslim" and nar and AR_RE.search(nar) \
@@ -610,18 +667,30 @@ def main():
         grid[gk].append(c)
         kept.append(c)
 
-    name_count = Counter(norm(c["nar"]) for c in kept)
+    name_count = Counter((region_of(c["lat"]), norm(c["nar"])) for c in kept)
+    amman_names = {c["nar"].strip() for c in kept if region_of(c["lat"]) == "amman"} | {r["الاسم بالعربي"].strip() for r in v3}
     rows = []
     for c in kept:
         t, cat = c["t"], c["cat"]
-        area = nearest_area(c["lat"], c["lon"])
+        maan = region_of(c["lat"]) == "maan"
+        area = maan_area(c["lat"], c["lon"]) if maan else nearest_area(c["lat"], c["lon"])
+        city = (MAAN_CITY if area == MAAN_CITY else MAAN_GOV) if maan else "عمّان"
         street = (t.get("addr:street:ar") or t.get("addr:street") or "").strip()
         suburb = (t.get("addr:suburb:ar") or t.get("addr:suburb") or t.get("addr:district") or "").strip()
-        parts = [p for p in (street, suburb if suburb and suburb != area else "", area, "عمّان") if p]
-        address = "، ".join(dict.fromkeys(parts))
+        if maan and not AR_RE.search(suburb):
+            suburb = ""
+        if maan:
+            street = ", ".join(x.strip() for x in street.split(",") if x.strip() and not re.search(r"(?i)p\.?o\.?|box|\d", x))
+        parts = [p for p in (street, suburb if suburb and suburb != area else "", area if area != city else "", city) if p]
+        address = re.sub(r"(?:،\s*){2,}", "، ", "، ".join(dict.fromkeys(p.strip(" ،,") for p in parts)))
         nar, nen = c["nar"], c["nen"]
-        if name_count[norm(nar)] > 1:
-            tag = area or (suburb if AR_RE.search(suburb) else "") or None
+        if name_count[(region_of(c["lat"]), norm(nar))] > 1 or (maan and nar.strip() in amman_names):
+            if maan and not area:
+                area = None
+                tag_maan = MAAN_CITY
+            else:
+                tag_maan = None
+            tag = area or (suburb if AR_RE.search(suburb) else "") or (tag_maan if maan else None)
             if tag and tag not in nar:
                 nar = f"{nar} - {tag}"
                 nen = f"{nen} - {tag}" if nen else nen
@@ -641,14 +710,20 @@ def main():
                 note = "شقق فندقية؛ " + note
         else:
             lvl, entry, spend, note = PRICES[cat]
+        petra_park = maan and area == "البتراء" and out_cat in ("اماكن أثرية", "شوارع ومناطق سياحية")
+        if petra_park:
+            lvl, entry, spend = "1", "1", "حوالي 1 دينار للأردنيين"
+            note = "جزء من موقع البتراء الأثري؛ التذكرة 1 دينار للأردنيين و50 دينار للسياح (يوم واحد)."
         note = note.strip() + " " + NOTE_TAIL
         hours = parse_hours(t.get("opening_hours", "")) or [""] * 7
+        if petra_park and not any(hours):
+            hours = ["6:00 ص" + TS + "4:00 م"] * 7
         if cat in ("مساجد و اماكن دينية",) and not t.get("opening_hours"):
             hours = [""] * 7
-        where = area or "عمّان"
-        desc = f"{nar} مكان ضمن تصنيف ({out_cat}) في {where if where == 'عمّان' else where + '، عمّان'}."
+        where = "، ".join(dict.fromkeys(x for x in (area, city) if x))
+        desc = f"{nar} مكان ضمن تصنيف ({out_cat}) في {where}."
         if cat == "فنادق" and t.get("stars"):
-            desc = f"{nar} فندق {t.get('stars')} نجوم في {where if where == 'عمّان' else where + '، عمّان'}."
+            desc = f"{nar} فندق {t.get('stars')} نجوم في {where}."
         row = {k: "" for k in fields}
         row.update({
             "_ev": evidence(t),
@@ -678,6 +753,7 @@ def main():
         for r in rows:
             w.writerow(r)
     stats["new_rows"] = len(rows)
+    stats["new_rows_maan"] = sum(1 for r in rows if float(r["Latitude"]) < 31.0)
     rep = {"boundary": btags.get("name:en") if btags else None, "stats": dict(stats),
            "by_category": dict(Counter(r["التصنيف"] for r in rows).most_common())}
     print(json.dumps(rep, ensure_ascii=False, indent=1))

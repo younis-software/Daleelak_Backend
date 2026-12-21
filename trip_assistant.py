@@ -6,6 +6,7 @@ import re
 import urllib.parse
 
 import trip_context as ctx
+from city_context import MAAN, city_of, get_city
 from smart_features import find_neighborhood, normalize_ar
 
 QUESTION_ORDER = ("mood", "time", "transport", "budget", "area", "hotel", "spread")
@@ -305,7 +306,26 @@ def parse_area(text, norm):
     return None
 
 
+_MAAN_QUESTIONS = {
+    True: {"area": ("من وين رح تبلش؟ اكتب اسم المنطقة، أو اختار:",
+                    ["موقعي الحالي 📍", "وادي موسى", "البتراء", "معان", "اختارلي إنت", "من فندقي 🏨"]),
+           "hotel": ("أهلا فيك بمعان 🏨 بأي منطقة فندقك؟ اكتب اسم المنطقة (مثلاً وادي موسى، البتراء)، أو اختار:",
+                     ["أنا بالفندق هلأ 📍", "وادي موسى", "البتراء", "معان"])},
+    False: {"area": ("Where will you start? Type an area, or pick:",
+                     ["My current location 📍", "Wadi Musa", "Petra", "Ma'an", "You choose", "From my hotel 🏨"]),
+            "hotel": ("Welcome to Ma'an 🏨 Which area is your hotel in? Type the area (e.g. Wadi Musa, Petra), or pick:",
+                      ["I'm at the hotel now 📍", "Wadi Musa", "Petra", "Ma'an"])},
+}
+
+
 def _questions(arabic):
+    qs = _questions_amman(arabic)
+    if get_city() == MAAN:
+        qs.update(_MAAN_QUESTIONS[bool(arabic)])
+    return qs
+
+
+def _questions_amman(arabic):
     if arabic:
         return {
             "mood": ("خليني أظبطلك رحلة على مزاجك 😊 شو جوّك اليوم؟ بتقدر تختار أكثر من إشي.",
@@ -549,8 +569,11 @@ def _score_places(planner, quality, prefs, weekday, start, minutes, times, weath
         for c, w in (("متاحف", 0.7), ("مولات", 0.7), ("كافيهات", 0.6)):
             weights[c] = max(weights.get(c, 0.0), w)
     out = []
+    city = get_city()
     for p in planner.dataset:
         if p.place_id in exclude:
+            continue
+        if p.coords and city_of(p.coords[0]) != city:
             continue
         cat = _cat(p)
         if cat in NEVER_STOPS or any(c in NEVER_STOPS for c in (p.categories or [])[:1]):
@@ -649,8 +672,15 @@ def _limit(prefs):
     return lim
 
 
+MAAN_MULTI_CATS = {"اماكن أثرية": 4}
+
+
 def _cap_for(prefs, cat):
-    return MAX_SAME_CATEGORY if cat in prefs.get("extra_cats", []) else 1
+    if cat in prefs.get("extra_cats", []):
+        return MAX_SAME_CATEGORY
+    if get_city() == MAAN and cat in MAAN_MULTI_CATS:
+        return MAAN_MULTI_CATS[cat]
+    return 1
 
 
 def _category_cap(prefs):
@@ -1425,6 +1455,8 @@ def _auto_area(planner, quality, prefs, date, avoid=(), near=None):
     core = {c for c, w in (prefs.get("weights") or {}).items() if w >= 1.0}
     best, best_val = None, 0.0
     for name, coords in NEIGHBORHOODS.items():
+        if city_of(coords[0]) != get_city():
+            continue
         if name == "البلد" or any(_km(coords, a) <= AVOID_KM for a in avoid):
             continue
         per_cat = {}

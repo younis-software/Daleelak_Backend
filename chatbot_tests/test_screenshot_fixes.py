@@ -220,7 +220,7 @@ def test_auto_area_walk_starts_near_first_stop(llm):
                                   "what services do you offer", "tell me about yourself"])
 def test_site_questions_get_about_reply(llm, text):
     reply, _ = talk(text)
-    assert reply.startswith(("أنا «دليلك»", "I'm Daleelak"))
+    assert reply.startswith(("أنا «دليلك»", "I'm Daleelak", "«دليلك» منصة", "Daleelak is a platform"))
 
 
 @pytest.mark.parametrize("text", ["ماذا يقدم متحف الاردن", "ما هي خدمات مول تاج", "شو بيقدم مطعم جبران"])
@@ -268,3 +268,20 @@ def test_bare_area_asks_what_to_look_for(llm):
 def test_bare_area_then_category(llm):
     _, debug = talk("المقابلين", "كافيهات")
     assert debug["places"] and debug["tool_args"]["neighborhood"] == "المقابلين"
+
+
+@pytest.mark.parametrize("text", ["ما هذا الموقع و ماذا يقدم ؟", "شو وظيفة هذا الموقع؟ ماذا يقدم خدمات؟", "شو هو دليلك",
+                                  "شو هذا التطبيق", "كيف استخدم الموقع", "what is this website"])
+def test_site_questions_describe_the_whole_app(text):
+    reply, _ = talk(text)
+    key = 0 if chatbot.is_arabic(text) else 1
+    assert reply == chatbot.FIXED_REPLIES["about_app"][key]
+    assert ("المفضّلة" in reply) or ("favourite" in reply)
+
+
+@pytest.mark.parametrize("text", ["مين انت", "مين انت؟", "عرفني على حالك", "شو بتقدر تعمل", "who are you",
+                                  "شو هذا البوت", "tell me about yourself"])
+def test_identity_questions_describe_the_bot(text):
+    reply, _ = talk(text)
+    key = 0 if chatbot.is_arabic(text) else 1
+    assert reply == chatbot.FIXED_REPLIES["about"][key]

@@ -1,6 +1,7 @@
 import re
 import math
 from recommendations import df
+from city_context import city_mask, city_of
 NEIGHBORHOODS = {
     "المقابلين":        (31.9250, 35.8820),
     "الشميساني":         (31.9620, 35.9040),
@@ -29,6 +30,11 @@ NEIGHBORHOODS = {
     "الدوار الثالث": (31.9500, 35.9045),
     "الدوار الرابع": (31.9535, 35.8960),
     "الجاردنز": (31.9870, 35.8700),
+    "معان": (30.1962, 35.7341),
+    "وادي موسى": (30.3197, 35.4790),
+    "البتراء": (30.3290, 35.4440),
+    "الشوبك": (30.5310, 35.5600),
+    "أم صيحون": (30.3350, 35.4630),
 }
 
 NEIGHBORHOOD_ALIASES_EN = {
@@ -68,6 +74,14 @@ NEIGHBORHOOD_ALIASES_EN = {
     "gardens street": "الجاردنز",
     "1st circle": "الدوار الاول",
     "7th circle": "الدوار السابع",
+    "ma'an": "معان",
+    "maan": "معان",
+    "petra": "البتراء",
+    "wadi musa": "وادي موسى",
+    "wadi mousa": "وادي موسى",
+    "shobak": "الشوبك",
+    "shawbak": "الشوبك",
+    "umm sayhoun": "أم صيحون",
 }
 
 NEIGHBORHOOD_ALIASES_AR = {
@@ -85,6 +99,11 @@ NEIGHBORHOOD_ALIASES_AR = {
     "دوار السابع": "الدوار السابع",
     "وسط عمان": "وسط البلد",
     "الصويفيه": "الصويفية",
+    "البترا": "البتراء",
+    "بترا": "البتراء",
+    "وادي موسي": "وادي موسى",
+    "شوبك": "الشوبك",
+    "ام صيحون": "أم صيحون",
 }
 
 
@@ -502,6 +521,10 @@ def combined_search(category=None, price_level=None, neighborhood=None, day=None
 
     outside_area = False
     area = find_area(neighborhood) if neighborhood else None
+    if area and area.get("coords"):
+        candidates = candidates[city_mask(candidates, city_of(area["coords"][0]))]
+    elif not area:
+        candidates = candidates[city_mask(candidates)]
     if area and not candidates.empty:
         candidates = candidates.copy()
         coords = area.get("coords")
@@ -531,4 +554,4 @@ def combined_search(category=None, price_level=None, neighborhood=None, day=None
         "relaxed_price": relaxed_price,
         "outside_area": outside_area,
         "area_name": area["name"] if area else None,
-    }
+    }

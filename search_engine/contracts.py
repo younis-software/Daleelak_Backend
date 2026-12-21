@@ -19,6 +19,7 @@ class SearchFilters:
     open_on: Optional[str] = None
     near: Optional[Dict[str, float]] = None
     place_ids: Optional[List[str]] = None
+    city: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data):
@@ -51,6 +52,13 @@ class SearchFilters:
                 if not isinstance(v, str) or not v.strip():
                     raise SearchRequestError(f"filters.{key} must be a non-empty string")
                 setattr(f, key, v.strip())
+        city = data.get("city")
+        if city is not None:
+            city = str(city).strip().lower().replace("'", "").replace("’", "")
+            city = {"عمان": "amman", "عمّان": "amman", "معان": "maan"}.get(city, city)
+            if city not in ("amman", "maan"):
+                raise SearchRequestError("filters.city must be amman or maan")
+            f.city = city
         near = data.get("near")
         if near is not None:
             if not isinstance(near, dict):

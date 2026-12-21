@@ -35,6 +35,7 @@ class ResolvedFilters:
     area_mode: str = "within"
     near: Optional[dict] = None
     place_ids: Optional[List[str]] = None
+    city: Optional[str] = None
     warnings: List[str] = field(default_factory=list)
     impossible: bool = False
 
@@ -46,6 +47,16 @@ class ResolvedFilters:
     @property
     def has_confident_filter(self):
         return bool(self.include_categories or self.price_levels or self.area or self.near)
+
+
+MAAN_LAT_MAX = 31.0
+
+
+def _city_of(lat):
+    try:
+        return "maan" if float(lat) < MAAN_LAT_MAX else "amman"
+    except (TypeError, ValueError):
+        return None
 
 
 @dataclass
@@ -112,6 +123,11 @@ class FilterEngine:
         rf.area_mode = "near" if parsed.nearby else "within"
         rf.near = req_filters.near
         rf.place_ids = req_filters.place_ids
+        rf.city = getattr(req_filters, "city", None)
+        if rf.near:
+            rf.city = _city_of(rf.near["lat"])
+        elif rf.area and rf.area.get("coords"):
+            rf.city = _city_of(rf.area["coords"][0])
         return rf
 
     def apply(self, rf):
@@ -133,6 +149,10 @@ class FilterEngine:
             base &= ~cat_mask(rf.exclude_categories)
         if rf.open_on:
             base &= self._open_mask(rf.open_on)
+        if rf.city:
+            lat = df["lat"].astype(float).to_numpy()
+            south = lat < MAAN_LAT_MAX
+            base &= south if rf.city == "maan" else ~south
 
         mask = base.copy()
         if rf.include_categories:

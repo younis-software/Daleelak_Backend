@@ -73,7 +73,17 @@ def _sun(jd):
     return decl, eqt
 
 
-def prayer_times(date=None, lat=AMMAN[0], lon=AMMAN[1], tz=3.0):
+def _city_center():
+    try:
+        from city_context import CITY_CENTER, get_city
+        return CITY_CENTER[get_city()]
+    except ImportError:
+        return AMMAN
+
+
+def prayer_times(date=None, lat=None, lon=None, tz=3.0):
+    if lat is None or lon is None:
+        lat, lon = _city_center()
     date = date or now().date()
     decl, eqt = _sun(_julian(date) + 0.5 - tz / 24)
     phi = math.radians(lat)
@@ -170,7 +180,9 @@ def _fetch_open_meteo(lat, lon):
     return out
 
 
-def _hourly(lat=AMMAN[0], lon=AMMAN[1]):
+def _hourly(lat=None, lon=None):
+    if lat is None or lon is None:
+        lat, lon = _city_center()
     if os.environ.get("DALEELAK_WEATHER", "on").lower() in ("0", "off", "false", "no"):
         return None
     key = (round(lat, 2), round(lon, 2))
@@ -187,7 +199,7 @@ def _hourly(lat=AMMAN[0], lon=AMMAN[1]):
     return data
 
 
-def weather_for(date, start_min, end_min, lat=AMMAN[0], lon=AMMAN[1]):
+def weather_for(date, start_min, end_min, lat=None, lon=None):
     data = _hourly(lat, lon)
     if not data:
         return None

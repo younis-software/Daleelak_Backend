@@ -1,5 +1,6 @@
 import json
 import logging
+import math
 import os
 import threading
 import time
@@ -29,6 +30,20 @@ def _key(origin, dest):
     return f"{origin[0]:.5f},{origin[1]:.5f}>{dest[0]:.5f},{dest[1]:.5f}"
 
 
+SANITY_RATIO = 0.9
+SANITY_SLACK_KM = 0.1
+
+
+def straight_km(a, b):
+    p1, p2 = math.radians(a[0]), math.radians(b[0])
+    h = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(min(1.0, h)))
+
+
+def plausible(origin, dest, km):
+    return km is not None and km + SANITY_SLACK_KM >= SANITY_RATIO * straight_km(origin, dest)
+
+
 def _save_cache():
     tmp = CACHE_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -47,8 +62,10 @@ def road_distances(origin, destinations, max_per_request=MAX_DESTINATIONS):
     with _lock:
         for i, d in enumerate(destinations):
             hit = _cache.get(_key(origin, d))
-            if hit:
+            if hit and plausible(origin, d, hit.get("km")):
                 results[i] = hit
+            elif hit:
+                continue
             else:
                 missing.append(i)
     api_key = os.environ.get("OPENROUTESERVICE_API_KEY")
@@ -84,7 +101,7 @@ def road_distances(origin, destinations, max_per_request=MAX_DESTINATIONS):
             for j, i in enumerate(chunk):
                 km = dists[j] if j < len(dists) else None
                 sec = durs[j] if j < len(durs) else None
-                if km is None or sec is None:
+                if km is None or sec is None or not plausible(origin, destinations[i], km):
                     continue
                 value = {"km": round(km, 1), "minutes": round(sec / 60)}
                 _cache[_key(origin, destinations[i])] = value

@@ -110,8 +110,13 @@ def test_bank_account_question_is_not_a_place_type(llm):
 
 
 def test_outside_amman(llm):
-    reply, _ = talk("qa-petra", "شو في اماكن بالبترا")
-    assert "عمّان" in reply
+    reply, _ = talk("qa-jerash", "شو في اماكن بجرش")
+    assert "عمّان" in reply and "معان" in reply
+
+
+def test_petra_is_covered(llm):
+    reply, debug = talk("qa-petra", "شو في اماكن بالبترا")
+    assert debug["places"] and all(p["latitude"] < 31 for p in debug["places"])
 
 
 @pytest.mark.parametrize("text", ["كيفك", "باي"])

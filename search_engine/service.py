@@ -42,9 +42,21 @@ def place_summary(place_id):
     return None if idx is None else eng.repo.summary(idx)
 
 
-def smart_search(user_query, top_n=5):
+def _current_city():
+    try:
+        from city_context import get_city
+        return get_city()
+    except ImportError:
+        return None
+
+
+def smart_search(user_query, top_n=5, city=None):
     eng = get_engine()
-    resp = eng.search({"query": user_query, "top_n": top_n}, mode=_mode())
+    req = {"query": user_query, "top_n": top_n}
+    city = city or _current_city()
+    if city:
+        req["filters"] = {"city": city}
+    resp = eng.search(req, mode=_mode())
     names = [eng.df.at[eng.repo.index_of(r.place_id), "الاسم بالعربي"] for r in resp.results]
     note = (resp.note["ar"], resp.note["en"]) if resp.note else None
     return {"names": names, "note": note, "confident": resp.confident}
