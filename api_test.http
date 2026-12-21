@@ -1,0 +1,219 @@
+@baseUrl = http://localhost:5020/api
+@userToken = YOUR_USER_TOKEN_HERE
+@ownerToken = YOUR_OWNER_TOKEN_HERE
+@adminToken = YOUR_ADMIN_TOKEN_HERE
+@placeId = 1
+@userId = 1
+@reviewId = 1
+
+### ==========================================
+### 0. فحص السيرفر الرئيسي
+### ==========================================
+GET http://localhost:5020/
+
+### ==========================================
+### 1. المصادقة (Auth -> /api/auth)
+### ==========================================
+
+### إنشاء حساب جديد (user أو owner)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "full_name": "مستخدم تجريبي",
+  "email": "new.test@example.com",
+  "password": "Password123!",
+  "role": "user",
+  "age": 25,
+  "gender": "male",
+  "phone": "0790000000"
+}
+
+### تسجيل الدخول (يصفّر عداد الحارس التصاعدي عند النجاح 200)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "Password123!"
+}
+
+### تجربة تسجيل دخول بكلمة مرور خاطئة (لاختبار 401 والحظر التصاعدي 429)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "password": "WrongPassword!"
+}
+
+### ==========================================
+### 2. الأماكن والزوار (Places -> /api/places)
+### ==========================================
+
+### كل الأماكن مع الفلترة ودعم AI
+GET {{baseUrl}}/places/?category_id=1&area_id=1
+
+### صفحة اكتشف والبحث المفلتر
+GET {{baseUrl}}/places/explore?search=حدائق
+
+### عداد الأماكن الفاتحة الآن
+GET {{baseUrl}}/places/open-count
+
+### أقرب 15 مكان جغرافي للـ GPS
+GET {{baseUrl}}/places/nearby?lat=31.9539&lng=35.9106
+
+### القوائم الرائجة (الأكثر زيارة، الأعلى تقييماً، الأكثر شهرة)
+GET {{baseUrl}}/places/trending
+
+### جلب التصنيفات والمدن والمناطق للفلاتر
+GET {{baseUrl}}/places/filters-data
+
+### تفاصيل مكان محدد بالـ ID (صالح)
+GET {{baseUrl}}/places/{{placeId}}
+
+### تفاصيل مكان بـ ID غير صالح (لاختبار رد 400)
+GET {{baseUrl}}/places/abc
+
+### ==========================================
+### 3. المستخدم (Users -> /api/users)
+### ==========================================
+
+### جلب البروفايل الشخصي
+GET {{baseUrl}}/users/profile
+Authorization: Bearer {{userToken}}
+
+### تعديل البروفايل الشخصي
+PUT {{baseUrl}}/users/profile
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "full_name": "اسم مستخدم محدّث",
+  "age": 26,
+  "gender": "male",
+  "phone": "0791111111"
+}
+
+### إضافة أو تعديل تقييم وتعليق على مكان
+POST {{baseUrl}}/users/reviews/{{placeId}}
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "rating": 5,
+  "comment": "تجربة رائعة جداً"
+}
+
+### إضافة أو إزالة مكان من المفضلة (Toggle)
+POST {{baseUrl}}/users/favorites/{{placeId}}
+Authorization: Bearer {{userToken}}
+
+### عرض الأماكن المحفوظة في المفضلة
+GET {{baseUrl}}/users/favorites
+Authorization: Bearer {{userToken}}
+
+### ==========================================
+### 4. صاحب المكان (Owner -> /api/owner)
+### ==========================================
+
+### إضافة مكان جديد من الأونر (ينزل pending)
+POST {{baseUrl}}/owner/places
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "name_ar": "مقهى تجريبي للأونر",
+  "name_en": "Owner Test Cafe",
+  "description_ar": "وصف تجريبي للمكان",
+  "description_en": "Test place description",
+  "area_id": 1,
+  "category_id": 1,
+  "lat": 31.9539,
+  "lng": 35.9106,
+  "address_ar": "عمان - اختبار",
+  "address_en": "Amman - Test"
+}
+
+### عرض أماكن الأونر وحالة موافقتها
+GET {{baseUrl}}/owner/my-places
+Authorization: Bearer {{ownerToken}}
+
+### تعديل بيانات مكان تابع للأونر (يعيد الحالة إلى pending)
+PUT {{baseUrl}}/owner/places/{{placeId}}
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "name_ar": "اسم مكان الأونر بعد التعديل"
+}
+
+### حذف مكان تابع للأونر (Soft Delete)
+DELETE {{baseUrl}}/owner/places/{{placeId}}
+Authorization: Bearer {{ownerToken}}
+
+### ==========================================
+### 5. الأدمن (Admin -> /api/admin)
+### ==========================================
+
+### عرض الطلبات المعلقة
+GET {{baseUrl}}/admin/places/pending
+Authorization: Bearer {{adminToken}}
+
+### قبول (approved) أو رفض (rejected) طلب مكان
+PUT {{baseUrl}}/admin/places/{{placeId}}/review
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "decision": "approved",
+  "rejection_reason": ""
+}
+
+### إضافة مكان مباشر من الأدمن
+POST {{baseUrl}}/admin/places
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name_ar": "مكان جديد من الأدمن",
+  "name_en": "New Place By Admin",
+  "description_ar": "وصف المكان",
+  "description_en": "Place description",
+  "area_id": 1,
+  "category_id": 1,
+  "lat": 31.9539,
+  "lng": 35.9106,
+  "address_ar": "عمان",
+  "address_en": "Amman"
+}
+
+### تعديل أي مكان من الأدمن
+PUT {{baseUrl}}/admin/places/{{placeId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name_ar": "اسم مكان معدّل من الأدمن"
+}
+
+### حذف أي مكان من الأدمن
+DELETE {{baseUrl}}/admin/places/{{placeId}}
+Authorization: Bearer {{adminToken}}
+
+### عرض كل المستخدمين مع تعليقاتهم
+GET {{baseUrl}}/admin/users-reviews
+Authorization: Bearer {{adminToken}}
+
+### حظر (suspended) أو تفعيل (active) مستخدم
+PUT {{baseUrl}}/admin/users/{{userId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "suspended"
+}
+
+### حذف تعليق مخالف
+DELETE {{baseUrl}}/admin/reviews/{{reviewId}}
+Authorization: Bearer {{adminToken}}

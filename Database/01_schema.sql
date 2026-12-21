@@ -24,8 +24,10 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     phone VARCHAR(30) NULL,
+    age TINYINT UNSIGNED NULL,
+    gender ENUM('male', 'female') NULL,
     profile_image VARCHAR(500) NULL,
-    role VARCHAR(20) NOT NULL DEFAULT 'user',
+    role ENUM('user', 'owner', 'admin') NOT NULL DEFAULT 'user',
     status VARCHAR(20) NOT NULL DEFAULT 'active',
     latitude DECIMAL(10,8) NULL,
     longitude DECIMAL(11,8) NULL,
@@ -35,7 +37,6 @@ CREATE TABLE IF NOT EXISTS users (
     deleted_at TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (user_id),
     UNIQUE KEY uq_users_email (email),
-    CONSTRAINT chk_users_role CHECK (role IN ('user', 'admin')),
     CONSTRAINT chk_users_status CHECK (status IN ('active', 'pending', 'suspended')),
     CONSTRAINT chk_users_latitude CHECK (latitude IS NULL OR latitude BETWEEN -90 AND 90),
     CONSTRAINT chk_users_longitude CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180),
@@ -144,6 +145,7 @@ CREATE TABLE IF NOT EXISTS categories (
 -- POINT uses X=longitude and Y=latitude. SRID 4326 is WGS 84.
 CREATE TABLE IF NOT EXISTS places (
     place_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    owner_id BIGINT UNSIGNED NULL,
     area_id BIGINT UNSIGNED NOT NULL,
     name_ar VARCHAR(255) NOT NULL,
     name_en VARCHAR(255) NOT NULL,
@@ -163,6 +165,7 @@ CREATE TABLE IF NOT EXISTS places (
     is_featured BOOLEAN NOT NULL DEFAULT FALSE,
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
     publication_status VARCHAR(20) NOT NULL DEFAULT 'draft',
+    status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
     created_by BIGINT UNSIGNED NULL,
     updated_by BIGINT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -172,6 +175,8 @@ CREATE TABLE IF NOT EXISTS places (
     UNIQUE KEY uq_places_slug (slug),
     CONSTRAINT fk_places_area FOREIGN KEY (area_id) REFERENCES areas (area_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_places_owner FOREIGN KEY (owner_id) REFERENCES users (user_id)
+        ON DELETE SET NULL,
     CONSTRAINT fk_places_created_by FOREIGN KEY (created_by) REFERENCES users (user_id)
         ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_places_updated_by FOREIGN KEY (updated_by) REFERENCES users (user_id)
