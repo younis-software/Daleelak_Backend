@@ -3,7 +3,7 @@
 @ownerToken = YOUR_OWNER_TOKEN_HERE
 @adminToken = YOUR_ADMIN_TOKEN_HERE
 @placeId = 1
-@userId = 1
+@userId = 2
 @reviewId = 1
 
 ### ==========================================
@@ -15,26 +15,58 @@ GET http://localhost:5020/
 ### 1. المصادقة (Auth -> /api/auth)
 ### ==========================================
 
-### إنشاء حساب جديد (user أو owner)
+### إنشاء حساب مستخدم عادي (user) - مطابق لحقول authController.js
 POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
-  "full_name": "مستخدم تجريبي",
+  "first_name": "مستخدم",
+  "last_name": "تجريبي",
   "email": "new.test@example.com",
   "password": "Password123!",
+  "confirm_password": "Password123!",
   "role": "user",
   "age": 25,
   "gender": "male",
   "phone": "0790000000"
 }
 
-### تسجيل الدخول (يصفّر عداد الحارس التصاعدي عند النجاح 200)
+### إنشاء حساب صاحب مكان (owner)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "first_name": "صاحب",
+  "last_name": "مكان",
+  "email": "owner.test@example.com",
+  "password": "Password123!",
+  "confirm_password": "Password123!",
+  "role": "owner",
+  "age": 30,
+  "gender": "male",
+  "phone": "0791234567"
+}
+
+### تجربة إنشاء حساب بكلمة مرور قصيرة أقل من 6 خانات (لاختبار رد 400 - QA)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "first_name": "تست",
+  "last_name": "قصير",
+  "email": "short@example.com",
+  "password": "123",
+  "confirm_password": "123",
+  "age": 22,
+  "gender": "male"
+}
+
+### تسجيل الدخول (يحدث last_login_at ويصفّر عداد الحارس عند النجاح 200)
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "test@example.com",
+  "email": "new.test@example.com",
   "password": "Password123!"
 }
 
@@ -43,7 +75,7 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "test@example.com",
+  "email": "new.test@example.com",
   "password": "WrongPassword!"
 }
 
@@ -51,17 +83,26 @@ Content-Type: application/json
 ### 2. الأماكن والزوار (Places -> /api/places)
 ### ==========================================
 
-### كل الأماكن مع الفلترة ودعم AI
-GET {{baseUrl}}/places/?category_id=1&area_id=1
+### كل الأماكن مع الفلترة حسب التصنيف والمنطقة
+GET {{baseUrl}}/places?category_id=1&area_id=1
+
+### كل الأماكن مع الربط المباشر مع نتائج موديل الـ AI
+GET {{baseUrl}}/places?ai_ids=1,2,3
 
 ### صفحة اكتشف والبحث المفلتر
-GET {{baseUrl}}/places/explore?search=حدائق
+GET {{baseUrl}}/places/explore?category_id=1
 
-### عداد الأماكن الفاتحة الآن
+### عداد الأماكن الفاتحة الآن (تلقائي حسب وقت السيرفر)
 GET {{baseUrl}}/places/open-count
 
-### أقرب 15 مكان جغرافي للـ GPS
+### عداد الأماكن الفاتحة الآن (اختبار يوم ووقت مخصص - QA)
+GET {{baseUrl}}/places/open-count?custom_day=1&custom_time=14:00:00
+
+### أقرب 15 مكان جغرافي للـ GPS (عمان)
 GET {{baseUrl}}/places/nearby?lat=31.9539&lng=35.9106
+
+### اختبار القرب الجغرافي بدون إحداثيات (لاختبار رد 400 - QA)
+GET {{baseUrl}}/places/nearby
 
 ### القوائم الرائجة (الأكثر زيارة، الأعلى تقييماً، الأكثر شهرة)
 GET {{baseUrl}}/places/trending
@@ -69,10 +110,10 @@ GET {{baseUrl}}/places/trending
 ### جلب التصنيفات والمدن والمناطق للفلاتر
 GET {{baseUrl}}/places/filters-data
 
-### تفاصيل مكان محدد بالـ ID (صالح)
+### تفاصيل مكان محدد بالـ ID (صالح - يزيد عداد المشاهدات)
 GET {{baseUrl}}/places/{{placeId}}
 
-### تفاصيل مكان بـ ID غير صالح (لاختبار رد 400)
+### تفاصيل مكان بـ ID غير صالح (لاختبار رد 400 - QA)
 GET {{baseUrl}}/places/abc
 
 ### ==========================================
@@ -83,16 +124,29 @@ GET {{baseUrl}}/places/abc
 GET {{baseUrl}}/users/profile
 Authorization: Bearer {{userToken}}
 
-### تعديل البروفايل الشخصي
+### تعديل البروفايل الشخصي (مطابق لحقول userController.js)
 PUT {{baseUrl}}/users/profile
 Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {
-  "full_name": "اسم مستخدم محدّث",
+  "first_name": "أحمد",
+  "last_name": "المحمد",
+  "phone": "0791111111",
   "age": 26,
   "gender": "male",
-  "phone": "0791111111"
+  "bio": "مهتم باستكشاف الأماكن السياحية والمقاهي في الأردن",
+  "preferred_language": "ar"
+}
+
+### اختبار تغيير كلمة المرور بكلمة قصيرة أقل من 6 خانات (لاختبار رد 400 - QA)
+PUT {{baseUrl}}/users/profile
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "new_password": "123",
+  "confirm_new_password": "123"
 }
 
 ### إضافة أو تعديل تقييم وتعليق على مكان
@@ -102,14 +156,18 @@ Content-Type: application/json
 
 {
   "rating": 5,
-  "comment": "تجربة رائعة جداً"
+  "review_text": "تجربة رائعة جداً والمكان نظيف والخدمة ممتازة"
 }
 
 ### إضافة أو إزالة مكان من المفضلة (Toggle)
 POST {{baseUrl}}/users/favorites/{{placeId}}
 Authorization: Bearer {{userToken}}
 
-### عرض الأماكن المحفوظة في المفضلة
+### اختبار إضافة مكان غير موجود للمفضلة (لاختبار حماية 404 - QA)
+POST {{baseUrl}}/users/favorites/999999
+Authorization: Bearer {{userToken}}
+
+### عرض الأماكن المحفوظة في المفضلة (مع navigation_url)
 GET {{baseUrl}}/users/favorites
 Authorization: Bearer {{userToken}}
 
@@ -117,22 +175,24 @@ Authorization: Bearer {{userToken}}
 ### 4. صاحب المكان (Owner -> /api/owner)
 ### ==========================================
 
-### إضافة مكان جديد من الأونر (ينزل pending)
+### إضافة مكان جديد من الأونر (ينزل pending بانتظار الأدمن)
 POST {{baseUrl}}/owner/places
 Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
+  "area_id": 1,
   "name_ar": "مقهى تجريبي للأونر",
   "name_en": "Owner Test Cafe",
-  "description_ar": "وصف تجريبي للمكان",
-  "description_en": "Test place description",
-  "area_id": 1,
-  "category_id": 1,
-  "lat": 31.9539,
-  "lng": 35.9106,
-  "address_ar": "عمان - اختبار",
-  "address_en": "Amman - Test"
+  "description_ar": "وصف تجريبي للمكان بالعربية",
+  "description_en": "Test place description in English",
+  "address": "عمان - جبل عمان - شارع الرينبو",
+  "latitude": 31.9539,
+  "longitude": 35.9106,
+  "phone": "0795555555",
+  "email": "cafe@example.com",
+  "website": "https://example.com",
+  "price_level": "moderate"
 }
 
 ### عرض أماكن الأونر وحالة موافقتها
@@ -145,8 +205,13 @@ Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
 {
-  "name_ar": "اسم مكان الأونر بعد التعديل"
+  "name_ar": "اسم مكان الأونر بعد التعديل",
+  "price_level": "expensive"
 }
+
+### اختبار صلاحيات: محاولة دخول User عادي على مسار الأونر (لاختبار 403 - QA)
+GET {{baseUrl}}/owner/my-places
+Authorization: Bearer {{userToken}}
 
 ### حذف مكان تابع للأونر (Soft Delete)
 DELETE {{baseUrl}}/owner/places/{{placeId}}
@@ -160,32 +225,42 @@ Authorization: Bearer {{ownerToken}}
 GET {{baseUrl}}/admin/places/pending
 Authorization: Bearer {{adminToken}}
 
-### قبول (approved) أو رفض (rejected) طلب مكان
+### قبول طلب مكان (approved -> published + إرسال إشعار للأونر)
 PUT {{baseUrl}}/admin/places/{{placeId}}/review
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
-  "decision": "approved",
-  "rejection_reason": ""
+  "decision": "approved"
 }
 
-### إضافة مكان مباشر من الأدمن
+### رفض طلب مكان مع ذكر السبب (rejected -> draft + إرسال إشعار للأونر)
+PUT {{baseUrl}}/admin/places/{{placeId}}/review
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "decision": "rejected",
+  "rejection_reason": "يرجى إرفاق صور أوضح وعنوان دقيق للمكان"
+}
+
+### إضافة مكان مباشر من الأدمن (ينزل approved + published فوراً)
 POST {{baseUrl}}/admin/places
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
-  "name_ar": "مكان جديد من الأدمن",
-  "name_en": "New Place By Admin",
-  "description_ar": "وصف المكان",
-  "description_en": "Place description",
   "area_id": 1,
-  "category_id": 1,
-  "lat": 31.9539,
-  "lng": 35.9106,
-  "address_ar": "عمان",
-  "address_en": "Amman"
+  "name_ar": "متحف الأردن - إضافة أدمن",
+  "name_en": "The Jordan Museum",
+  "description_ar": "أكبر متحف في الأردن يعرض تاريخ المملكة",
+  "description_en": "The largest museum in Jordan",
+  "address": "عمان - رأس العين",
+  "latitude": 31.9454,
+  "longitude": 35.9284,
+  "phone": "064629317",
+  "price_level": "budget",
+  "is_featured": true
 }
 
 ### تعديل أي مكان من الأدمن
@@ -194,10 +269,12 @@ Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
-  "name_ar": "اسم مكان معدّل من الأدمن"
+  "name_ar": "اسم مكان معدّل من الأدمن",
+  "is_featured": true,
+  "status": "approved"
 }
 
-### حذف أي مكان من الأدمن
+### حذف أي مكان من الأدمن (Soft Delete -> archived)
 DELETE {{baseUrl}}/admin/places/{{placeId}}
 Authorization: Bearer {{adminToken}}
 
@@ -205,7 +282,7 @@ Authorization: Bearer {{adminToken}}
 GET {{baseUrl}}/admin/users-reviews
 Authorization: Bearer {{adminToken}}
 
-### حظر (suspended) أو تفعيل (active) مستخدم
+### حظر مستخدم (suspended)
 PUT {{baseUrl}}/admin/users/{{userId}}/status
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -214,6 +291,15 @@ Content-Type: application/json
   "status": "suspended"
 }
 
-### حذف تعليق مخالف
+### فك الحظر عن مستخدم (active)
+PUT {{baseUrl}}/admin/users/{{userId}}/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "active"
+}
+
+### حذف تعليق مخالف (يخفيه ويمنع المستخدم من إعادة نشره)
 DELETE {{baseUrl}}/admin/reviews/{{reviewId}}
 Authorization: Bearer {{adminToken}}
