@@ -2,7 +2,7 @@
 -- Dalilak schema: tables, primary keys, foreign keys, unique constraints, and checks.
 
 -- Dalilak - MySQL 8 database implementation
--- Demo data only. Generate production password hashes in the backend with bcrypt or Argon2.
+-- For a fresh public catalogue use 01, 02, 03 and 05 (npm run db:setup). Skip demo file 04.
 
 CREATE DATABASE IF NOT EXISTS dalilak_db
     CHARACTER SET utf8mb4
@@ -142,10 +142,11 @@ CREATE TABLE IF NOT EXISTS categories (
         ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- POINT uses X=longitude and Y=latitude. SRID 4326 is WGS 84.
+-- WGS 84: construct with ST_SRID(POINT(longitude, latitude),4326). Read with ST_Latitude and ST_Longitude.
 CREATE TABLE IF NOT EXISTS places (
     place_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     owner_id BIGINT UNSIGNED NULL,
+    external_id VARCHAR(128) COLLATE utf8mb4_0900_bin NULL,
     area_id BIGINT UNSIGNED NOT NULL,
     name_ar VARCHAR(255) NOT NULL,
     name_en VARCHAR(255) NOT NULL,
@@ -159,8 +160,13 @@ CREATE TABLE IF NOT EXISTS places (
     website VARCHAR(500) NULL,
     google_maps_url VARCHAR(1000) NULL,
     price_level TINYINT UNSIGNED NULL,
+    entry_fee_text TEXT NULL,
+    estimated_spend_text TEXT NULL,
+    price_notes TEXT NULL,
     average_rating DECIMAL(3,2) NOT NULL DEFAULT 0.00,
     review_count INT UNSIGNED NOT NULL DEFAULT 0,
+    external_rating DECIMAL(3,2) NULL,
+    external_review_count INT UNSIGNED NOT NULL DEFAULT 0,
     view_count INT UNSIGNED NOT NULL DEFAULT 0,
     is_featured BOOLEAN NOT NULL DEFAULT FALSE,
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
@@ -173,6 +179,7 @@ CREATE TABLE IF NOT EXISTS places (
     deleted_at TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (place_id),
     UNIQUE KEY uq_places_slug (slug),
+    UNIQUE KEY uq_places_external_id (external_id),
     CONSTRAINT fk_places_area FOREIGN KEY (area_id) REFERENCES areas (area_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_places_owner FOREIGN KEY (owner_id) REFERENCES users (user_id)
@@ -183,6 +190,10 @@ CREATE TABLE IF NOT EXISTS places (
         ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT chk_places_price_level CHECK (price_level IS NULL OR price_level BETWEEN 1 AND 4),
     CONSTRAINT chk_places_rating CHECK (average_rating BETWEEN 0.00 AND 5.00),
+    CONSTRAINT chk_places_external_rating CHECK (
+        (external_rating IS NULL AND external_review_count = 0) OR
+        (external_rating IS NOT NULL AND external_rating BETWEEN 1.00 AND 5.00 AND external_review_count > 0)
+    ),
     CONSTRAINT chk_places_publication_status CHECK (
         publication_status IN ('draft', 'pending', 'published', 'archived')
     )
@@ -221,6 +232,7 @@ CREATE TABLE IF NOT EXISTS place_images (
     CONSTRAINT chk_place_images_url CHECK (CHAR_LENGTH(TRIM(image_url)) > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- ISO weekdays: Monday = 1, Sunday = 7. No row means hours are unknown.
 CREATE TABLE IF NOT EXISTS opening_hours (
     opening_hours_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     place_id BIGINT UNSIGNED NOT NULL,

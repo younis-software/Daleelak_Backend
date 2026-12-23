@@ -1,5 +1,6 @@
 -- File: 04_seed_data.sql
--- Demo data, test queries, and validation queries.
+-- Disposable demo databases only. Fixed IDs conflict with existing accounts.
+-- For the live catalogue use Database/check_catalogue.mjs (read-only).
 USE dalilak_db;
 
 -- Seed/demo data

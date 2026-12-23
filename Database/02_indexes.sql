@@ -13,6 +13,7 @@ CREATE INDEX idx_areas_active ON areas (is_active);
 CREATE INDEX idx_categories_parent ON categories (parent_category_id);
 CREATE INDEX idx_categories_active ON categories (is_active);
 CREATE INDEX idx_places_area ON places (area_id);
+CREATE INDEX idx_places_listing ON places (status, publication_status, deleted_at, is_featured, created_at, place_id);
 CREATE INDEX idx_places_status ON places (publication_status, deleted_at);
 CREATE INDEX idx_places_featured ON places (is_featured, publication_status);
 CREATE INDEX idx_places_verified ON places (is_verified, publication_status);

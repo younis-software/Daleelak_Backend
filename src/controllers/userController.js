@@ -108,9 +108,9 @@ export const getMyFavorites = async (req, res) => {
 
     const [favorites] = await db.query(
       `SELECT p.place_id, p.area_id, p.name_ar, p.name_en, p.description_ar, p.description_en,
-              p.address, p.average_rating, p.review_count, p.view_count, p.price_level,
+              p.address, p.average_rating, p.review_count, p.external_rating, p.external_review_count, p.view_count, p.price_level,
               p.google_maps_url,
-              ST_Y(p.place_location) AS latitude, ST_X(p.place_location) AS longitude,
+              ST_Latitude(p.place_location) AS latitude, ST_Longitude(p.place_location) AS longitude,
               a.name_ar AS area_name_ar, a.name_en AS area_name_en,
               (SELECT image_url FROM place_images WHERE place_id = p.place_id AND is_primary = TRUE AND deleted_at IS NULL LIMIT 1) AS primary_image,
               f.created_at AS saved_at

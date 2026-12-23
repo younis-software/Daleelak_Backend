@@ -1,4 +1,5 @@
 import db from '../config/db.js';
+import { locationParams, placeSlug } from '../placeFields.js';
 
 // 1. إضافة مكان جديد بواسطة الأونر (ينزل بحالة pending بانتظار الأدمن)
 export const addPlaceByOwner = async (req, res) => {
@@ -16,9 +17,10 @@ export const addPlaceByOwner = async (req, res) => {
       });
     }
 
-    const slug = name_en.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
-    const lat = parseFloat(latitude) || 31.9539;
-    const lng = parseFloat(longitude) || 35.9106;
+    const slug = placeSlug(name_en);
+    const point = locationParams(latitude, longitude);
+    if (!point) return res.status(400).json({ success: false, message: 'إحداثيات المكان مطلوبة ويجب أن تكون صحيحة.' });
+    const [lng, lat] = point;
     const defaultNavUrl = 'https://' + 'www.google.com' + '/maps/dir/?api=1&destination=' + lat + ',' + lng;
     const finalMapsUrl = google_maps_url || defaultNavUrl;
 
@@ -52,9 +54,9 @@ export const getMyPlaces = async (req, res) => {
 
     const [places] = await db.query(
       `SELECT place_id, area_id, name_ar, name_en, description_ar, description_en, address, 
-              ST_Y(place_location) AS latitude, ST_X(place_location) AS longitude,
+              ST_Latitude(place_location) AS latitude, ST_Longitude(place_location) AS longitude,
               phone, email, website, google_maps_url,
-              price_level, status, publication_status, average_rating, review_count, view_count, created_at 
+              price_level, status, publication_status, average_rating, review_count, external_rating, external_review_count, view_count, created_at
        FROM places 
        WHERE owner_id = ? AND deleted_at IS NULL 
        ORDER BY created_at DESC`,
@@ -104,9 +106,11 @@ export const updateMyPlace = async (req, res) => {
       address || null, phone || null, email || null, website || null, google_maps_url || null, price_level || null
     ];
 
-    if (latitude && longitude) {
+    if (latitude != null || longitude != null) {
+      const point = locationParams(latitude, longitude);
+      if (!point) return res.status(400).json({ success: false, message: 'إحداثيات المكان غير صالحة.' });
       locationSql = `, place_location = ST_SRID(POINT(?, ?), 4326)`;
-      queryParams.push(parseFloat(longitude), parseFloat(latitude));
+      queryParams.push(...point);
     }
 
     queryParams.push(ownerId, placeId, ownerId);

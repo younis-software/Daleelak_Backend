@@ -1,4 +1,5 @@
 import db from '../config/db.js';
+import { locationParams, placeSlug } from '../placeFields.js';
 
 // ==========================================
 // 1. إدارة طلبات الأونر (القبول والرفض)
@@ -8,7 +9,7 @@ export const getPendingPlaces = async (req, res) => {
   try {
     const [places] = await db.query(`
       SELECT p.place_id, p.owner_id, p.area_id, p.name_ar, p.name_en, p.description_ar, p.description_en,
-             p.address, ST_Y(p.place_location) AS latitude, ST_X(p.place_location) AS longitude,
+             p.address, ST_Latitude(p.place_location) AS latitude, ST_Longitude(p.place_location) AS longitude,
              p.phone, p.email, p.website, p.google_maps_url, p.price_level, p.status, p.created_at, p.updated_at,
              u.first_name AS owner_first_name, u.last_name AS owner_last_name, u.email AS owner_email,
              a.name_ar AS area_name_ar, a.name_en AS area_name_en
@@ -96,9 +97,10 @@ export const addPlaceByAdmin = async (req, res) => {
       return res.status(400).json({ success: false, message: 'يرجى تعبئة الحقول الأساسية' });
     }
 
-    const slug = name_en.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
-    const lat = parseFloat(latitude) || 31.9539;
-    const lng = parseFloat(longitude) || 35.9106;
+    const slug = placeSlug(name_en);
+    const point = locationParams(latitude, longitude);
+    if (!point) return res.status(400).json({ success: false, message: 'إحداثيات المكان مطلوبة ويجب أن تكون صحيحة.' });
+    const [lng, lat] = point;
     const defaultNavUrl = 'https://' + 'www.google.com' + '/maps/dir/?api=1&destination=' + lat + ',' + lng;
     const finalMapsUrl = google_maps_url || defaultNavUrl;
 
@@ -132,9 +134,11 @@ export const updatePlaceByAdmin = async (req, res) => {
       address || null, phone || null, email || null, website || null, google_maps_url || null, price_level || null
     ];
 
-    if (latitude && longitude) {
+    if (latitude != null || longitude != null) {
+      const point = locationParams(latitude, longitude);
+      if (!point) return res.status(400).json({ success: false, message: 'إحداثيات المكان غير صالحة.' });
       locationSql = `, place_location = ST_SRID(POINT(?, ?), 4326)`;
-      queryParams.push(parseFloat(longitude), parseFloat(latitude));
+      queryParams.push(...point);
     }
 
     const mappedPubStatus = status === 'approved' ? 'published' : (status === 'rejected' || status === 'pending' ? 'draft' : null);
