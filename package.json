@@ -7,6 +7,11 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
+    "images:discover": "node Database/mapillary.mjs",
+    "images:fetch": "node Database/commons_pilot.mjs fetch",
+    "images:validate": "node Database/commons_pilot.mjs validate",
+    "images:report": "node Database/commons_pilot.mjs report",
+    "images:sync": "node Database/sync_place_images.mjs",
     "backup:places": "node Database/export_catalogue.mjs",
     "db:setup": "node Database/setup_catalogue.mjs"
   },
@@ -21,6 +26,7 @@
     "mysql2": "^3.24.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.4"
+    "nodemon": "^3.1.4",
+    "sharp": "^0.35.6"
   }
 }

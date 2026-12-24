@@ -1,5 +1,7 @@
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
+import { commonsRoot } from './src/commonsPilot.js';
 import dotenv from 'dotenv';
 import db from './src/config/db.js';
 import placesRoutes from './src/routes/places.js';
@@ -17,6 +19,19 @@ const PORT = process.env.PORT || 5020;
 
 app.use(express.json());
 app.use(cors());
+
+// Only publish validated catalogue files, never the original OneDrive directory.
+const photoRoot = fileURLToPath(new URL('./public/places_images/', import.meta.url));
+app.use('/places_images/commons', (req, res, next) => {
+    if (!/^\/osm_(node|way|relation)_\d+_[12]\.(jpg|png)$/.test(req.path)) return res.sendStatus(404);
+    res.set('X-Content-Type-Options', 'nosniff');
+    next();
+}, express.static(commonsRoot, { index: false, redirect: false, maxAge: '1h' }));
+app.use('/places_images', (req, res, next) => {
+    if (!/^\/[A-Za-z0-9_-]+_[12]\.(jpg|png)$/.test(req.path)) return res.sendStatus(404);
+    res.set('X-Content-Type-Options', 'nosniff');
+    next();
+}, express.static(photoRoot, { index: false, redirect: false, maxAge: '1h' }));
 
 app.get('/', (req, res) => {
     res.send('مرحباً بك في خادم منصة دليلك الحقيقي والمليء ببيانات الأردن!');

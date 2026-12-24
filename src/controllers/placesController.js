@@ -1,3 +1,4 @@
+import { withCommons } from '../commonsPilot.js';
 import db from '../config/db.js';
 import { locationParams } from '../placeFields.js';
 
@@ -65,7 +66,7 @@ export const getNearbyPlaces = async (req, res) => {
         }
 
         const query = `
-            SELECT p.place_id, p.area_id, p.name_ar, p.name_en, p.description_ar, p.description_en,
+            SELECT p.place_id, p.external_id, p.area_id, p.name_ar, p.name_en, p.description_ar, p.description_en,
                    p.address, p.average_rating, p.review_count, p.external_rating, p.external_review_count, p.view_count, p.price_level,
                    p.google_maps_url,
                    ST_Latitude(p.place_location) AS latitude,
@@ -82,7 +83,7 @@ export const getNearbyPlaces = async (req, res) => {
 
         const [places] = await db.query(query, point);
 
-        const formattedPlaces = places.map(place => ({
+        const formattedPlaces = places.map(place => withCommons({
             ...place,
             distance_km: Number((place.distance_meters / 1000).toFixed(2)),
             navigation_url: buildGoogleMapsUrl(place.google_maps_url, place.latitude, place.longitude)
@@ -102,7 +103,7 @@ export const getNearbyPlaces = async (req, res) => {
 export const getTrendingPlaces = async (req, res) => {
     try {
         const baseSelect = `
-            SELECT p.place_id, p.name_ar, p.name_en, p.address, p.average_rating, p.review_count, p.external_rating, p.external_review_count, p.view_count,
+            SELECT p.place_id, p.external_id, p.name_ar, p.name_en, p.address, p.average_rating, p.review_count, p.external_rating, p.external_review_count, p.view_count,
                    p.google_maps_url,
                    ST_Latitude(p.place_location) AS latitude,
                    ST_Longitude(p.place_location) AS longitude,
@@ -137,7 +138,7 @@ export const getTrendingPlaces = async (req, res) => {
             LIMIT 6
         `);
 
-        const attachNav = list => list.map(place => ({
+        const attachNav = list => list.map(place => withCommons({
             ...place,
             navigation_url: buildGoogleMapsUrl(place.google_maps_url, place.latitude, place.longitude)
         }));
@@ -227,7 +228,7 @@ export const getAllPlacesWithFilters = async (req, res) => {
             rows.sort((a, b) => position(a) - position(b));
         }
 
-        const formattedRows = rows.map(place => ({
+        const formattedRows = rows.map(place => withCommons({
             ...place,
             image_url: place.primary_image,
             navigation_url: buildGoogleMapsUrl(place.google_maps_url, place.latitude, place.longitude)
@@ -309,14 +310,14 @@ export const getPlaceById = async (req, res) => {
 
     return res.status(200).json({
         success: true,
-        data: {
+        data: withCommons({
             ...placeData,
             navigation_url: buildGoogleMapsUrl(placeData.google_maps_url, placeData.latitude, placeData.longitude),
             images: imagesRows.map(img => img.image_url),
             amenities: amenitiesRows,
             opening_hours: hoursRows,
             reviews: reviewsRows
-        }
+        })
     });
 
   } catch (error) {
