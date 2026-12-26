@@ -9,9 +9,22 @@ import {
   toggleUserBan,
   deleteReviewByAdmin
 } from '../controllers/adminController.js';
+import {
+  decideOwnerApplication,
+  getOwnerApplicationDetails,
+  getOwnerApplicationImage,
+  listOwnerApplications,
+  retryOwnerApplicationEmail,
+} from '../controllers/ownerApplicationController.js';
 import verifyAdmin from '../config/middleware.js';
 
 const router = express.Router();
+
+router.get('/owner-applications', verifyAdmin, listOwnerApplications);
+router.get('/owner-applications/:id/images/:imageId', verifyAdmin, getOwnerApplicationImage);
+router.get('/owner-applications/:id', verifyAdmin, getOwnerApplicationDetails);
+router.put('/owner-applications/:id/decision', verifyAdmin, decideOwnerApplication);
+router.post('/owner-applications/:id/resend-email', verifyAdmin, retryOwnerApplicationEmail);
 
 // 1. إدارة طلبات الأونر (الموافقة والرفض)
 router.get('/places/pending', verifyAdmin, getPendingPlaces);         // عرض الطلبات المعلقة

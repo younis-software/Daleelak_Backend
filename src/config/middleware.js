@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import db from './db.js';
+import { getSessionUserId } from '../middleware/requireAuth.js';
 
 // دالة موحدة لفحص التوكن + فحص حالة الحساب في الداتا بيس فوراً لمنع المحظورين
 const authenticateToken = async (req, res, requiredRole = null) => {
@@ -12,8 +13,19 @@ const authenticateToken = async (req, res, requiredRole = null) => {
     }
 
     try {
-        const verified = jwt.verify(token, process.env.JWT_SECRET);
-        const userId = verified.id || verified.user_id;
+        let verified;
+        let userId = getSessionUserId(token);
+        if (userId) {
+            verified = { id: Number(userId), user_id: Number(userId), role: null };
+        } else {
+            try {
+                verified = jwt.verify(token, process.env.JWT_SECRET);
+                userId = String(verified.id || verified.user_id);
+            } catch {
+                res.status(401).json({ success: false, message: 'بطاقة الدخول غير صالحة أو منتهية الصلاحية' });
+                return null;
+            }
+        }
 
         const [users] = await db.query(
             'SELECT user_id, role, status FROM users WHERE user_id = ? AND deleted_at IS NULL',

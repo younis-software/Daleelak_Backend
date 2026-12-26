@@ -13,7 +13,8 @@
     "images:report": "node Database/commons_pilot.mjs report",
     "images:sync": "node Database/sync_place_images.mjs",
     "backup:places": "node Database/export_catalogue.mjs",
-    "db:setup": "node Database/setup_catalogue.mjs"
+    "db:setup": "node Database/setup_catalogue.mjs",
+    "admin:bootstrap": "node Database/bootstrap_admin.mjs"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -23,7 +24,15 @@
     "express": "^4.19.2",
     "express-rate-limit": "^8.7.1",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.24.4"
+    "multer": "^2.5.0",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^11.2.1"
+  },
+  "overrides": {
+    "body-parser": "1.20.9",
+    "proxy-addr": "2.0.8",
+    "brace-expansion": "5.0.12",
+    "qs": "6.16.3"
   },
   "devDependencies": {
     "nodemon": "^3.1.4",

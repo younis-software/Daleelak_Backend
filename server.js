@@ -11,6 +11,7 @@ import ownerRoutes from './src/routes/ownerRoutes.js';
 import userRoutes from './src/routes/userRoutes.js';
 import chatRoutes from './src/routes/chat.js';
 import favoritesRoutes from './src/routes/favorites.js';
+import ownerApplicationRoutes from './src/routes/ownerApplicationRoutes.js';
 
 dotenv.config();
 
@@ -52,6 +53,7 @@ app.use('/api/places', placesRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/owner', ownerRoutes);
+app.use('/api/owner', ownerApplicationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/favorites', favoritesRoutes);
