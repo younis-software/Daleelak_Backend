@@ -33,6 +33,9 @@ def _address_phrases(address):
     return out
 
 
+_PREFIX_BEFORE_WAW_RE = re.compile(r"(?<!\S)[بلو](?=[وا]\S)")
+
+
 class AreaIndex:
     def __init__(self, df, extra_stop_words=()):
         self.df = df
@@ -75,11 +78,15 @@ class AreaIndex:
 
     def find_neighborhood(self, text):
         norm = core_text(normalize_ar(text))
+        texts = [norm]
+        unglued = core_text(_PREFIX_BEFORE_WAW_RE.sub("", normalize_ar(text)))
+        if unglued != norm:
+            texts.append(unglued)
         for norm_name, (official, coords) in self._neigh.items():
-            if contains_phrase(norm, norm_name):
+            if any(contains_phrase(t, norm_name) for t in texts):
                 return official, coords
         for alias, official in R.NEIGHBORHOOD_ALIASES_AR.items():
-            if contains_phrase(norm, core_text(normalize_ar(alias))):
+            if any(contains_phrase(t, core_text(normalize_ar(alias))) for t in texts):
                 return official, R.NEIGHBORHOODS[official]
         lower = text.lower()
         for alias, official in R.NEIGHBORHOOD_ALIASES_EN.items():

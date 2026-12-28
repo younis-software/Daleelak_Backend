@@ -359,6 +359,13 @@ BOYCOTT_BRANDS = {"kfc", "mcdonald's", "starbucks", "burger king", "pizza hut", 
                   "grand hyatt", "intercontinental", "crowne plaza"}
 
 
+EXCLUDED_IDS = {
+    ("node", 10059097300): "closed_permanently",
+    ("node", 1812226719): "hotel_restaurant_hotel_listed",
+    ("way", 707879917): "unverified_park_name_of_amman_park",
+}
+
+
 def venue_check(cat, t, nar, nen):
     names = " ".join(x for x in (nar, nen, t.get("name", "")) if x)
     brand = " ".join(t.get(k, "") for k in ("brand", "brand:en", "brand:ar", "name:en", "name:ar"))
@@ -429,8 +436,144 @@ MAAN_AREAS = {
     "معان": (30.1962, 35.7341, 5000), "وادي موسى": (30.3197, 35.4790, 3000), "البتراء": (30.3290, 35.4440, 2600),
     "أم صيحون": (30.3350, 35.4630, 900), "الطيبة": (30.2580, 35.4870, 2500), "الشوبك": (30.5310, 35.5600, 4000),
     "أذرح": (30.3330, 35.5980, 3000), "راس النقب": (30.0000, 35.4900, 4000), "الجفر": (30.2950, 36.1880, 5000),
+    "البيضا": (30.3720, 35.4520, 2500),
 }
+PETRA_NOTE = ("جزء من موقع البتراء الأثري. التذكرة: 1 دينار للأردنيين، 30 دينار للعرب، 50 دينار للسياح الأجانب "
+              "(يوم واحد)، والأطفال تحت 12 سنة مجاناً. الدوام بالشتاء 6:30 ص – 5:00 م وبالصيف 6:00 ص – 6:00 م.")
+PETRA_HOURS = "6:30 ص – 5:00 م"
+MAAN_FIXES = {
+    ("way", 108392488): dict(desc="قلعة الشوبك (مونتريال) قلعة صليبية بناها الملك بلدوين الأول سنة 1115 على تلة بالشوبك.", keep=True, cat="اماكن أثرية", nar="قلعة الشوبك", nen="Shobak Castle (Montreal)",
+                             entry="1", spend="1 دينار للأردنيين و3 دنانير للأجانب", hours="8:00 ص – 4:00 م",
+                             note="الدوام بالشتاء 8:00 ص – 4:00 م وبالصيف لحد 6:00 م. السعر والدوام من مصادر سياحية وممكن يتغيروا."),
+    ("way", 41022807): dict(desc="المدرج النبطي منحوت بالصخر وكان يتسع لآلاف المتفرجين، وهو على الطريق بعد الخزنة.", keep=True, cat="اماكن أثرية", nar="المدرج النبطي", nen="Petra Theater"),
+    ("way", 115515462): dict(desc="الأضرحة الملكية مجموعة واجهات قبور ضخمة منحوتة بالجبل، منها قبر الجرّة وقبر الحرير والقبر الكورنثي وقبر القصر.", keep=True, cat="اماكن أثرية", nar="الأضرحة الملكية", nen="Royal Tombs"),
+    ("node", 2437205290): dict(keep=True, cat="اماكن أثرية", nar="قبر المسلات وقاعة باب السيق",
+                               nen="Obelisk Tomb & Bab al-Siq Triclinium", area="البتراء"),
+    ("node", 2437205265): dict(desc="السيق ممر صخري طبيعي ضيق طوله حوالي 1.2 كم، وهو الطريق الرئيسي من مدخل البتراء لحد الخزنة.", keep=True, cat="اماكن أثرية", nar="السيق", nen="The Siq"),
+    ("way", 696344553): dict(desc="قلعة معان قلعة عثمانية بمدينة معان كانت محطة على طريق الحج الشامي.", keep=True, cat="اماكن أثرية"),
+    ("way", 108162949): dict(desc="ضريح النبي هارون على قمة جبل هارون، أعلى قمة بمنطقة البتراء، وبتوصله بطلعة مشي طويلة.", keep=True, cat="اماكن أثرية", nar="ضريح النبي هارون (قبر هارون - جبل هارون)",
+                             nen="Tomb of Aaron (Jabal Harun)", area="البتراء"),
+    ("way", 92785451): dict(keep=True, cat="مساجد و اماكن دينية", nar="مسجد وادي موسى الكبير", nen="Wadi Musa Grand Mosque"),
+    ("node", 1240424385): dict(drop="duplicate_of_al_wueira_castle"),
+    ("way", 303607784): dict(nar="موقع البيضا الأثري", nen="Beidha Archaeological Site"),
+    ("way", 751173171): dict(nar="قلعة الوعيرة", nen="Al-Wu'eira Crusader Castle (Vaux Moise)"),
+    ("node", 2437205259): dict(drop="duplicate_of_al_wueira_castle"),
+    ("node", 2578085645): dict(cat="حلويات ومخابز"),
+    ("way", 115512705): dict(desc="المعبد الكبير من أكبر المباني الأثرية بوسط البتراء، على الشارع المعمّد.", cat="اماكن أثرية"),
+    ("way", 156571190): dict(desc="متحف البترا جنب مركز زوار البتراء، وبيعرض قطع أثرية من البتراء والمنطقة، ودخوله مجاني.", entry="مجاني", spend="مجاني", hours="8:30 ص – 8:30 م",
+                             note="الدخول مجاني. الدوام بالشتاء 8:30 ص – 8:30 م وبالصيف لحد 10:00 م."),
+    ("node", 546597034): dict(desc="البتراء الصغيرة (سيق البارد) موقع نبطي صغير شمال البتراء بحوالي 9 كم، ودخوله مجاني.", entry="مجاني", spend="مجاني", hours="6:30 ص – 5:00 م",
+                              note="الدخول مجاني ومش محتاج تذكرة البتراء."),
+}
+MAAN_FIXES[("way", 488848937)] = dict(desc="الخزنة أشهر معالم البتراء: واجهة نبطية منحوتة بالصخر الوردي ارتفاعها حوالي 40 متر، وبتطلع قدامك بآخر السيق.")
+MAAN_FIXES[("way", 41032088)] = dict(desc="الدير من أكبر واجهات البتراء المنحوتة (حوالي 47 متر ارتفاع)، وبتوصله بطلعة فيها حوالي 800 درجة.")
+MAAN_FIXES[("way", 115512688)] = dict(desc="قصر البنت معبد نبطي رئيسي، ومن الأبنية القليلة بالبتراء اللي مبنية بالحجر مش منحوتة بالصخر.")
+MAAN_FIXES[("way", 40995686)] = dict(desc="المذبح (المكان المرتفع) موقع قرابين نبطي على قمة جبل، بتوصله بطلعة درج وبيطل على البتراء.")
+MAAN_STREETS = [
+    (r"(?i)kings?[’']?s? highway", "الطريق الملوكي"), (r"(?i)queen rania street", "شارع الملكة رانيا"),
+    (r"(?i)wadi musa main street", "الشارع الرئيسي"), (r"(?i)tourism street", "شارع السياحة"),
+    (r"(?i)petra-wadi mousa street", "شارع البتراء - وادي موسى"), (r"(?i)little petra", "البتراء الصغيرة"),
+]
 MAAN_AR_NAMES = {
+    'al qaysar cafe': 'كافيه القيصر',
+    'downtown café': 'داون تاون كافيه',
+    'orient cafe': 'أورينت كافيه',
+    'tea parlour with waterpipe smoking': 'مقهى شاي وأرجيلة',
+    'white bird cafe': 'وايت بيرد كافيه',
+    'why not shop': 'واي نوت (استراحة داخل البتراء)',
+    'lonely cafe': 'لونلي كافيه',
+    'alqantarah': 'مطعم القنطرة',
+    'deek duke chicken and burger restaurant': 'مطعم ديك ديوك للدجاج والبرجر',
+    'falafel time': 'فلافل تايم',
+    'reem beladi restaurant': 'مطعم ريم البلدي',
+    'al arabi': 'مطعم العربي',
+    'al-amaken crepe': 'كريب الأماكن',
+    'basin restaurant': 'مطعم البيسن (داخل البتراء)',
+    "cook n' dine restaurant petra": 'مطعم كوك آند داين',
+    'fata feet restaurant': 'مطعم فتة فيت',
+    'sajiat aljanoob restaurant': 'مطعم صاجية الجنوب',
+    'the petra kitchen': 'مطبخ البتراء (بترا كيتشن)',
+    'thousand and one night': 'مطعم ألف ليلة وليلة',
+    'al-basha restaurant': 'مطعم الباشا',
+    'bedouin cafe': 'المطعم البدوي (داخل البتراء)',
+    'beit al-barakah restaurant': 'مطعم بيت البركة',
+    'bon apetit restaurant': 'مطعم بون أبيتيت',
+    'elan restaurant': 'مطعم إيلان',
+    'hanisons pizzeria': 'بيتزا هانيسونز',
+    'heritage jordan restaurant': 'مطعم هيريتج جوردان',
+    'jordan heart restaurant': 'مطعم قلب الأردن',
+    'my mom’s recipe restaurant': 'مطعم وصفة أمي (ماي مومز ريسيبي)',
+    'mystic pizza': 'ميستك بيتزا',
+    'nabatean resturant': 'المطعم النبطي (داخل البتراء)',
+    'palm court restaurant & cafe': 'مطعم وكافيه بالم كورت',
+    'petra fire burger': 'بترا فاير برجر',
+    'red cave restaurant': 'مطعم الكهف الأحمر',
+    'sand stone restaurant': 'مطعم ساند ستون',
+    'shamat restaurant': 'مطعم شامات',
+    'yummy bite': 'يمي بايت',
+    'zawaya': 'مطعم زوايا',
+    'albokhari restaurant': 'مطعم البخاري',
+    'al-janoub sweets': 'حلويات الجنوب',
+    'almond sweets': 'حلويات اللوز (ألموند)',
+    'sanabel bakery': 'مخبز سنابل',
+    'victoria center': 'مركز فكتوريا',
+    'rujm tawil ifjeij': 'رجم طويل افجيج',
+    'marsa city hotel': 'فندق مرسى سيتي',
+    'mövenpick nabatean castle hotel': 'فندق موفنبيك القلعة النبطية',
+    'al-anbat hotel i': 'فندق الأنباط 1',
+    'asad apt.': 'شقق أسد الفندقية',
+    'hayat zaman hotel & resort': 'فندق ومنتجع حياة زمان',
+    '7 caves house': 'بيت الكهوف السبعة',
+    'edom hotel': 'فندق أدوم',
+    'jordan guest house': 'بيت ضيافة الأردن (جوردان جست هاوس)',
+    'petra canyon hotel': 'فندق بترا كانيون',
+    'seven wonders bedouin camp': 'مخيم العجائب السبع البدوي',
+    'the little b&b on the hill': 'ذا ليتل بي آند بي على التلة',
+    'value place': 'فاليو بليس (شقق فندقية)',
+    'al-rashid hotel': 'فندق الرشيد',
+    'mövenpick resort petra': 'منتجع موفنبيك البترا',
+    'petra guest house': 'بيت ضيافة البترا (بترا جست هاوس)',
+    'petra harmony b&b': 'بترا هارموني بي آند بي',
+    'petra moon hotel': 'فندق قمر البترا (بترا مون)',
+    'petra palace hotel': 'فندق قصر البترا (بترا بالاس)',
+    'petra panorama hotel': 'فندق بترا بانوراما',
+    'silk road hotel': 'فندق طريق الحرير (سيلك رود)',
+    'abu subah beduin camp': 'مخيم أبو صباح البدوي',
+    'al-anbat ii': 'فندق الأنباط 2',
+    'amra palace hotel': 'فندق قصر عمرة',
+    'candles hotel': 'فندق كاندلز',
+    'cleopetra hotel': 'فندق كليوبترا',
+    'elgee hotel': 'فندق الجي (Elgee)',
+    'grand view hotel': 'فندق جراند فيو',
+    'happy night hostel': 'نزل هابي نايت',
+    'la maison': 'فندق لا ميزون',
+    'leen guest house': 'بيت ضيافة لين',
+    'little petra bedouin camp': 'مخيم البتراء الصغيرة البدوي',
+    'little petra heritage village': 'قرية البتراء الصغيرة التراثية',
+    'montreal hotel': 'فندق مونتريال (الشوبك)',
+    'moses residence': 'موسى ريزيدنس',
+    'mussa spring hotel': 'فندق عين موسى (موسى سبرنغ)',
+    'nomads hostel': 'نزل نوماد',
+    'orient gate hotel': 'فندق بوابة الشرق (أورينت جيت)',
+    'oscar hotel': 'فندق أوسكار',
+    'petra bods hostel': 'نزل بترا بودز',
+    'petra boutique hotel': 'فندق بترا بوتيك',
+    'petra cabin hostel & restaurant': 'نزل ومطعم بترا كابين',
+    'petra capsule hostel': 'نزل بترا كابسول',
+    'petra gate hotel': 'فندق بوابة البترا (بترا جيت)',
+    'petra nights hotel': 'فندق ليالي البترا (بترا نايتس)',
+    'petra sella': 'فندق بترا سيلا',
+    'petra sofsaf': 'فندق بترا صفصاف',
+    'petra star hostel': 'نزل نجمة البترا (بترا ستار)',
+    'qaser albent hotel': 'فندق قصر البنت',
+    'rafiki hostel': 'نزل رفيقي',
+    'seven wonders hotel': 'فندق العجائب السبع',
+    'sharah mountains hotel': 'فندق جبال الشراة',
+    'tetra tree hotel': 'فندق تترا تري',
+    'the smallest hotel in the world': 'أصغر فندق بالعالم (الشوبك)',
+    'town season hotel': 'فندق تاون سيزن',
+    'valentine inn': 'نزل فالنتاين',
+    'venus hotel': 'فندق فينوس',
     "the treasury (al-khazneh)": "الخزنة", "monastery (ad deir)": "الدير", "petra museum": "متحف البترا",
     "colonnaded street (cardo maximus)": "الشارع المعمّد", "urn tomb": "قبر الجرّة", "palace tomb": "قبر القصر",
     "corinthian tomb": "القبر الكورنثي", "silk tomb": "قبر الحرير", "high place of sacrifice": "المذبح (المكان المرتفع)",
@@ -538,7 +681,7 @@ def parse_hours(oh):
 
 
 def gmaps_link(name, lat, lon):
-    return f"https://www.google.com/maps/search/{quote(name)}/@{lat:.6f},{lon:.6f},17z"
+    return f"https://www.google.com/maps/search/?api=1&query={lat:.6f},{lon:.6f}"
 
 
 def maan_area(lat, lon):
@@ -575,11 +718,12 @@ def main():
         if lat is None:
             stats["no_coords"] += 1
             continue
-        cat = classify(t)
+        fix = MAAN_FIXES.get((typ, oid), {})
+        cat = fix.get("cat") or classify(t)
         if not cat:
             stats["no_category"] += 1
             continue
-        name = (t.get("name") or "").strip()
+        name = re.sub(r"\s+", " ", (t.get("name") or "")).strip()
         nar = (t.get("name:ar") or "").strip()
         nen = (t.get("name:en") or "").strip()
         if not nar and AR_RE.search(name):
@@ -589,15 +733,18 @@ def main():
         if not nar and not nen:
             stats["no_name"] += 1
             continue
-        why = is_bad(t, nar, nen) or venue_check(cat, t, nar, nen)
+        nar, nen = fix.get("nar", nar), fix.get("nen", nen)
+        why = fix.get("drop") or EXCLUDED_IDS.get((typ, oid)) or is_bad(t, nar, nen) or venue_check(cat, t, nar, nen)
+        if fix.get("keep"):
+            why = None
         area_names = MAAN_NAMES_NORM if lat < 31.0 else AREA_NAMES_NORM
         if not why and (norm(nar) in area_names or norm(nen) in area_names):
             why = "named_like_an_area"
         if lat < 31.0 and not AR_RE.search(nar or ""):
-            ar = MAAN_AR_NAMES.get((nen or "").strip().lower())
+            ar = MAAN_AR_NAMES.get(re.sub(r"\s+", " ", nen or "").strip().lower())
             if ar:
                 nar = ar
-        if not why and lat < 31.0:
+        if not why and lat < 31.0 and not fix.get("keep"):
             known = bool(t.get("wikidata") or t.get("wikipedia"))
             if cat == "إطلالات":
                 why = "maan_viewpoint"
@@ -620,7 +767,7 @@ def main():
         if cat == "مساجد و اماكن دينية" and t.get("religion") == "muslim" and nar and AR_RE.search(nar) \
                 and not re.search(r"مسجد|جامع|مصلى|مصل", nar):
             nar = "مسجد " + nar
-        cands.append(dict(typ=typ, oid=oid, t=t, lat=lat, lon=lon, cat=cat, nar=nar or nen, nen=nen or nar))
+        cands.append(dict(typ=typ, oid=oid, t=t, lat=lat, lon=lon, cat=cat, nar=nar or nen, nen=nen or nar, fix=fix))
 
     pref = {"relation": 0, "way": 1, "node": 2}
     cands.sort(key=lambda c: (pref[c["typ"]], -len(c["t"])))
@@ -629,7 +776,7 @@ def main():
     for c in cands:
         k1, k2 = norm(c["nar"]).replace(" ", ""), norm(c["nen"]).replace(" ", "")
         dup = False
-        for p in v3pts:
+        for p in (v3pts if c["lat"] >= 31.0 else ()):
             d = hav(c["lat"], c["lon"], p[2], p[3])
             if d > 600:
                 continue
@@ -639,7 +786,7 @@ def main():
                     or (d < 300 and contained(c, p)):
                 dup = True
                 break
-        if not dup:
+        if not dup and c["lat"] >= 31.0:
             for p in v3pts:
                 if contained(c, p) and c["cat"] in p[4]:
                     dup = True
@@ -674,6 +821,7 @@ def main():
         t, cat = c["t"], c["cat"]
         maan = region_of(c["lat"]) == "maan"
         area = maan_area(c["lat"], c["lon"]) if maan else nearest_area(c["lat"], c["lon"])
+        area = (c.get("fix") or {}).get("area", area)
         city = (MAAN_CITY if area == MAAN_CITY else MAAN_GOV) if maan else "عمّان"
         street = (t.get("addr:street:ar") or t.get("addr:street") or "").strip()
         suburb = (t.get("addr:suburb:ar") or t.get("addr:suburb") or t.get("addr:district") or "").strip()
@@ -681,6 +829,9 @@ def main():
             suburb = ""
         if maan:
             street = ", ".join(x.strip() for x in street.split(",") if x.strip() and not re.search(r"(?i)p\.?o\.?|box|\d", x))
+            for rx, ar in MAAN_STREETS:
+                street = re.sub(rx, ar, street)
+            street = "، ".join(dict.fromkeys(x.strip() for x in re.split(r"[,،]", street) if x.strip()))
         parts = [p for p in (street, suburb if suburb and suburb != area else "", area if area != city else "", city) if p]
         address = re.sub(r"(?:،\s*){2,}", "، ", "، ".join(dict.fromkeys(p.strip(" ،,") for p in parts)))
         nar, nen = c["nar"], c["nen"]
@@ -713,17 +864,28 @@ def main():
         petra_park = maan and area == "البتراء" and out_cat in ("اماكن أثرية", "شوارع ومناطق سياحية")
         if petra_park:
             lvl, entry, spend = "1", "1", "حوالي 1 دينار للأردنيين"
-            note = "جزء من موقع البتراء الأثري؛ التذكرة 1 دينار للأردنيين و50 دينار للسياح (يوم واحد)."
+            note = PETRA_NOTE
+        fix = c.get("fix") or {}
+        if fix.get("entry"):
+            entry, spend, note = fix["entry"], fix["spend"], fix["note"]
+            if entry == "مجاني":
+                lvl = "1"
         note = note.strip() + " " + NOTE_TAIL
         hours = parse_hours(t.get("opening_hours", "")) or [""] * 7
         if petra_park and not any(hours):
-            hours = ["6:00 ص" + TS + "4:00 م"] * 7
+            hours = [PETRA_HOURS] * 7
+        if fix.get("hours"):
+            hours = [fix["hours"]] * 7
         if cat in ("مساجد و اماكن دينية",) and not t.get("opening_hours"):
             hours = [""] * 7
         where = "، ".join(dict.fromkeys(x for x in (area, city) if x))
-        desc = f"{nar} مكان ضمن تصنيف ({out_cat}) في {where}."
+        desc = fix.get("desc") or f"{nar} مكان ضمن تصنيف ({out_cat}) في {where}."
         if cat == "فنادق" and t.get("stars"):
             desc = f"{nar} فندق {t.get('stars')} نجوم في {where}."
+            if maan:
+                st = str(t.get("stars")).split()[0]
+                word = {"1": "نجمة واحدة", "2": "نجمتين"}.get(st, f"{st} نجوم")
+                desc = f"{nar} فندق {word} في {where}."
         row = {k: "" for k in fields}
         row.update({
             "_ev": evidence(t),

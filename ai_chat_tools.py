@@ -180,13 +180,13 @@ def _hidden_gems(args, arabic, api):
     if not gems:
         return ("ما في جواهر مخفية بهالتصنيف حالياً." if arabic else "No hidden gems in this category yet."), None, []
     if arabic:
-        lines = ["أماكن مميزة بس مش مشهورة كثير (تقييمها أعلى من معدل تصنيفها وعدد زوارها قليل):"]
-        lines += [f"{i}. {g['name']} ({g['category']}) - ⭐ {g['rating']} من {g['rating_count']} تقييم، "
-                  f"أعلى من معدل التصنيف بـ{g['vs_category']:+.2f}" for i, g in enumerate(gems, 1)]
+        lines = ["أماكن حلوة بس مش مشهورة كثير (تقييمها أعلى من أغلب الأماكن من نفس نوعها، وزوارها لسا قلال):"]
+        lines += [f"{i}. {g['name']} ({g['category']}) - ⭐ {g['rating']} من {g['rating_count']} تقييم"
+                  for i, g in enumerate(gems, 1)]
     else:
-        lines = ["Great places that are not widely known (rated above their category, few reviews so far):"]
-        lines += [f"{i}. {g['name_en'] or g['name']} ({g['category']}) - ⭐ {g['rating']} from {g['rating_count']} reviews, "
-                  f"{g['vs_category']:+.2f} vs category" for i, g in enumerate(gems, 1)]
+        lines = ["Great places that are not widely known (rated higher than most places of their type, few reviews so far):"]
+        lines += [f"{i}. {g['name_en'] or g['name']} ({g['category']}) - ⭐ {g['rating']} from {g['rating_count']} reviews"
+                  for i, g in enumerate(gems, 1)]
     return "\n".join(lines), {"hidden_gems": gems}, [g["name"] for g in gems]
 
 

@@ -18,6 +18,8 @@ for _key in ("GROQ_API_KEY", "OPENROUTESERVICE_API_KEY", "DALEELAK_SEARCH_ENGINE
 os.environ.setdefault("DALEELAK_PLACES_CSV", str(ROOT / "amman_places_final_v4.csv"))
 os.environ["DALEELAK_WEATHER"] = "off"
 os.environ["DALEELAK_PRAYER_NUDGE"] = "0"
+os.environ.setdefault("DALEELAK_ASK_CITY", "0")
+os.environ.setdefault("DALEELAK_TRIP_STEPS", "0")
 
 import dotenv  # noqa: E402
 

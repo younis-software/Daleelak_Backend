@@ -2,7 +2,7 @@ import re
 
 CATEGORY_SYNONYMS = {
     "مطاعم": ["مطعم", "مطاعم", "أكل", "اكل", "مطعمين", "restaurant", "restaurants", "food"],
-    "كافيهات": ["كافيه", "كوفي", "كافيهات", "قهوة", "مقهى", "مقاهي", "cafe", "cafes", "café", "cafés", "coffee", "coffee shop"],
+    "كافيهات": ["كافيه", "كوفي", "كافيهات", "كافي", "كافيز", "كوفيات", "كوفي شوب", "قهوة", "مقهى", "مقاهي", "cafe", "cafes", "café", "cafés", "coffee", "coffee shop"],
     "حدائق": ["حديقة", "حدائق", "متنزه", "متنزهات", "منتزه", "park", "parks", "garden", "gardens"],
     "مولات": ["مول", "مولات", "مركز تسوق", "مراكز تسوق", "مجمع تجاري", "mall", "malls", "shopping center", "shopping centre"],
     "متاحف": ["متحف", "متاحف", "museum", "museums"],

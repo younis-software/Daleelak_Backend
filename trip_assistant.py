@@ -10,6 +10,7 @@ from city_context import MAAN, city_of, get_city
 from smart_features import find_neighborhood, normalize_ar
 
 QUESTION_ORDER = ("mood", "time", "transport", "budget", "area", "hotel", "spread")
+STEP_QUESTION_ORDER = ("area", "hotel", "time", "transport", "budget", "order")
 HOTEL_WORDS = ["فندق", "فندقي", "اوتيل", "الاوتيل", "hotel", "my hotel"]
 MAX_RETRIES = 1
 
@@ -52,9 +53,9 @@ NEVER_STOPS = {"فنادق", "نوادي رياضية"}
 
 TRANSPORT = {
     "walk": ["مشي", "ماشي", "ماشيه", "مشيا", "على اجري", "على رجلي", "walk", "walking", "on foot"],
-    "car": ["سياره", "سيارتي", "بسوق", "بالسياره", "car", "drive", "driving"],
+    "car": ["سياره", "سيارتي", "بسوق", "بالسياره", "بوصلني", "بيوصلني", "رح يوصلني", "car", "drive", "driving"],
     "taxi": ["تكسي", "تاكسي", "اوبر", "كريم", "careem", "uber", "taxi", "cab"],
-    "bus": ["باص", "باصات", "مواصلات", "سرفيس", "عام", "bus", "transit", "public transport"],
+    "bus": ["باص", "باصات", "مواصلات", "سرفيس", "نقل عام", "bus", "transit", "public transport"],
 }
 TRANSPORT_AR = {"walk": "مشي 🚶", "car": "بالسيارة 🚗", "taxi": "تكسي 🚕", "bus": "باصات 🚌"}
 TRANSPORT_EN = {"walk": "walking 🚶", "car": "by car 🚗", "taxi": "by taxi 🚕", "bus": "by bus 🚌"}
@@ -63,10 +64,10 @@ RADIUS_KM = {"walk": 1.3, "bus": 4.0, "car": 4.5, "taxi": 4.5}
 START_RADIUS_KM = {"walk": 1.6, "bus": 7.0, "car": 15.0, "taxi": 12.0}
 
 BUDGET_WORDS = {
-    "low": ["اقتصادي", "رخيص", "على القد", "ع القد", "ببلاش", "مجاني", "قليل", "توفير", "cheap", "budget", "low", "free"],
+    "low": ["اقتصادي", "رخيص", "على القد", "ع القد", "على قد الحال", "ما معي مصاري", "مفلس", "ببلاش", "مجاني", "قليل", "توفير", "cheap", "budget", "low", "free"],
     "mid": ["متوسط", "معقول", "عادي", "نص نص", "medium", "moderate", "mid"],
     "high": ["مش فارق", "مش مشكله", "مفتوح", "فخم", "غالي", "بدون حدود", "ما في مشكله", "high", "luxury",
-             "no limit", "doesn't matter"],
+             "no limit", "doesn't matter", "no object", "any budget", "flexible", "flex"],
 }
 BUDGET_AR = {"low": "اقتصادية", "mid": "متوسطة", "high": "مفتوحة"}
 BUDGET_EN = {"low": "low", "mid": "medium", "high": "flexible"}
@@ -90,7 +91,7 @@ BUDGET_PRICE = {"low": {1: 1.0, 2: 0.45}, "mid": {1: 1.0, 2: 1.0, 3: 0.5}, "high
 
 SKIP_WORDS = ["مش فارقه", "مش فارق", "اي اشي", "أي إشي", "انت اختار", "اختارلي", "اختار انت", "عادي", "مش مهم",
               "ما بتفرق", "skip", "any", "whatever", "you choose", "dont care", "don't care", "no preference"]
-GO_WORDS = ["خططلي هلا", "خطط بس", "يلا خطط", "بلش", "اعملها", "خلص خطط", "just plan", "go ahead"]
+GO_WORDS = ["خططلي هلا", "خطط بس", "يلا خطط", "اعملها", "خلص خطط", "just plan", "go ahead"]
 CANCEL_WORDS = ["الغي", "إلغاء", "الغاء", "بطلت", "خلص ما بدي", "ما بدي رحله", "cancel", "stop planning",
                 "forget it"]
 QUICK_WORDS = ["بسرعه", "بدون اسئله", "بلا اسئله", "مباشره", "quick", "no questions"]
@@ -185,13 +186,21 @@ def _hour_to_min(h, mins, norm_after):
     return (h % 24) * 60 + mins
 
 
+WEEKDAYS = ((r"(السبت|saturday)", 5), (r"(الاحد|الأحد|sunday)", 6), (r"(الاثنين|الاتنين|التنين|monday)", 0),
+            (r"(الثلاثاء|الثلاثا|التلاتا|التلاتاء|tuesday)", 1), (r"(الاربعاء|الاربعا|wednesday)", 2),
+            (r"(الخميس|thursday)", 3), (r"(الجمعه|الجمعة|friday)", 4))
+
+
 def parse_time(norm, current=None):
     current = current or ctx.now()
     out = {}
-    if re.search(r"(بكرا|بكره|بكرة|tomorrow)", norm):
-        out["date_offset"] = 1
-    elif re.search(r"(بعد بكرا|بعد بكره|day after tomorrow)", norm):
+    weekday = next((d for pattern, d in WEEKDAYS if re.search(pattern, norm)), None)
+    if re.search(r"(بعد بكرا|بعد بكره|بعد بكرة|day after tomorrow)", norm):
         out["date_offset"] = 2
+    elif re.search(r"(بكرا|بكره|بكرة|tomorrow)", norm):
+        out["date_offset"] = 1
+    elif weekday is not None:
+        out["date_offset"] = (weekday - current.weekday()) % 7
     elif re.search(r"(اليوم|هلا|هلأ|هسا|هسه|الحين|(?<!\w)(?:الان|الآن|حالا|هلق)(?!\w)|now|today)", norm):
         out["date_offset"] = 0
     m = re.search(r"(\d+)\s*(?:ايام|days?)", norm)
@@ -246,7 +255,8 @@ def parse_time(norm, current=None):
         out["minutes"] = 60
     elif re.search(r"(نص يوم|نصف يوم|half ?a? day|half-day)", norm):
         out["minutes"] = 5 * 60
-    elif re.search(r"(يوم كامل|طول اليوم|كل اليوم|full day|whole day|all day)", norm):
+    elif re.search(r"(يوم كامل|طول اليوم|كل اليوم|full day|whole day|all day|وقت كثير|وقت كتير|وقتي مفتوح|"
+                   r"lots of time|plenty of time)", norm) or (weekday is not None and "start_min" not in out):
         out["minutes"] = 9 * 60
         out.setdefault("start_min", 10 * 60)
     if re.search(r"(هلا|هلأ|هسا|هسه|الحين|من هلا|(?<!\w)(?:الان|الآن|حالا|هلق)(?!\w)|now|right away)", norm) and "start_min" not in out:
@@ -263,9 +273,9 @@ def parse_budget_amount(norm):
 
 
 def parse_budget(norm):
-    if re.search(r"[-−–]\s*\d+(?:\.\d+)?\s*(?:دينار|دنانير|ليره|jd|jod|dinar)|(?:سالب|ناقص)\s*\d", norm):
+    if re.search(r"(?<!\d)(?<!\d\s)[-−–]\s*\d+(?:\.\d+)?\s*(?:دينار|دنانير|ليره|jd|jod|dinar)|(?:سالب|ناقص)\s*\d", norm):
         return None
-    m = re.search(r"(\d+)\s*(?:دينار|دنانير|ليره|jd|jod|dinar)", norm)
+    m = re.search(r"(\d+)\s*(?:دينار|دنانير|ليره|ليرات|jd|jod|dinar)", norm)
     if m:
         v = int(m.group(1))
         return "low" if v <= 12 else "mid" if v <= 30 else "high"
@@ -275,8 +285,15 @@ def parse_budget(norm):
     return None
 
 
+def _no_car(norm):
+    return bool(re.search(r"((ما|مش|مو)\s*(عندي|معي)\s*سياره|بدون سياره|بلا سياره|ما بسوق|مش رح اسوق|"
+                          r"no car|don'?t have a car|without a car|can'?t drive|don'?t drive)", norm))
+
+
 def parse_transport(norm):
     for key in ("walk", "taxi", "bus", "car"):
+        if key == "car" and _no_car(norm):
+            continue
         if _has_sub(norm, TRANSPORT[key]):
             return key
     return None
@@ -286,7 +303,7 @@ SPEED_ORDER = ("car", "taxi", "bus", "walk")
 
 
 def parse_transports(norm):
-    return [k for k in SPEED_ORDER if _has_sub(norm, TRANSPORT[k])]
+    return [k for k in SPEED_ORDER if _has_sub(norm, TRANSPORT[k]) and not (k == "car" and _no_car(norm))]
 
 
 def transport_label(prefs, arabic=True):
@@ -318,10 +335,12 @@ _MAAN_QUESTIONS = {
 }
 
 
-def _questions(arabic):
+def _questions(arabic, prefs=None):
+    import trip_steps
     qs = _questions_amman(arabic)
     if get_city() == MAAN:
         qs.update(_MAAN_QUESTIONS[bool(arabic)])
+    qs["order"] = trip_steps.start_question(arabic, prefs)
     return qs
 
 
@@ -362,7 +381,7 @@ def _questions_amman(arabic):
 
 
 def _next_question(prefs):
-    for key in QUESTION_ORDER:
+    for key in (STEP_QUESTION_ORDER if prefs.get("steps") else QUESTION_ORDER):
         if key in prefs.get("answered", []):
             continue
         if key == "area" and (prefs.get("start") or prefs.get("location") or prefs.get("use_current_location")
@@ -378,6 +397,16 @@ def _next_question(prefs):
 
 def _apply_answers(prefs, text, norm, category_finder=None, only=None):
     got = []
+    if prefs.get("steps") and only in (None, "order"):
+        import trip_steps
+        order = trip_steps.parse_type(text, category_finder) if only == "order" else trip_steps.parse_order(text, category_finder)
+        opts = prefs.get("order_opts") or []
+        if (only == "order" and order == ["مولات"] and "مولات" not in opts and "اسواق شعبية" in opts
+                and any(w in norm.lower().split() for w in trip_steps.SHOPPING_WORDS)):
+            order = ["اسواق شعبية"]
+        if order and (only == "order" or len(order) >= 2):
+            prefs["order"] = order
+            got.append("order")
     moods, weights = parse_moods(norm, category_finder)
     if weights and (only in (None, "mood")):
         prefs["moods"] = sorted(set(prefs.get("moods", [])) | set(moods))
@@ -397,6 +426,11 @@ def _apply_answers(prefs, text, norm, category_finder=None, only=None):
         prefs["transport_combo"] = trs
         got.append("transport")
     b = parse_budget(norm)
+    bare = re.fullmatch(r"\s*(?:بين\s*\d+\s*(?:و|ل|-|الى)\s*)?(\d+)\s*", norm) if only == "budget" else None
+    if bare and not b and 0 < int(bare.group(1)) < 10000:
+        v = int(bare.group(1))
+        b = "low" if v <= 12 else "mid" if v <= 30 else "high"
+        norm = f"{v} دينار"
     if b and not (b == "mid" and only not in (None, "budget") and _has_sub(norm, ["عادي"])):
         prefs["budget"] = b
         amount = parse_budget_amount(norm)
@@ -806,9 +840,20 @@ WALK_SHORT_KM = 0.9
 WALK_MAX_LEG_KM = 2.2
 
 
+PETRA_CORE = (30.3270, 35.4440)
+PETRA_PARK_KM = 2.6
+PETRA_GATE = (30.3222, 35.4676)
+
+
+def in_petra_park(coords):
+    return bool(coords) and coords[1] < 35.462 and _km(tuple(coords[:2]), PETRA_CORE) <= PETRA_PARK_KM
+
+
 def _leg_mode(a, b, transport, walk_short=False):
     if transport == "walk" or a is None:
         return transport
+    if in_petra_park(a) and in_petra_park(b):
+        return "walk"
     km = _km(a, b)
     if (walk_short or transport == "bus") and km <= WALK_SHORT_KM:
         return "walk"
@@ -832,6 +877,12 @@ def _drive_minutes(entry_minutes, road_km):
 def _travel_parts(planner, a, b, transport, walk_short=False):
     straight = _km(a, b)
     transport = _leg_mode(a, b, transport, walk_short)
+    if transport != "walk" and a is not None and in_petra_park(a) != in_petra_park(b):
+        inside = b if in_petra_park(b) else a
+        outside = a if inside is b else b
+        move, park, km, is_road = _travel_parts(planner, outside, PETRA_GATE, transport, walk_short)
+        walk_km = _km(PETRA_GATE, inside) * 1.3
+        return move + int(round(walk_km / 4.5 * 60)), park, round(km + walk_km, 2), is_road
     if transport == "walk":
         return max(3, int(round(straight * 1.3 / 4.5 * 60))), 0, round(straight * 1.3, 2), False
     if transport == "bus":
@@ -906,7 +957,7 @@ def _meal_time(place, minute):
     return False
 
 
-def _build_day(planner, places, prefs, weekday, start_min, minutes, start, date=None, condition=None):
+def _build_day(planner, places, prefs, weekday, start_min, minutes, start, date=None, condition=None, fixed_order=False):
     import itertools
     from trip_planner.hours import check_visit
     date = date or ctx.now().date()
@@ -935,7 +986,7 @@ def _build_day(planner, places, prefs, weekday, start_min, minutes, start, date=
             status_cache[key] = check_visit(p.hours, weekday, arr, arr + visits[p.place_id])
         return status_cache[key]
 
-    orders = itertools.permutations(range(n)) if n <= 7 else [tuple(range(n))]
+    orders = [tuple(range(n))] if fixed_order or n > 7 else itertools.permutations(range(n))
     best = None
     end_limit = start_min + minutes
     for order in orders:
@@ -1652,12 +1703,12 @@ def render_plan(state, arabic=True, intro=None):
     if arabic:
         hours_txt = {1: "ساعة", 2: "ساعتين"}.get(hours) or (f"{int(hours)} ساعات" if hours == int(hours) and hours <= 10
                                                           else f"{hours:g} ساعة")
-        lines.append(f"🗺️ {' · '.join(moods) if moods else 'أحلى الأماكن'}")
+        lines.append(f"🗺️ {'رحلتك بالأماكن اللي اخترتها' if plan.get('chosen') else ' · '.join(moods) if moods else 'أحلى الأماكن'}")
         meta = f"{transport_label(prefs, True)} · 💰 {_budget_label(prefs, True)}"
         if len(plan["days"]) == 1:
             meta += f" · ⏱️ حوالي {hours_txt}"
     else:
-        lines.append(f"🗺️ {' · '.join(moods) if moods else 'Top places'}")
+        lines.append(f"🗺️ {'Your trip, with the places you picked' if plan.get('chosen') else ' · '.join(moods) if moods else 'Top places'}")
         meta = f"{transport_label(prefs, False)} · 💰 {_budget_label(prefs, False)}"
         if len(plan["days"]) == 1:
             meta += f" · ⏱️ about {hours:g} hours"
@@ -1728,7 +1779,7 @@ def render_plan(state, arabic=True, intro=None):
         lines.append(RULE)
         c = day["cost"]
         span = _plan_span(day)
-        if day["stops"] and day.get("minutes") and span < day["minutes"] - 75:
+        if day["stops"] and day.get("minutes") and span < day["minutes"] - 75 and not plan.get("chosen"):
             end_txt = _fmt(day["stops"][-1]["departure"], arabic)
             lines.append((f"⏳ الخطة بتخلص الساعة {end_txt}، لأنه ما في أماكن قريبة ثانية بتناسبك بهالوقت. "
                           "بدك تكمّل؟ احكيلي «ضيفلي مكان»." if arabic else
@@ -1763,7 +1814,9 @@ def render_plan(state, arabic=True, intro=None):
             if prefs["transport"] == "bus":
                 for st in day["stops"]:
                     lines.append(f"   • {st['name_en'] or st['name']}: {st['directions_url']}")
-    if arabic:
+    if plan.get("chosen"):
+        pass
+    elif arabic:
         lines.append("\n💬 وإنت ماشي احكيلي: «لقيته مسكّر» · «غيّر رقم 2» · «خطة ثانية» · «صارت تشتي» · «خلصت»")
     else:
         lines.append("\n💬 On the way, say: \"it's closed\" · \"change number 2\" · \"another plan\" · \"it's raining\" · \"done\"")
@@ -2027,6 +2080,10 @@ def _names(state):
 
 
 _QUESTION_HELP = {
+    "order": ("بسألك عن نوع أول مكان بدك تروحله، مثلاً مكان أثري أو مطعم أو مسجد. بعطيك 5 أماكن منه تختار واحد، "
+              "ولما تخلص منه بتختار النوع الجاي، أو احكيلي «اختارلي» 🙂\n",
+              "I'm asking what kind of place you want to go to first, e.g. a historic site, a restaurant or a mosque. "
+              "I'll give you 5 to pick from, and when you're done there you choose the next kind, or say \"you choose\" 🙂\n"),
     "mood": ("بسألك عن نوع الأماكن اللي بتحبها اليوم عشان أختارلك على ذوقك، مثلاً طبيعة أو أكل وسهر أو تراث. "
              "بتقدر تختار أكثر من وحدة، أو تحكيلي «اختارلي» 🙂\n",
              "I'm asking what kind of places you feel like today, e.g. nature, food or heritage. "
@@ -2066,7 +2123,19 @@ def _options_block(key, quick, arabic):
 
 
 def _ask(state, key, arabic, prefix="", force_options=False):
-    text, quick = _questions(arabic)[key]
+    text, quick = _questions(arabic, state.get("prefs") if key == "order" else None)[key]
+    if key == "order" and not quick:
+        prefs = state["prefs"]
+        where = (prefs.get("start") or {}).get("name") or ("موقعك" if arabic else "your location")
+        prefs["answered"] = [k for k in prefs.get("answered", []) if k != "area"]
+        prefs.pop("start", None)
+        prefs.pop("use_current_location", None)
+        prefs["location"] = None
+        return _ask(state, "area", arabic, prefix + (
+            f"ما لقيت أماكن مفتوحة قريبة من {where} بالوقت وطريقة التنقل اللي اخترتها 😕 "
+            "اختار منطقة ثانية، أو اكتب «خططلي رحلة» عشان نغيّر الوقت.\n" if arabic else
+            f"I couldn't find open places near {where} for that time and way of getting around 😕 "
+            "Pick another area, or say \"plan a trip\" to change the time.\n"))
     state["stage"] = "asking"
     state["asked"] = key
     if quick and (force_options or options_in_text()):
@@ -2074,8 +2143,8 @@ def _ask(state, key, arabic, prefix="", force_options=False):
     return (prefix + text), _payload(state, key, quick), []
 
 
-_GOT_LABEL_AR = {"mood": "المزاج", "time": "الوقت", "transport": "طريقة التنقل", "area": "نقطة البداية", "hotel": "الفندق"}
-_GOT_LABEL_EN = {"mood": "your mood", "time": "the time", "transport": "how you'll get around", "area": "the start point",
+_GOT_LABEL_AR = {"order": "أول مكان", "mood": "المزاج", "time": "الوقت", "transport": "طريقة التنقل", "area": "نقطة البداية", "hotel": "الفندق"}
+_GOT_LABEL_EN = {"order": "the first place", "mood": "your mood", "time": "the time", "transport": "how you'll get around", "area": "the start point",
                  "hotel": "the hotel"}
 
 
@@ -2146,6 +2215,10 @@ def _relaxed_plan(prefs, location):
 
 def _finish(state, arabic, location, intro=None):
     location = location or state["prefs"].get("location")
+    if state["prefs"].get("steps") and state["prefs"].get("days", 1) == 1 and not state.get("plan"):
+        import trip_steps
+        state.pop("asked", None)
+        return trip_steps.begin(state, arabic, location)
     _undo_relax(state["prefs"])
     try:
         plan = build_plan(state["prefs"], location)
@@ -2206,6 +2279,8 @@ def start(message, arabic=True, category_finder=None, location=None):
     norm = _n(message)
     state = {"stage": "asking", "prefs": {"answered": []}, "retries": 0}
     prefs = state["prefs"]
+    import trip_steps
+    prefs["steps"] = trip_steps.enabled() and not _has_sub(norm, QUICK_WORDS)
     _apply_answers(prefs, message, norm, category_finder)
     if "time" in prefs["answered"] and not (set(parse_time(norm)) - {"date_offset", "days"} or "days" in prefs):
         prefs["answered"].remove("time")
@@ -2213,6 +2288,8 @@ def start(message, arabic=True, category_finder=None, location=None):
         prefs["location"] = list(location)
     if "mood" not in prefs["answered"] and _has_sub(norm, SKIP_WORDS):
         prefs["answered"].append("mood")
+    if prefs.get("steps") and prefs.get("days", 1) > 1:
+        prefs["steps"] = False
     if _has_sub(norm, QUICK_WORDS):
         return state, _finish(state, arabic, location)
     nxt = _next_question(prefs)
@@ -2227,11 +2304,20 @@ def start(message, arabic=True, category_finder=None, location=None):
     return state, _ask(state, nxt, arabic, prefix)
 
 
-def _pick_options(message, asked, arabic):
+def _pick_options(message, asked, arabic, prefs=None):
+    import trip_steps
     text = (message or "").strip().translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+    if asked not in ("mood", "transport"):
+        text = trip_steps.number_text(text)
+        m = re.fullmatch(r"(?:رقم|number|الخيار|option)\s*(\d)", text)
+        text = m.group(1) if m else text
     if not asked or not re.fullmatch(r"[\d\s,،و+&-]+", text) or not re.search(r"\d", text):
         return None
-    options = _questions(arabic)[asked][1]
+    if asked == "order" and prefs and prefs.get("order_opts"):
+        import trip_steps
+        options = [trip_steps.button(c, arabic) for c in prefs["order_opts"]]
+    else:
+        options = _questions(arabic)[asked][1]
     nums = [int(x) for x in re.findall(r"\d+", text)]
     chosen = [options[k - 1] for k in nums if 1 <= k <= len(options)]
     if not chosen:
@@ -2241,6 +2327,82 @@ def _pick_options(message, asked, arabic):
     return " و ".join(chosen)
 
 
+PLACE_REQUEST_RE = re.compile(r"(?<!\w)(?:رشحلي|رشح لي|اقترحلي|اقترح لي|دلني|دلني على|بدي اعرف|وين في|وين بلاقي|في عندكم|"
+                              r"top|best|recommend|suggest|show me|find me|attractions|افضل|احسن)(?!\w)")
+START_PHRASE_RE = re.compile(r"(?<!\w)(?:من عند|عند|جنب|قريب من|من|بلش من|ابلش من|نبلش من|start(?:ing)? (?:from|at)|near)(?!\w)")
+
+
+def _new_place_request(message, norm, asked, prefs, category_finder):
+    if asked in (None, "order", "mood") or not prefs.get("steps"):
+        return False
+    if asked == "area" and (parse_area(message, norm) and START_PHRASE_RE.match(norm.strip()) or _landmark_in(norm)):
+        return False
+    if PLACE_REQUEST_RE.search(norm) or PLACE_REQUEST_RE.search((message or "").lower()):
+        return True
+    if not category_finder or len(norm.split()) > 6 or START_PHRASE_RE.match(norm.strip()):
+        return False
+    try:
+        cats = [c for w in norm.split() for c in (category_finder(w) or [])]
+    except Exception:
+        cats = []
+    if not cats:
+        return False
+    if asked in ("area", "hotel"):
+        return True
+    only = dict(prefs, answered=list(prefs.get("answered", [])))
+    return asked not in _apply_answers(only, message, norm, None, only=asked)
+
+
+OTHER_CITY_RE = re.compile(r"(الزرقا|اربد|العقب|السلط|مادبا|جرش|عجلون|الكرك|الطفيل|المفرق|الرمثا|البحر الميت|"
+                           r"zarqa|irbid|aqaba|salt\b|madaba|jerash|ajloun|karak|tafila|mafraq|dead sea)")
+ANY_AREA_RE = re.compile(r"(وين ما كان|وين ما بدك|ما بعرف|مش عارف|مبعرف|اي مكان|اي منطقه|مش فارقه|على راحتك|"
+                         r"anywhere|i don'?t know|doesn'?t matter|wherever)")
+AREA_ALIASES = ((re.compile(r"(رينبو|rainbow)"), "الدوار الاول"),)
+
+
+_LANDMARKS = None
+
+
+def _landmark_in(norm):
+    global _LANDMARKS
+    if _LANDMARKS is None:
+        api, planner, quality = _services()
+        _LANDMARKS = sorted(((_n(p.name_ar), p) for p in planner.dataset if p.name_ar and p.coords and len(_n(p.name_ar)) >= 6),
+                            key=lambda x: -len(x[0]))
+    city = get_city()
+    for name, p in _LANDMARKS:
+        if name in norm and city_of(p.latitude) == city:
+            return p
+    return None
+
+
+def _area_answer(state, message, norm, arabic):
+    if parse_area(message, norm):
+        return None
+    if state.get("asked") == "area":
+        p = _landmark_in(norm)
+        if p:
+            prefs = state["prefs"]
+            prefs["start"] = {"name": p.name_ar, "lat": p.latitude, "lon": p.longitude}
+            prefs["answered"] = sorted(set(prefs["answered"]) | {"area"})
+            return "__landmark__"
+    for pattern, name in AREA_ALIASES:
+        if pattern.search(norm) or pattern.search(message.lower()):
+            return name
+    squeezed = re.sub(r"(.)\1+", r"\1", message)
+    if squeezed != message and parse_area(squeezed, _n(squeezed)):
+        return squeezed
+    asked = state.get("asked")
+    if asked == "area" and ANY_AREA_RE.search(norm) and len(norm.split()) <= 5:
+        return "اختارلي"
+    m = OTHER_CITY_RE.search(norm) or OTHER_CITY_RE.search(message.lower())
+    if m and len(norm.split()) <= 5:
+        return _ask(state, asked, arabic,
+                    ("هاي المنطقة مش متوفرة حالياً عنا 🙏 الرحلات عنا بعمّان ومعان بس. " if arabic else
+                     "That area isn't available yet 🙏 Trips are only in Amman and Ma'an for now. "))
+    return None
+
+
 def _continue_questions(state, message, arabic, category_finder, location, is_other_query):
     norm = _n(message)
     prefs = state["prefs"]
@@ -2248,19 +2410,32 @@ def _continue_questions(state, message, arabic, category_finder, location, is_ot
     if location:
         prefs["location"] = list(location)
     location = location or prefs.get("location")
-    if _has_sub(norm, GO_WORDS):
+    if _has_sub(norm, GO_WORDS) or re.fullmatch(r"\s*(يلا\s*)?بلش(\s*(هلا|هلق|هسا))?\s*[!.]*\s*", norm):
         return _finish(state, arabic, location)
-    picked = _pick_options(message, asked, arabic)
+    picked = _pick_options(message, asked, arabic, prefs)
     if not picked and asked and OPTIONS_ASK_RE.search(norm) and len(norm.split()) <= 5:
         return _ask(state, asked, arabic, "هاي الخيارات 👇 " if arabic else "Here are the options 👇 ", force_options=True)
+    if not picked and _new_place_request(message, norm, asked, prefs, category_finder) and is_other_query is not None:
+        state["side_pending"] = True
+        return None
     if picked:
         message, norm = picked, _n(picked)
+    elif asked in ("area", "hotel") and (area_reply := _area_answer(state, message, norm, arabic)) is not None:
+        if area_reply == "__landmark__":
+            state["retries"] = 0
+            nxt = _next_question(prefs)
+            return _finish(state, arabic, location) if nxt is None else _ask(state, nxt, arabic)
+        if isinstance(area_reply, str):
+            message, norm = area_reply, _n(area_reply)
+        else:
+            return area_reply
     elif SIDE_QUESTION_RE.search(norm) and is_other_query and is_other_query(message):
         state["side_pending"] = True
         return None
     got = _apply_answers(prefs, message, norm, category_finder, only=asked)
     if asked not in got:
-        if _has_sub(norm, SKIP_WORDS):
+        if _has_sub(norm, SKIP_WORDS) or (asked in ("time", "transport", "budget") and len(norm.split()) <= 4 and
+                                          re.search(r"(ما بعرف|مش عارف|مبعرف|i don'?t know|not sure)", norm)):
             prefs["answered"] = sorted(set(prefs["answered"]) | {asked})
             got.append(asked)
         elif (SIDE_QUESTION_RE.search(norm) or "؟" in message or "?" in message) and \
@@ -2274,7 +2449,7 @@ def _continue_questions(state, message, arabic, category_finder, location, is_ot
         elif is_other_query and is_other_query(message):
             state["side_pending"] = True
             return None
-        elif asked not in ("hotel", "area") and state.get("retries", 0) < MAX_RETRIES and \
+        elif asked not in ("hotel", "area", "order") and state.get("retries", 0) < MAX_RETRIES and \
                 (other_keys := [k for k in _apply_answers(prefs, message, norm, category_finder) if k != asked]):
             state["retries"] = state.get("retries", 0) + 1
             return _ask(state, asked, arabic, _saved_prefix(prefs, other_keys, arabic))
@@ -2284,6 +2459,11 @@ def _continue_questions(state, message, arabic, category_finder, location, is_ot
                     "Sorry, I didn't catch that 😅 Pick an option or say it your way. ")
             if asked == "hotel":
                 hint = ("ما عندي مواقع الفنادق بالزبط 🙏 " if arabic else "I don't have hotel locations 🙏 ")
+            elif asked == "transport" and _no_car(norm):
+                hint = ("تمام، بدون سيارة 👍 " if arabic else "OK, no car 👍 ")
+            elif asked == "area" and len(norm.split()) <= 4 and not re.search(r"\d", norm):
+                hint = ("ما عندي هاي المنطقة بالبيانات 🙏 اكتب منطقة قريبة منها أو معلم معروف جنبك، أو ابعثلي موقعك. "
+                        if arabic else "I don't have that area in my data 🙏 Type a nearby area or landmark, or share your location. ")
             return _ask(state, asked, arabic, hint)
         else:
             prefs["answered"] = sorted(set(prefs["answered"]) | {asked})
@@ -2712,11 +2892,16 @@ def _swap_stop(state, di, si, reason, arabic, want_cats=()):
 
 CLOSER_RE = re.compile(r"((?:قلل|قللي|قصر|قصرلي|صغر|خفف).{0,20}(?:المسافات|مسافات|المسافه|مسافه|المشاوير|السواقه|المشي)|(?:المسافات|مسافات|مسافه|المسافه).{0,30}(?:اقل|اقصر|قليله|قصيره)|(?:اقرب|قريبه|قريبين|قراب).{0,12}(?:لبعض|من بعض)|اقرب|قربلي|قربهم|قرب الاماكن|قربي الاماكن|اقل مسافه|المسافات اقل|المسافات تكون اقل|مسافات اقل|قريبه من بعض|قريبين من بعض|قراب من بعض|"
                        r"بعيده عن بعض|بعاد عن بعض|بعيد كثير|بعيدين|سواقه اقل|مشي اقل|closer|less driving|nearer|too far)")
-FEWER_RE = re.compile(r"(اماكن اقل|محطات اقل|اقل اماكن|كثير اماكن|كتير اماكن|اماكن كثير|زحمه برنامج|fewer|less stops|too many)")
-MORE_RE = re.compile(r"(اماكن اكثر|اماكن زياده|زيدلي|زودلي|ضيف مكان|ضيفلي|more stops|more places|add a place)")
+FEWER_RE = re.compile(r"((?<!\w)(?:قلل|قللي|نقص|نقصلي|خفف|خففلي)\s+(?:عدد\s+)?(?:ال)?(?:اماكن|محطات)(?!\w)|اماكن اقل|محطات اقل|اقل اماكن|كثير اماكن|كتير اماكن|اماكن كثير|زحمه برنامج|fewer|less stops|too many)")
+MORE_RE = re.compile(r"(اماكن اكثر|اماكن زياده|زيدلي|زودلي|ضيف مكان|ضيفلي|more stops|more places|add a place|"
+                     r"(?<!\w)(?:زيد|زيدي|زود|زودي|ضيف|ضيفي|اضف|اضيف|حط|حطلي|حطي)\s+(?:كمان\s+)?(?:عدد\s+)?(?:ال)?(?:اماكن|مكان|محطه|محطات|وحده|واحد)(?!\w)|"
+                     r"(?<!\w)كمان\s+(?:مكان|محطه|وحده)(?!\w)|(?<!\w)مكان\s+(?:كمان|زياده|ثاني)(?!\w)|"
+                     r"^\s*(?:زيد|زيدي|زود|زودي|ضيف|ضيفي|اضف|كمان)(?:\s+كمان)?\s*$|"
+                     r"\badd\s+(?:more\s+|another\s+|one\s+more\s+|some\s+)?(?:places?|stops?)\b|\bone more (?:place|stop)\b)")
 CHEAPER_RE = re.compile(r"(ارخص|اوفر|غالي|غاليه|مكلف|cheaper|less expensive|too expensive)")
 INDOOR_RE = re.compile(r"(داخلي|داخليه|اماكن مسكره|مكيف|مكيفه|indoor|inside)")
 OUTDOOR_RE = re.compile(r"(برا|بالهوا|مفتوحه|بالطبيعه|outdoor|outside)")
+NEG_RE = re.compile(r"(?<!\w)(?:ما\s*بدي|مش\s*بدي|بلاش|بدون|بلا|ما\s*بدنا|no|without|don'?t|not)(?!\w)")
 TRIP_WORDS_RE = re.compile(r"(الخطه|الرحله|المسار|المسافات|المحطات|الاماكن|البرنامج|plan|trip|route|stops)")
 
 
@@ -2768,6 +2953,7 @@ def _refine(state, message, norm, arabic):
     plan = state["plan"]
     snap_prefs, snap_days = copy.deepcopy(prefs), copy.deepcopy(plan["days"])
     changes = []
+    more_req = False
     cur_day0 = plan["days"][min(plan.get("current", [0, 0])[0], len(plan["days"]) - 1)]
     old_longest = max((s["distance_km"] or 0 for s in cur_day0["stops"][1:] if s.get("status") != "done"), default=0)
     if CLOSER_RE.search(norm):
@@ -2803,7 +2989,8 @@ def _refine(state, message, norm, arabic):
                                                                 f"Done, lighter plan: removed {old['name_en'] or old['name']} to shorten the route")), _payload(state), _names(state)
         prefs["n_override"] = remaining - 1
         changes.append(("خففت عدد الأماكن", "fewer stops"))
-    elif MORE_RE.search(norm) and not CLOSER_RE.search(norm):
+    elif MORE_RE.search(norm) and not CLOSER_RE.search(norm) and not parse_moods(norm)[1]:
+        more_req = True
         prefs["n_override"] = min(6, remaining + 1)
         changes.append(("زدت مكان", "added a stop"))
     if CHEAPER_RE.search(norm):
@@ -2825,9 +3012,9 @@ def _refine(state, message, norm, arabic):
         prefs["weights"] = weights
         changes.append(("زدت الأماكن المفتوحة", "more outdoor places"))
     moods, weights = parse_moods(norm)
-    asks_more = re.search(r"(بدي|حابب|حابه|اكثر|كمان|زيد|more|want|prefer)", norm) and not re.search(
+    asks_more = re.search(r"(بدي|حابب|حابه|اكثر|كمان|زيد|زود|ضيف|اضف|حط|more|want|prefer|add)", norm) and not re.search(
         r"(?<!\w)(وين|شو|كم|امتى|متى|where|what|when)(?!\w)|[؟?]", norm)
-    if weights and not changes and asks_more and not re.search(r"(رقم\s*\d|بدل|instead|number\s*\d)", norm):
+    if weights and not changes and asks_more and not NEG_RE.search(norm) and not re.search(r"(رقم\s*\d|بدل|instead|number\s*\d)", norm):
         prefs["moods"] = sorted(set(prefs.get("moods", [])) | set(moods))
         if re.search(r"(كمان|زياده|ثاني|another|one more)", norm):
             prefs["extra_cats"] = sorted(set(prefs.get("extra_cats", [])) | {c for c, w in weights.items() if w >= 1.0})
@@ -2904,7 +3091,7 @@ def _refine(state, message, norm, arabic):
             plan["days"][cur[0]] = snapshot
             day = snapshot
     after = len(day["stops"])
-    if MORE_RE.search(norm) and not CLOSER_RE.search(norm) and after <= before:
+    if more_req and after <= before:
         prefs.pop("n_override", None)
         return (("ما لقيت مكان زيادة قريب بيناسب مزاجك وبيكون مفتوح بهالوقت 😕 بتقدر تحكيلي «بدي أماكن داخلية» أو «خطة ثانية» أو تغيّر المزاج، مثلاً «بدي كمان كافيه»." if arabic else
                  "I couldn't find another nearby place that fits your mood and is open then. Try \"indoor places\" or \"another plan\"."),
@@ -3113,6 +3300,12 @@ def _handle_planned(state, message, arabic, place_finder, location, category_fin
         found = _find_stop(state, message, norm, place_finder)
         explicit = found is not None and (num or any(re.search(p, norm.strip()) for p, _ in ORDINALS) or any(
             _n(s["name"] or "") in norm for d in plan["days"] for s in d["stops"]))
+        if not explicit:
+            cats, hits = _category_stops(state, message, category_finder)
+            if hits:
+                return _remove_category(state, hits, arabic)
+            if cats and len(norm.split()) <= 4:
+                return _category_missing_reply(state, cats[0], arabic)
         if explicit and plan["days"][found[0]]["stops"][found[1]].get("status") == "done":
             return _done_stop_reply(state, found, arabic)
         if explicit:
@@ -3135,6 +3328,14 @@ def _handle_planned(state, message, arabic, place_finder, location, category_fin
         found = _find_stop(state, message, norm, place_finder)
         explicit = found is not None and (any(re.search(p, norm.strip()) for p, _ in ORDINALS) or any(
             _n(s["name"] or "") in norm for d in plan["days"] for s in d["stops"]))
+        target_cat = None
+        if not explicit and ordinal is None:
+            cats, hits = _category_stops(state, message, category_finder)
+            if hits:
+                found, explicit = hits[0], True
+                target_cat = plan["days"][found[0]]["stops"][found[1]]["category"]
+            elif cats and len(norm.split()) <= 3:
+                return _category_missing_reply(state, cats[0], arabic)
         if found is not None and (explicit or re.search(r"(المكان|هاد|هذا|this)", norm)) and \
                 plan["days"][found[0]]["stops"][found[1]].get("status") == "done":
             return _done_stop_reply(state, found, arabic)
@@ -3142,11 +3343,11 @@ def _handle_planned(state, message, arabic, place_finder, location, category_fin
             want = []
             if category_finder:
                 try:
-                    want = [c for c in (category_finder(message) or []) if c != "مساجد و اماكن دينية"]
+                    want = [c for c in (category_finder(message) or []) if c not in ("مساجد و اماكن دينية", target_cat)]
                 except Exception:
                     want = []
             if not want:
-                want = [c for c, w in (parse_moods(norm)[1] or {}).items() if w >= 1.0 and c != "مساجد و اماكن دينية"]
+                want = [c for c, w in (parse_moods(norm)[1] or {}).items() if w >= 1.0 and c not in ("مساجد و اماكن دينية", target_cat)]
             res = _swap_stop(state, found[0], found[1], "swap", arabic, tuple(want))
             if res:
                 old, new, _ = res
@@ -3166,6 +3367,8 @@ def _handle_planned(state, message, arabic, place_finder, location, category_fin
             return ((f"ما لقيت بديل قريب بيناسب وقتك ومزاجك بدل رقم {n} 😕 إذا بدك بشيله من الخطة، احكيلي «شيل رقم {n}»، أو جرّب «خطة ثانية»." if arabic else
                      f"I couldn't find a nearby alternative for stop {n} that fits. Say \"remove number {n}\" or \"another plan\"."),
                     _payload(state), _names(state))
+    if (REMOVE_RE.search(norm) or SWAP_RE.search(norm)) and _bare_edit(norm):
+        return _which_stop_reply(state, arabic, bool(REMOVE_RE.search(norm)) and not REPLACE_WORDS_RE.search(norm))
     if NEXT_RE.search(norm) and not END_RE.search(norm):
         di, si = plan.get("current", [0, 0])
         day = plan["days"][di]
@@ -3195,6 +3398,94 @@ def _handle_planned(state, message, arabic, place_finder, location, category_fin
     return None
 
 
+def _category_stops(state, message, category_finder):
+    cats = []
+    if category_finder:
+        text = _n(message)
+        want = []
+        for tok in text.split():
+            if len(tok) > 3 and tok[0] in "بل":
+                try:
+                    want += [c for c in (category_finder(tok[1:]) or []) if c]
+                except Exception:
+                    pass
+        for t in (text, message):
+            try:
+                cats += [c for c in (category_finder(t) or []) if c and c not in cats]
+            except Exception:
+                pass
+        rest = [c for c in cats if c not in want]
+        cats = rest or cats
+    if not cats:
+        return [], []
+    plan = state["plan"]
+    di = min(plan.get("current", [0, 0])[0], len(plan["days"]) - 1)
+    hits = [(di, si) for si, st in enumerate(plan["days"][di]["stops"])
+            if st.get("status") != "done" and st.get("category") in cats]
+    return cats, hits
+
+
+def _remove_category(state, hits, arabic):
+    plan = state["plan"]
+    removed = []
+    for di, si in sorted(hits, key=lambda x: -x[1]):
+        old = _remove_stop(state, di, si)
+        if old is None:
+            break
+        removed.append(old)
+    if not removed:
+        st = plan["days"][hits[0][0]]["stops"][hits[0][1]]
+        n = hits[0][1] + 1
+        return (("هاد آخر مكان بالخطة 🙂 إذا بدك تغيّره احكيلي «غيّر رقم " + str(n) + "»، أو «الغي الخطة»." if arabic else
+                 f"{st['name_en'] or st['name']} is the last stop; say \"change it\" or \"cancel the plan\"."), _payload(state), _names(state))
+    if len(removed) == 1:
+        old = removed[0]
+        return render_plan(state, arabic, _removed_text(old, arabic, f"تمام، شلت {old['name']} من الخطة",
+                                                        f"Done, removed {old['name_en'] or old['name']}",
+                                                        _gap_after_remove(state, hits[0][0]))), _payload(state), _names(state)
+    names_ar = "، ".join(o["name"] for o in reversed(removed))
+    names_en = ", ".join(o["name_en"] or o["name"] for o in reversed(removed))
+    return render_plan(state, arabic, f"تمام، شلت {names_ar} من الخطة 👇" if arabic else f"Done, removed {names_en} 👇"), _payload(state), _names(state)
+
+
+def _category_missing_reply(state, cat, arabic):
+    label = CATEGORY_EN.get(cat, cat) if not arabic else cat
+    return ((f"ما في «{label}» بخطتك أصلاً 🙂 احكيلي رقم المكان أو اسمه، مثلاً «شيل رقم 2» أو «غيّر رقم 2»." if arabic else
+             f"There's no {label} in your plan 🙂 Tell me the stop number or name, e.g. \"remove number 2\"."),
+            _payload(state), _names(state))
+
+
+_BARE_EDIT_WORDS = {"شيل", "شيلي", "شيله", "احذف", "احذفي", "اشطب", "بلاش", "غير", "غيري", "غيره", "بدل", "بدلي", "بدله",
+                    "مكان", "المكان", "اماكن", "الاماكن", "محطه", "المحطه", "واحد", "وحده", "شي", "اشي", "من", "بالخطه",
+                    "الخطه", "بالرحله", "الرحله", "ممكن", "لو", "سمحت", "بدي", "كمان", "منهم", "فيهم", "replace", "swap",
+                    "change", "remove", "delete", "skip", "drop", "a", "an", "one", "place", "stop", "from", "the", "plan",
+                    "trip", "please", "of", "them"}
+
+
+def _bare_edit(norm):
+    words = re.findall(r"\w+", norm)
+    return bool(words) and len(words) <= 5 and all(w in _BARE_EDIT_WORDS for w in words)
+
+
+def _which_stop_reply(state, arabic, remove):
+    plan = state["plan"]
+    di = min(plan.get("current", [0, 0])[0], len(plan["days"]) - 1)
+    left = [(i, s) for i, s in enumerate(plan["days"][di]["stops"]) if s.get("status") != "done"]
+    if remove:
+        verb_ar, verb_en, quick = "تشيله", "remove", [f"شيل رقم {i + 1}" for i, _ in left] if arabic else [f"remove number {i + 1}" for i, _ in left]
+    else:
+        verb_ar, verb_en, quick = "تغيّره", "change", [f"غيّر رقم {i + 1}" for i, _ in left] if arabic else [f"change number {i + 1}" for i, _ in left]
+    lines = "\n".join(f"{i + 1}. {s['name'] if arabic else (s.get('name_en') or s['name'])}" for i, s in left)
+    if arabic:
+        example = "شيل رقم 2" if remove else "غيّر رقم 2 بكافيه"
+        text = f"أكيد 🙂 أي مكان بدك {verb_ar}؟ احكيلي رقمه أو اسمه، مثلاً «{example}»:\n{lines}"
+    else:
+        example = "remove number 2" if remove else "change number 2"
+        text = f"Sure 🙂 Which place do you want to {verb_en}? Tell me its number or name, e.g. \"{example}\":\n{lines}"
+    payload = _payload(state, quick=quick[:6])
+    return text, payload, _names(state)
+
+
 def _done_stop_reply(state, found, arabic):
     st = state["plan"]["days"][found[0]]["stops"][found[1]]
     return ((f"رقم {found[1] + 1} ({st['name']}) خلصته أصلاً ✅ بتقدر تغيّر أو تشيل الأماكن اللي لسا ما رحتلها." if arabic else
@@ -3203,6 +3494,9 @@ def _done_stop_reply(state, found, arabic):
 
 
 def pending_question(state, arabic):
+    if state and state.get("stage") == "choosing" and state.pop("side_pending", None) and state.get("steps"):
+        import trip_steps
+        return ("وبالنسبة للرحلة: " if arabic else "Back to your trip: ") + trip_steps.reminder_text(state, arabic)
     if not state or state.get("stage") != "asking" or not state.pop("side_pending", None) or not state.get("asked"):
         return None
     text = re.sub(r"[،,]?\s*(أو اختار|or pick)[^:]*:\s*$", "؟" if arabic else "?", _questions(arabic)[state["asked"]][0])
@@ -3239,14 +3533,28 @@ def _after_trip(state, message, norm, arabic, location, is_other_query):
     return text, _payload(state), []
 
 
+def _chosen_trip_done(norm):
+    import trip_steps
+    return bool(trip_steps.DONE_VISIT_RE.search(norm) or trip_steps.END_TRIP_RE.search(norm))
+
+
 def _language(message, state, arabic):
     has_ar = re.search(r"[\u0600-\u06FF]", message or "")
     has_en = re.search(r"[A-Za-z]", message or "")
     if has_ar:
         return True
+    if has_en and (state or {}).get("arabic") and re.fullmatch(
+            r"\s*(?:(?:ok|okay|k|done|next|yes|yeah|no|thanks|thx|ty|cool|nice|wow|lol|bye|hi|hello|go|yalla)[\s!.]*){1,2}\d?\s*",
+            (message or "").lower()):
+        return True
     if has_en:
         return False
     return (state or {}).get("arabic", arabic)
+
+
+def trip_steps_resume(norm):
+    import trip_steps
+    return bool(trip_steps.RESUME_RE.search(norm))
 
 
 def handle(message, state, arabic=True, place_finder=None, category_finder=None, location=None, is_other_query=None):
@@ -3260,6 +3568,31 @@ def handle(message, state, arabic=True, place_finder=None, category_finder=None,
         new_state["arabic"] = arabic
         return new_state, result
     norm = _n(message)
+    if state and stage == "choosing" and state.get("steps"):
+        import trip_steps
+        return state, trip_steps.handle(state, message, arabic, location, is_other_query, category_finder, place_finder)
+    if state and stage in ("planned", "finished") and state.get("steps") and (state.get("plan") or {}).get("chosen") \
+            and _n(message) and trip_steps_resume(norm):
+        import trip_steps
+        state.pop("await_rating", None)
+        state["stage"] = "choosing"
+        return state, trip_steps.show_types(state, arabic, "تمام، منكمّل 👍 " if arabic else "OK, let's continue 👍 ")
+    if state and stage == "planned" and state.get("await_rating"):
+        import trip_steps
+        rating = trip_steps.parse_rating(message)
+        if rating:
+            return state, trip_steps.rating_reply(state, rating, arabic)
+        if re.fullmatch(r"\s*-?\d+(?:\.\d+)?\s*", message.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))):
+            return state, (("التقييم من 1 لـ 5 🙂 اختار رقم من 1 لـ 5 ⭐" if arabic else "The rating is from 1 to 5 🙂 Pick a number from 1 to 5 ⭐"),
+                           _payload(state, "rating", ["⭐ 1", "⭐⭐ 2", "⭐⭐⭐ 3", "⭐⭐⭐⭐ 4", "⭐⭐⭐⭐⭐ 5"]), [])
+        if (trip_steps.FINISH_RE.search(norm) and len(norm.split()) <= 3) or (
+                len(norm.split()) <= 2 and re.fullmatch(r"\s*(?:ok|okay|اوك|اوكي|تمام|ماشي|طيب|👍)\s*[!.]*\s*", norm.lower())):
+            return state, trip_steps.rating_again(state, arabic)
+    if state and stage == "planned" and (state.get("plan") or {}).get("chosen") and len(norm.split()) <= 3 and _chosen_trip_done(norm):
+        state["stage"] = "finished"
+        return state, (("يعطيك العافية 🤍 هيك خلصت رحلتك. إذا بدك رحلة جديدة احكيلي «خططلي رحلة»، أو «رجّع الخطة» عشان تشوفها." if arabic else
+                        "Well done 🤍 Your trip is finished. Say \"plan a trip\" for a new one, or \"bring the plan back\" to see it."),
+                       _payload(state), [])
     if state and stage in ("asking", "planned", "finished", "cancelled", "ended") and RELAX_RE.search(norm) and (
             stage != "asking" or re.search(r"(خطط|رحله|خطه|plan|trip)", norm)):
         prefs = state.setdefault("prefs", {"answered": []})

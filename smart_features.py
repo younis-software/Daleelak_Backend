@@ -52,6 +52,12 @@ NEIGHBORHOOD_ALIASES_EN = {
     "khalda": "خلدا",
     "tlaa al-ali": "تلاع العلي",
     "tla al-ali": "تلاع العلي",
+    "tla al ali": "تلاع العلي",
+    "tlaa al ali": "تلاع العلي",
+    "tlaa el ali": "تلاع العلي",
+    "tla el ali": "تلاع العلي",
+    "jabal al-hussain": "جبل الحسين",
+    "jabal hussein": "جبل الحسين",
     "jubaiha": "الجبيهة",
     "university of jordan": "الجامعة الاردنية",
     "downtown": "وسط البلد",
@@ -144,13 +150,20 @@ def contains_phrase(haystack, phrase):
     return bool(phrase) and re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", haystack) is not None
 
 
+_PREFIX_BEFORE_WAW_RE = re.compile(r"(?<!\S)[بلو](?=[وا]\S)")
+
+
 def find_neighborhood(text):
     norm = core_text(normalize_ar(text))
+    texts = [norm]
+    unglued = core_text(_PREFIX_BEFORE_WAW_RE.sub("", normalize_ar(text)))
+    if unglued != norm:
+        texts.append(unglued)
     for norm_name, (official_name, coords) in _NEIGHBORHOOD_NORM.items():
-        if contains_phrase(norm, norm_name):
+        if any(contains_phrase(t, norm_name) for t in texts):
             return official_name, coords
     for alias, official_name in NEIGHBORHOOD_ALIASES_AR.items():
-        if contains_phrase(norm, core_text(normalize_ar(alias))):
+        if any(contains_phrase(t, core_text(normalize_ar(alias))) for t in texts):
             return official_name, NEIGHBORHOODS[official_name]
     lower_text = text.lower()
     for alias, official_name in NEIGHBORHOOD_ALIASES_EN.items():

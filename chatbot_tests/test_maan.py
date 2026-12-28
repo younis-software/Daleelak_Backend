@@ -1,3 +1,5 @@
+import pytest
+import uuid
 import chatbot
 import city_context
 import trip_assistant as ta
@@ -50,7 +52,7 @@ def test_petra_site_by_arabic_name(llm):
 
 def test_must_see_in_maan_lists_petra(llm):
     reply, _ = ask("شو ازور بمعان", "maan-6")
-    assert "بمعان" in reply and "الخزنة" in reply
+    assert "معان" in reply and "الخزنة" in reply
 
 
 def test_jerash_still_out_of_scope(llm):
@@ -75,3 +77,52 @@ def test_trip_area_options_follow_city():
     finally:
         city_context.reset_city(token)
     assert "وادي موسى" not in ta._questions(True)["area"][1]
+
+
+@pytest.fixture
+def ask_city(monkeypatch):
+    monkeypatch.setenv("DALEELAK_ASK_CITY", "1")
+
+
+def _talk(*messages):
+    session = f"city-{uuid.uuid4().hex}"
+    out = None
+    for m in messages:
+        out = chatbot.ask_chatbot(m, session_id=session)
+    return out
+
+
+@pytest.mark.parametrize("text", ["اقترح لي مطعمًا", "بدي مطعم", "اقترحلي كافيه", "recommend a restaurant"])
+def test_generic_request_asks_which_city(llm, ask_city, text):
+    reply, debug = _talk(text)
+    assert debug["tool_used"] == "ask_city"
+    assert not debug["places"]
+    assert len(debug["quick_replies"]) == 2
+
+
+@pytest.mark.parametrize("answer, maan", [("بمعان", True), ("معان", True), ("عمان", False), ("بعمّان", False)])
+def test_city_answer_runs_the_original_request(llm, ask_city, answer, maan):
+    _, debug = _talk("اقترح لي مطعمًا", answer)
+    assert debug["places"]
+    assert all((p["latitude"] < 31.0) == maan for p in debug["places"])
+    assert all("مطاعم" in chatbot._categories_of(p["name_ar"]) for p in debug["places"])
+
+
+def test_city_is_remembered_after_answer(llm, ask_city):
+    _, debug = _talk("بدي مطعم", "بمعان", "بدي كافيه")
+    assert debug["tool_used"] != "ask_city"
+    assert debug["places"] and all(p["latitude"] < 31.0 for p in debug["places"])
+
+
+@pytest.mark.parametrize("text", ["اقترحلي مطعم في معان", "اقترحلي مطعم في عمان", "مطاعم بعبدون", "مطعم جبران",
+                                  "خططلي رحلة", "كافيهات قريبة مني", "مرحبا", "وين مطعم البيك"])
+def test_no_city_question_when_city_is_clear_or_not_a_search(llm, ask_city, text):
+    _, debug = _talk(text)
+    assert debug.get("tool_used") != "ask_city"
+
+
+def test_maan_and_tanween_requests_skip_the_llm(llm):
+    for text in ["اقترح لي مطعمًا", "اقترحلي مطعم في معان", "اقترحلي كافيه"]:
+        llm.calls.clear()
+        _, debug = _talk(text)
+        assert debug["places"] and not llm.calls

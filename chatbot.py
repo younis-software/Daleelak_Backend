@@ -24,7 +24,7 @@ from smart_features import (
     find_area, add_area_stop_words,
 )
 from road_distance import road_distances
-from city_context import (
+from city_context import (MAAN_LAT_MAX, 
     AMMAN, MAAN, CITY_LABEL_AR, CITY_LABEL_EN, city_mask, city_of, get_city, mentioned_city, reset_city, set_city,
 )
 
@@ -108,8 +108,8 @@ MODEL_NAME = "openai/gpt-oss-120b"
 
 CATEGORY_SYNONYMS = {
     "مطاعم": ["مطعم", "مطاعم", "أكل", "اكل", "مطعمين", "restaurant", "restaurants", "food"],
-    "كافيهات": ["كافيه", "كوفي", "كافيهات", "قهوة", "مقهى", "مقاهي", "cafe", "cafes", "café", "cafés", "coffee", "coffee shop"],
-    "حدائق": ["حديقة", "حدائق", "متنزه", "متنزهات", "منتزه", "park", "parks", "garden", "gardens"],
+    "كافيهات": ["كافي", "كافيز", "كوفيات", "كوفي شوب", "كافيه", "كوفي", "كافيهات", "قهوة", "مقهى", "مقاهي", "cafe", "cafes", "café", "cafés", "coffee", "coffee shop"],
+    "حدائق": ["حديقة", "حدائق", "متنزه", "متنزهات", "منتزه", "منتزهات", "بارك", "باركات", "park", "parks", "garden", "gardens"],
     "مولات": ["مول", "مولات", "مركز تسوق", "مراكز تسوق", "مجمع تجاري", "mall", "malls", "shopping center", "shopping centre"],
     "متاحف": ["متحف", "متاحف", "museum", "museums"],
     "مساجد و اماكن دينية": ["مسجد", "جامع", "مساجد", "جوامع", "كنيسة", "كنائس", "ديني", "دينية", "mosque", "mosques", "church", "churches", "religious"],
@@ -160,13 +160,16 @@ FULL_INFO_TRIGGERS = [
 FIELD_TRIGGERS = {
     "website": ["موقع الكتروني", "موقعه الالكتروني", "الموقع الالكتروني", "website", "رابط الموقع"],
     "rating": RATING_TRIGGERS,
-    "price_level": ["سعر", "اسعار", "تكلفه", "بكلف", "رسوم", "تذكره", "price", "cost", "fee", "ticket", "how much"],
+    "price_level": ["غالي", "غاليه", "رخيص", "رخيصه", "expensive", "cheap", "سعر", "اسعار", "تكلفه", "بكلف", "بيكلف", "بكم", "كلفه", "للشخص", "للفرد", "للعيله", "لعيله", "رسوم", "تذكره", "تذاكر", "مجاني", "ببلاش", "price", "cost", "fee",
+                    "ticket", "how much", "free"],
     "hours": ["open", "closed", "دوام", "اوقات", "ساعات", "مواعيد", "يفتح", "بيفتح", "يسكر", "بسكر", "يقفل", "بقفل", "مفتوح", "مغلق",
               "فاتح", "مسكر",
               "hours", "opening", "closing", "what time"],
-    "phone": ["رقم هاتف", "تلفون", "تليفون", "هاتف", "رقمه", "رقمها", "ارقام", "رقمهم", "هواتف", "phone"],
+    "phone": ["نمره", "نمرته", "نمرتهم", "رقم هاتف", "تلفون", "تليفون", "هاتف", "رقمه", "رقمها", "ارقام", "رقمهم", "هواتف", "phone",
+              "شو رقم", "ما رقم", "بدي رقم", "اعطيني رقم", "عطيني رقم", "number"],
     "address": ["عنوان", "عناوين", "address"],
-    "maps_link": ["موقع", "مواقع", "لوكيشن", "location", "where is", "وين هو", "مكانه", "مكانها", "وينه", "وينها", "خرائط", "خريطة", "maps"],
+    "maps_link": ["موقع", "مواقع", "لوكيشن", "location", "where is", "وين هو", "مكانه", "مكانها", "وينه", "وينها", "خرائط", "خريطة", "maps",
+                  "رابط", "لينك", "عالخريطة", "عالماب", "map", "link"],
 }
 
 DISTANCE_TRIGGERS = [
@@ -179,7 +182,7 @@ PRICE_QUESTION_TRIGGERS = [
 ]
 
 LOCATION_TRIGGERS = [
-    "موقع", "لوكيشن", "location", "where is",
+    "موقع", "لوكيشن", "location", "where is", "رابط", "لينك", "عالخريطة", "خريطة", "عالماب", "map link",
 ]
 
 LIST_TRIGGERS = [
@@ -198,6 +201,7 @@ SIMILARITY_TRIGGERS = [
 ]
 
 GENERIC_NAME_WORDS = {
+    "أثرية", "اثرية", "أثري", "اثري", "قهوة", "شعبية", "شعبي",
     "حديقة", "حدائق", "متنزه", "منتزه", "مطعم", "مطاعم", "كافيه", "كافيهات",
     "مقهى", "سوق", "أسواق", "اسواق", "مسجد", "جامع", "متحف", "متاحف",
     "مسبح", "مسابح", "مزرعة", "مول", "مولات", "ملعب", "ملاعب", "مدينة",
@@ -305,12 +309,26 @@ def tokens_of(text):
     return set(re.findall(r"[\w']+", text))
 
 _PLACE_INDEX = []
+_ALIAS_SKIP = {normalize_ar(w) for w in list(NEIGHBORHOODS) + [
+    "معان", "البتراء", "البترا", "بترا", "وادي موسى", "الشوبك", "أم صيحون", "الطيبة", "البيضا", "أذرح", "راس النقب", "الجفر",
+    "Petra", "Wadi Musa", "Ma'an", "Shobak"]}
 for _, _row in df.iterrows():
     _names = []
     if isinstance(_row.get("الاسم بالعربي"), str):
         _names.append(_row["الاسم بالعربي"])
     if isinstance(_row.get("الاسم بالإنجليزي"), str):
         _names.append(_row["الاسم بالإنجليزي"])
+    if float(_row.get("Latitude") or 99) < MAAN_LAT_MAX:
+        for _n in list(_names):
+            for _part in re.split(r"\s*[()]\s*|\s+-\s+", _n):
+                _part = _part.strip()
+                if (_part and _part != _n and len(_part) >= 3 and normalize_ar(_part) not in _ALIAS_SKIP
+                        and not _part.startswith(("داخل", "inside")) and tokens_of(_part) - _GENERIC_NAME_WORDS_NORM):
+                    _names.append(_part)
+            _short = re.sub(r"\s+(?:العثمانية|الأثري|الأثرية|الكبير)$", "", _n)
+            if _short != _n and len(_short.split()) >= 2 and (
+                    tokens_of(_short) - _GENERIC_NAME_WORDS_NORM - {t for a in _ALIAS_SKIP for t in tokens_of(a)}):
+                _names.append(_short)
     _PLACE_INDEX.append({
         "official_name": _row["الاسم بالعربي"],
         "token_sets": [tokens_of(n) for n in _names],
@@ -331,6 +349,13 @@ def find_all_category_matches(norm_query):
             if re.search(pattern, norm_query_core) or re.search(prefixed, norm_query):
                 matched.append(official_category)
                 break
+    if ("نوادي رياضية" in matched and "اماكن كرة قدم (رياضة)" in matched
+            and not re.search(r"ملعب|ملاعب|كره|كوره|كورة|قدم|football|soccer|field", norm_query)):
+        matched.remove("اماكن كرة قدم (رياضة)")
+    if ("ملاهي" in matched and "حدائق" in matched
+            and re.search(r"amusement|ملاهي|ملهى|العاب|ألعاب|fun city", norm_query)
+            and not re.search(r"حدائق|حديقه|حديقة|منتزه|متنزه|garden|(?<!amusement )park", norm_query)):
+        matched.remove("حدائق")
     return matched
 
 
@@ -403,7 +428,7 @@ _NAME_CATEGORY_HINTS = {normalize_ar(w): c for w, c in [
 ]}
 
 
-_OUTSIDE_AMMAN_RE = re.compile(r"(البحر الميت|العقبه|جرش|وادي رم|عجلون|مادبا|السلط|الزرقاء|اربد|ماعين|dead sea|aqaba|jerash|wadi rum|ajloun|madaba|salt|zarqa|irbid)")
+_OUTSIDE_AMMAN_RE = re.compile(r"(?<!\w)(?:ب|و|ل|ع|وب)?(البحر الميت|العقبه|عقبه|جرش|وادي رم|عجلون|مادبا|السلط|الزرقاء|الزرقا|اربد|ماعين|dead sea|aqaba|jerash|wadi rum|ajloun|madaba|salt|zarqa|irbid)(?!\w)")
 _UNSUPPORTED_TYPES_RE = re.compile(r"(?<!\w)(?:ال|بال|لل|ل|ب)?(صيدليه|صيدليات|مستشفي|مستشفيات|مستشفى|عياده|بنك|بنوك|صراف|محطه بنزين|كازيه|سوبرماركت|"
                                    r"pharmacy|pharmacies|hospitals?|clinics?|banks?|atms?|gas station|petrol|supermarkets?)(?!\w)")
 
@@ -454,8 +479,8 @@ def _out_of_scope_reply(text, arabic):
     return None
 
 
-_INFO_ASK_RE = re.compile(r"(رقم|تلفون|تليفون|هاتف|عنوان|موقع|لوكيشن|وين|دوام|ساعات|سعر|تقييم|معلومات|معلومه|تفاصيل|"
-                          r"احكيلي|خبرني|بتعرف|تعرف|(?<!\w)عن(?!\w)|phone|number|address|where|hours|price|location|"
+_INFO_ASK_RE = re.compile(r"(رقم|تلفون|تليفون|هاتف|عنوان|موقع|لوكيشن|وين|دوام|ساعات|سعر|تقييم|معلومات|معلومه|تفاصيل|مجاني|تذكره|"
+                          r"احكيلي|خبرني|بتعرف|تعرف|(?<!\w)عن(?!\w)|اروح على|نروح على|اروح عل|اوصل|بوصل|phone|number|address|where|hours|price|location|"
                           r"info|information|details|about)")
 
 
@@ -463,20 +488,36 @@ def _unknown_named_place(text):
     norm = re.sub(r"[^\w\s]", " ", normalize_ar(text))
     words = norm.split()
     starts_with_hint = bool(words) and re.sub(r"^(?:ب|ل|و)(?=ال)", "", words[0]) in _NAME_CATEGORY_HINTS
-    if not _INFO_ASK_RE.search(norm) and not (starts_with_hint and len(words) <= 3):
+    if not _INFO_ASK_RE.search(norm) and not (starts_with_hint and len(words) <= 4):
+        return None
+    hood_name, hood_coords = find_neighborhood(text)
+    if hood_coords and _branch_in_area(text, hood_name, hood_coords):
         return None
     for i, w in enumerate(words[:-1]):
         w2 = re.sub(r"^(?:ب|ل|و)(?=ال)", "", w)
         if w2 in _NAME_CATEGORY_HINTS:
             rest = [x for x in words[i + 1:i + 3] if not _INFO_ASK_RE.fullmatch(x)]
-            if not rest or rest[0] in _NEIGHBORHOOD_CORE_TOKENS or find_neighborhood(rest[0])[1]:
+            if (not rest or rest[0] in _NEIGHBORHOOD_CORE_TOKENS or find_neighborhood(rest[0])[1]
+                    or find_all_category_matches(rest[0]) or find_all_category_matches(re.sub(r"^و", "", rest[0]))):
                 return None
             if rest[0] in {"قريب", "قريبه", "بعمان", "عمان", "بمعان", "معان", "near", "in", "في", "ب", "رخيص", "حلو", "احسن", "افضل"}:
                 return None
-            if find_place_match(tokens_of(" ".join(words[i:i + 3])), " ".join(words[i:i + 3])):
+            span = 1
+            for x in words[i + 1:i + 4]:
+                if _INFO_ASK_RE.fullmatch(x) or x in _LOOKUP_FILLER or find_neighborhood(x)[1]:
+                    break
+                span += 1
+            phrase = " ".join(words[i:i + span])
+            hit = find_place_match(tokens_of(phrase), phrase)
+            core = {strip_prefixes(t) for t in tokens_of(phrase)} - _GENERIC_NAME_WORDS_NORM - {w2}
+            if hit and (not core or core <= {strip_prefixes(t) for t in _all_name_tokens(hit)} | _all_name_tokens(hit)):
+                return None
+            hint_cats = set(find_all_category_matches(w2))
+            if core and hint_cats and any(c in hint_cats and core <= ({strip_prefixes(t) for t in _all_name_tokens(n)} | _all_name_tokens(n))
+                                          for n, c in zip(df["الاسم بالعربي"], df["التصنيف"])):
                 return None
             original = text.split()
-            return " ".join(words[i:i + 2]) if len(original) < 2 else _orig_phrase(text, words[i], 2)
+            return phrase if len(original) < 2 else _orig_phrase(text, words[i], span)
     return None
 
 
@@ -496,7 +537,9 @@ def _similarity_hit(norm_query, trigger):
 
 _STREET_RE = re.compile(r"(?<![\w])(?:و|ف|ب|في\s+|على\s+|ع\s+)?(?:شارع|ش\.)\s+((?:ال)?[\u0621-\u064A]+(?:\s+(?:و\s*)?(?:ال)?[\u0621-\u064A]+){0,3})")
 _STREET_STOP = {"في", "فيه", "قريب", "جنب", "حد", "عمان", "بعمان", "معان", "بمعان", "شو", "وين", "اللي", "الي", "يوجد", "هل", "بدي",
-                "مطاعم", "مطعم", "كافيهات", "كافيه", "اماكن", "مكان"}
+                "مطاعم", "مطعم", "كافيهات", "كافيه", "اماكن", "مكان", "مفتوح", "مفتوحه", "هلا", "هسا", "الان",
+                "عالخريطه", "الخريطه", "خريطه", "عالماب", "رابط", "لينك", "موقع", "موقعه", "رقم", "رقمه", "دوام",
+                "دوامه", "سعر", "اسعار", "كم", "متى", "بفتح", "بسكر"}
 
 
 def _street_mention(user_message):
@@ -528,7 +571,7 @@ def _street_core(street):
 
 def _street_reply(user_message, session_id, arabic, debug_info):
     street = _street_mention(user_message)
-    if not street:
+    if not street or _full_name_in_text(user_message):
         return None
     if find_neighborhood("شارع " + street)[0] or find_neighborhood(street)[0]:
         return None
@@ -617,8 +660,10 @@ def _full_name_in_text(text):
     return None
 
 
+_MAAN_AREA_EXTRA = {"وادي", "موسى", "بوادي", "ووادي", "الشوبك", "بالشوبك"}
 _MAAN_AREA_TOKENS = {"بترا", "البترا", "بالبترا", "للبترا", "والبترا", "البتراء", "بالبتراء", "بتراء",
-                     "معان", "بمعان", "لمعان", "شوبك", "الشوبك", "بالشوبك", "petra", "maan", "ma'an"}
+                     "معان", "بمعان", "لمعان", "شوبك", "الشوبك", "بالشوبك", "petra", "maan", "ma'an", "wadi", "musa", "shobak"}
+_MAAN_AREA_NORM = {normalize_ar(t) for t in _MAAN_AREA_TOKENS | _MAAN_AREA_EXTRA}
 
 
 def find_place_match(query_tokens, text=None):
@@ -630,8 +675,10 @@ def find_place_match(query_tokens, text=None):
         trimmed = {t for t in query_tokens if normalize_ar(t) not in {normalize_ar(x) for x in _MAAN_AREA_TOKENS}}
         if trimmed and trimmed != set(query_tokens):
             hit = find_place_match(trimmed, None)
-            if hit:
+            if hit and _name_city(hit) == MAAN:
                 return hit
+    if text and re.search(r"(?<![a-z])tell me(?![a-z])", text.lower()):
+        query_tokens = set(query_tokens) - {"tell", "me"}
     query_tokens = expand_query_tokens(query_tokens)
     nisba_tokens = {b for t in query_tokens for b in [_nisba_base(t)] if b} - query_tokens
     scores_by_name = _score_names(query_tokens, nisba_tokens)
@@ -648,7 +695,10 @@ def find_place_match(query_tokens, text=None):
     if not scores_by_name:
         return None
     here = {n: v for n, v in scores_by_name.items() if _name_city(n) == get_city()}
-    if here and max(v[0] for v in here.values()) >= 3:
+    full_here = max([v[0] for v in here.values() if v[1] >= 0.99] or [0])
+    full_other = max([v[0] for n, v in scores_by_name.items() if v[1] >= 0.99 and n not in here] or [0])
+    here_full = full_here >= 3 and full_here >= full_other
+    if here and (here_full or max(v[0] for v in here.values()) >= max(3, max(v[0] for v in scores_by_name.values()))):
         scores_by_name = here
     hinted, hint_words = set(), set()
     if text:
@@ -681,6 +731,12 @@ def find_place_match(query_tokens, text=None):
             exact = [n for n in winners if normalize_ar(n) in norm_text]
             if len(exact) == 1:
                 winners = exact
+    if len(winners) > 1 and text:
+        core = _query_core(text)[2]
+        same = [n for n in winners if core and any(ts == core or {strip_prefixes(t) for t in ts} == core
+                                                   for ts in _name_token_sets(n))]
+        if len(same) == 1:
+            winners = same
     if len(winners) > 1:
         here = [n for n in winners if _name_city(n) == get_city()]
         if len(here) == 1:
@@ -697,11 +753,30 @@ _LOOKUP_FILLER = {normalize_ar(w) for w in [
     "وينو", "عنوان", "العنوان", "رابط", "لوكيشن", "لوكيشين", "ابعتلي", "ابعثلي", "ارسلي", "دلني", "ادلني", "شو", "هو",
     "هي", "مسار", "المسار", "اتجاهات", "الاتجاهات", "خريطه", "الخريطه", "على", "علي", "عن", "لو", "سمحت", "please",
     "location", "where", "is", "the", "of", "address", "link", "find", "show", "me", "give", "send", "map", "route",
-    "directions", "to", "هات", "هاتلي", "جيب", "جيبلي", "معلومات", "معلومه", "المعلومات", "تفاصيل", "التفاصيل",
+    "directions", "to", "open", "opens", "opening", "close", "closes", "closing", "does", "when", "hours", "time", "times", "هات", "هاتلي", "جيب", "جيبلي", "معلومات", "معلومه", "المعلومات", "تفاصيل", "التفاصيل",
     "احكيلي", "احكي", "حكيلي", "خبرني", "خبريني", "قلي", "قولي", "بتعرف", "تعرف", "بتعرفي", "شي", "اشي", "كل", "عنه",
     "عنها", "بدي اعرف", "اعرف", "ابي", "بغيت", "ممكن", "لو", "بليز", "رقم", "تلفون", "هاتف", "دوام", "ساعات", "تقييم",
     "سعر", "اسعار", "منيو", "info", "information", "details", "about", "tell", "what", "do", "you", "know",
+    "موقعه", "موقعها", "مكانه", "مكانها", "عنوانه", "عنوانها", "لوكيشنه", "متى", "امتى", "ايمتى", "اي", "ساعه",
+    "الساعه", "بفتح", "بيفتح", "يفتح", "بتفتح", "تفتح", "فاتح", "فاتحه", "مفتوح", "بسكر", "بيسكر", "يسكر", "بتسكر",
+    "تسكر", "مسكر", "كم", "قديش", "اديش", "نمره", "نمرته", "بكم", "تكلفه", "التكلفه", "تكلفته", "كلفه", "الكلفه", "بيكلف", "بكلف", "للشخص", "للفرد", "للعيله", "لعيله", "لشخصين", "تقريبا", "قريب", "قريبه", "الاكل", "مصروف", "المصروف", "تقييمه", "تقييمها", "التقييم", "رقمه", "رقمها", "تلفونه", "تلفونها", "دوامه",
+    "دوامها", "الدوام", "اوقات", "مواعيد", "سعره", "سعرها", "اسعاره", "اسعارها", "الاسعار", "غالي", "رخيص",
+    "when", "open", "opens", "close", "closes", "rating", "rated", "hours", "phone", "time", "how", "much",
+    "مجاني", "مجانيه", "مجانا", "ببلاش", "تذكره", "تذاكر", "التذكره", "دخول", "الدخول", "free", "entry", "ticket",
+    "tickets", "fee", "fees", "price", "prices", "cost", "is", "it",
+    "عالخريطه", "عالخريطة", "عالخرايط", "الخرايط", "خرايط", "عالماب", "ماب", "لينك", "اللينك", "الرابط", "بالخريطه",
+    "قوقل", "جوجل", "google", "maps",
 ]}
+
+
+_ABOUT_WORDS = {normalize_ar(w) for w in [
+    "طوله", "طولها", "طول", "ارتفاعه", "ارتفاعها", "عمره", "عمرها", "عمقه", "قديه", "قداش", "كبير", "كبيره", "قديم",
+    "قديمه", "تاريخه", "تاريخها", "نبذه", "length", "long", "tall", "high", "old", "history", "big",
+    "رقم", "فندق", "منتجع", "hotel", "resort", "number",
+]}
+_WHERE_WORDS = {normalize_ar(w) for w in ["وين", "فين", "وينه", "وينها", "وينو", "where", "location", "موقعه", "موقعها",
+                                          "مكانه", "مكانها", "لوكيشن", "لوكيشنه", "عنوانه", "عنوانها",
+                                          "اللوكيشن", "لوكيشين", "اللوكيشين", "الموقع", "العنوان", "اللوكيشن تبعه"]}
 
 
 def _query_core(text):
@@ -709,7 +784,8 @@ def _query_core(text):
     words = {re.sub(r"^(?:ب|ل|و)(?=ال)", "", w) for w in normalize_ar(text).split()}
     hint_words = {w for w in words if w in _NAME_CATEGORY_HINTS}
     core = {t for t in tokens_of(text)
-            if t not in _LOOKUP_FILLER and t not in _GENERIC_NAME_WORDS_NORM and t not in hint_words}
+            if t not in _LOOKUP_FILLER and t not in _GENERIC_NAME_WORDS_NORM and t not in hint_words
+            and t not in _BRANCH_SKIP_WORDS}
     return query_tokens, hint_words, core
 
 
@@ -720,6 +796,9 @@ def exact_named_place(text):
     if not named:
         return None
     query_tokens, _, core = _query_core(text)
+    asked = find_all_category_matches(normalize_ar(text))
+    if asked and not set(asked) & set(_categories_of(named)) and normalize_ar(named) not in normalize_ar(text):
+        return None
     for ts in _name_token_sets(named):
         meaningful = ts - _GENERIC_NAME_WORDS_NORM
         if meaningful and meaningful <= query_tokens and core <= ts:
@@ -728,9 +807,20 @@ def exact_named_place(text):
 
 
 def place_candidates(text, limit=5):
-    if not text or exact_named_place(text):
+    if not text or exact_named_place(text) or _bare_area(text):
         return []
     query_tokens, hint_words, core = _query_core(text)
+    hood_name = find_neighborhood(text)[0]
+    if hood_name:
+        from smart_features import NEIGHBORHOOD_ALIASES_EN
+        drop = set()
+        for t in tokens_of(hood_name):
+            drop |= {t, strip_prefixes(t)}
+        for alias, hood_ar in NEIGHBORHOOD_ALIASES_EN.items():
+            if hood_ar == hood_name:
+                drop |= set(re.findall(r"[\w']+", alias.lower()))
+        if any(t in drop or strip_prefixes(t) in drop for t in core):
+            return []
     if not core or len(core) > 3 or sum(len(t) for t in core) < 3:
         return []
     if find_all_category_matches(normalize_ar(" ".join(core))) or find_neighborhood(" ".join(core))[0]:
@@ -741,7 +831,8 @@ def place_candidates(text, limit=5):
         name = entry["official_name"]
         if not any(core <= (ts - _GENERIC_NAME_WORDS_NORM) for ts in entry["token_sets"]):
             continue
-        if hinted and not (hinted & set(_categories_of(name)) or hint_words & tokens_of(name)):
+        if hinted and not (hinted & set(_categories_of(name)) or hint_words & tokens_of(name)
+                           or hint_words & set(str((get_place_summary(name) or {}).get("name_en") or "").lower().split())):
             continue
         if name not in found:
             found.append(name)
@@ -757,6 +848,33 @@ def place_candidates(text, limit=5):
         sizes = [len(ts - _GENERIC_NAME_WORDS_NORM) for ts in _name_token_sets(name)] or [99]
         return (-count, min(sizes))
     return sorted(found, key=rank)[:limit]
+
+
+_BRANCH_SKIP_WORDS = {"مفتوح", "مفتوحه", "فاتح", "فاتحين", "هلا", "هسا", "هسه", "هلق", "الان", "اليوم", "بكره",
+                      "تقييمه", "تقييمها", "تقييم", "منيح", "منيحه", "كويس", "كويسه", "زاكي", "رقمه", "رقمها",
+                      "موقعه", "موقعها", "دوامه", "دوامها", "اسعاره", "اسعارها",
+                      "now", "open", "today"}
+
+
+def _branch_in_area(text, hood_name, coords):
+    hood = set()
+    for t in tokens_of(hood_name or ""):
+        hood |= {t, strip_prefixes(t)}
+    words = re.sub(r"[^\w\s]", " ", text).split()
+    kept = [w for w in words if not ({normalize_ar(w), strip_prefixes(normalize_ar(w))} & hood)]
+    if len(kept) == len(words) or not kept:
+        return None
+    kept = [w for w in kept if normalize_ar(w).lower() not in _BRANCH_SKIP_WORDS]
+    if not kept:
+        return None
+    names = place_candidates(" ".join(kept), limit=20)
+    near = []
+    for name in names:
+        summary = get_place_summary(name) or {}
+        lat, lng = summary.get("latitude"), summary.get("longitude")
+        if lat is not None and lng is not None and haversine_km(coords[0], coords[1], float(lat), float(lng)) <= 1.5:
+            near.append(name)
+    return near[0] if len(near) == 1 else None
 
 
 def _name_token_sets(name):
@@ -777,6 +895,9 @@ def _place_area_label(name):
 
 
 def _ambiguous_place_reply(user_message, session_id, location, arabic, debug_info, directions=False):
+    hood_name, hood_coords = find_neighborhood(user_message)
+    if hood_coords and _branch_in_area(user_message, hood_name, hood_coords):
+        return None
     names = place_candidates(user_message)
     if not names:
         return None
@@ -961,6 +1082,45 @@ def _english_vocab():
 _EN_VOCAB = None
 
 
+_EN_NAME_WORDS = None
+
+
+def _en_name_words():
+    global _EN_NAME_WORDS
+    if _EN_NAME_WORDS is None:
+        _EN_NAME_WORDS = {w.lower() for n in df["الاسم بالإنجليزي"].dropna().astype(str)
+                          for w in re.findall(r"[A-Za-z]+", n)}
+    return _EN_NAME_WORDS
+
+
+_EN_FULL_NAMES = None
+_EN_CATEGORY_WORDS = None
+
+
+def _en_full_names():
+    global _EN_FULL_NAMES
+    if _EN_FULL_NAMES is None:
+        names = {str(n).lower().strip() for n in df["الاسم بالإنجليزي"].dropna()}
+        grams = set()
+        for n in names:
+            ws = re.findall(r"[a-z]+", n)
+            if len(ws) >= 2 and len(n) >= 6:
+                grams.add(n)
+            for a, b in zip(ws, ws[1:]):
+                if len(a) >= 3 and len(b) >= 3 and (a, b) != ("the", "the"):
+                    grams.add(a + " " + b)
+        _EN_FULL_NAMES = sorted(grams, key=len, reverse=True)
+    return _EN_FULL_NAMES
+
+
+def _en_category_words():
+    global _EN_CATEGORY_WORDS
+    if _EN_CATEGORY_WORDS is None:
+        _EN_CATEGORY_WORDS = {w.lower() for syns in CATEGORY_SYNONYMS.values() for s in syns if s.isascii()
+                              for w in s.split()}
+    return _EN_CATEGORY_WORDS
+
+
 def fix_english_typos(text):
     global _EN_VOCAB
     if not re.search(r"[a-zA-Z]{5,}", text):
@@ -978,8 +1138,29 @@ def fix_english_typos(text):
         best = difflib.get_close_matches(lw, targets, n=1, cutoff=0.8)
         if not best or lw.startswith(best[0][:-1]) or best[0].startswith(lw):
             return w
+        if lw in _en_name_words() and best[0] not in _en_category_words():
+            return w
         return best[0]
-    return re.sub(r"[A-Za-z]+", fix, text)
+    lowered = text.lower()
+    spans = []
+    for name in _en_full_names():
+        for m in re.finditer(r"(?<![a-z])" + re.escape(name) + r"(?![a-z])", lowered):
+            spans.append((m.start(), m.end()))
+    if not spans:
+        return re.sub(r"[A-Za-z]+", fix, text)
+    merged = []
+    for a, b in sorted(spans):
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    out, pos = [], 0
+    for a, b in merged:
+        out.append(re.sub(r"[A-Za-z]+", fix, text[pos:a]))
+        out.append(text[a:b])
+        pos = b
+    out.append(re.sub(r"[A-Za-z]+", fix, text[pos:]))
+    return "".join(out)
 
 
 def _refers_to_place(query_tokens, anchor_categories):
@@ -1025,6 +1206,12 @@ def amenity_reply(text, place, arabic):
     if not m or not place:
         return None
     card = get_place_card(place) or {}
+    rest = normalize_ar(text).lower()
+    for own in (place, card.get("name_en") or ""):
+        if own:
+            rest = rest.replace(normalize_ar(str(own)).lower(), " ")
+    if not _AMENITY_RE.search(rest):
+        return None
     phone = card.get("phone")
     if arabic:
         tail = f" الأفضل تتواصلوا معهم مباشرة: {phone}" if phone else " الأفضل تتأكدوا منهم مباشرة قبل الزيارة."
@@ -1054,6 +1241,12 @@ def _is_place_word(token):
     return token in _PLACE_NOUNS or strip_prefixes(token) in _PLACE_NOUNS or bool(find_all_category_matches(token))
 
 
+_SINGULAR_PLACE_WORDS = {normalize_ar(w) for w in [
+    "مطعم", "كافيه", "كافي", "كوفي", "مقهى", "متحف", "حديقه", "حديقة", "منتزه", "متنزه", "فندق", "مول", "مسبح", "ملعب",
+    "مسجد", "جامع", "سينما", "مسرح", "مخبز", "restaurant", "cafe", "museum", "park", "hotel", "mall"]}
+_PLURAL_HINT_WORDS = {normalize_ar(w) for w in ["اماكن", "خيارات", "كم", "شوية", "places", "options", "some", "few"]}
+
+
 def _requested_count(user_message):
     norm = normalize_ar(user_message).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
     tokens = re.findall(r"\w+", norm)
@@ -1065,6 +1258,10 @@ def _requested_count(user_message):
             return n
     if "مكانين" in tokens:
         return 2
+    if (_SUGGEST_RE.search(norm) and set(tokens) & _SINGULAR_PLACE_WORDS
+            and not set(tokens) & _PLURAL_HINT_WORDS and find_all_category_matches(norm)
+            and not any(find_all_category_matches(t) and t not in _SINGULAR_PLACE_WORDS for t in tokens)):
+        return 1
     if ("مكان" in tokens or re.search(r"(?<!\w)(?:a|one) place(?!\w)", norm)) and _SUGGEST_RE.search(norm) \
             and not ({"اماكن", "places", "شي", "اشي"} & set(tokens)):
         return 1
@@ -1127,11 +1324,13 @@ def _best_of(names):
     rows = df[df["الاسم بالعربي"].isin(names)].copy()
     if rows.empty:
         return None
+    order = {n: i for i, n in enumerate(names)}
     rows["_score"] = _rating_score(rows)
-    return rows.sort_values("_score", ascending=False, kind="stable")["الاسم بالعربي"].iloc[0]
+    rows["_ord"] = rows["الاسم بالعربي"].map(order)
+    return rows.sort_values(["_score", "_ord"], ascending=[False, True], kind="stable")["الاسم بالعربي"].iloc[0]
 
 
-_FREE_RE = re.compile(r"(?<!\w)(?:مجاني|مجانيه|مجانا|ببلاش|بدون رسوم|بدون تذكره|free (?:places|entry|things|activities|attractions|parks|museums)|for free|no entry fee)(?!\w)")
+_FREE_RE = re.compile(r"(?<!\w)(?:ال)?(?:مجاني|مجانيه|مجانا|ببلاش|بدون رسوم|بدون تذكره|free (?:places|entry|things|activities|attractions|parks|museums)|for free|no entry fee)(?!\w)")
 
 
 def free_places(category=None, coords=None, top_n=8, radius_km=2.5):
@@ -1146,7 +1345,18 @@ def free_places(category=None, coords=None, top_n=8, radius_km=2.5):
         dist = rows.apply(lambda r: haversine_km(coords[0], coords[1], float(r["Latitude"]), float(r["Longitude"])), axis=1)
         rows = rows[dist <= radius_km]
     count = pd.to_numeric(rows["عدد التقييمات"], errors="coerce").fillna(0)
-    return rows.assign(_n=count).sort_values("_n", ascending=False)["الاسم بالعربي"].head(top_n).tolist()
+    ordered = rows.assign(_n=count).sort_values("_n", ascending=False, kind="stable")
+    if category:
+        return ordered["الاسم بالعربي"].head(top_n).tolist()
+    groups = {}
+    for name, cats in zip(ordered["الاسم بالعربي"], ordered["التصنيف_قائمة"]):
+        groups.setdefault(cats[0] if cats else "", []).append(name)
+    out = []
+    while len(out) < top_n and any(groups.values()):
+        for key in list(groups):
+            if groups[key] and len(out) < top_n:
+                out.append(groups[key].pop(0))
+    return out
 
 
 _OPEN_NOW_RE = re.compile(
@@ -1220,19 +1430,24 @@ def top_rated(category, top_n=6):
 
 
 _ORDINAL_RE = re.compile(
-    r"(?<!\w)(?:(?P<w>اول|الاول|ثاني|الثاني|تاني|التاني|ثالث|الثالث|تالت|التالت|رابع|الرابع|خامس|الخامس|"
-    r"اخر|الاخر|الاخير|first|second|third|fourth|fifth|last)(?:\s+(?:واحد|وحده|مكان|one|place))?"
-    r"|(?:رقم|number|no\.?)\s*(?P<n>[1-9]))(?!\w)"
+    r"(?<!\w)(?:و)?(?:(?P<w>اول|الاول|ثاني|الثاني|تاني|التاني|ثالث|الثالث|تالت|التالت|رابع|الرابع|خامس|الخامس|"
+    r"سادس|السادس|سابع|السابع|ثامن|الثامن|تامن|التامن|تاسع|التاسع|عاشر|العاشر|"
+    r"اخر|الاخر|الاخير|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last)(?:\s+(?:واحد|وحده|مكان|one|place))?"
+    r"|(?:رقم|number|no\.?)\s*(?P<n>10|[1-9]))(?!\w)"
 )
 _ORDINAL_INDEX = {"اول": 0, "ثاني": 1, "تاني": 1, "ثالث": 2, "تالت": 2, "رابع": 3, "خامس": 4,
-                  "اخر": -1, "اخير": -1, "first": 0, "second": 1, "third": 2, "fourth": 3, "fifth": 4, "last": -1}
+                  "سادس": 5, "سابع": 6, "ثامن": 7, "تامن": 7, "تاسع": 8, "عاشر": 9,
+                  "sixth": 5, "seventh": 6, "eighth": 7, "ninth": 8, "tenth": 9, "اخر": -1, "اخير": -1, "first": 0, "second": 1, "third": 2, "fourth": 3, "fifth": 4, "last": -1}
 
 
 def _ordinal_pick(user_message, last_results):
     if not last_results:
         return None
-    m = _ORDINAL_RE.search(normalize_ar(user_message).lower())
+    ord_text = normalize_ar(user_message).lower()
+    m = _ORDINAL_RE.search(ord_text)
     if not m:
+        return None
+    if re.search(r"(?<!\w)(?:ال|ب|بال|و|وال|لل)?(?:دوار|شارع|عبدالله|عبد الله|حسين|الحسين)\s*$", ord_text[:m.start()]):
         return None
     if m.group("n"):
         i = int(m.group("n")) - 1
@@ -1247,25 +1462,324 @@ def _ordinal_pick(user_message, last_results):
     return list(last_results)[i]
 
 
+_BARE_ORDINAL_RE = re.compile(
+    r"(?:(?:بدي|اعطيني|عطيني|خليني|اخذ|باخذ|بختار|اختار|خلص|طيب|تمام)\s+)?(?:و)?(?:ال)?(?:اول|ثاني|تاني|ثالث|تالت|رابع|خامس|سادس|سابع|ثامن|تامن|تاسع|عاشر|اخر|اخير)"
+    r"(?:\s+(?:واحد|وحده|مكان|خيار))?|(?:the\s+)?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last)(?:\s+one)?"
+    r"|(?:رقم|number)?\s*(?:[1-9]|10)")
+
+
+def _bare_ordinal_pick(user_message, last_results):
+    if not last_results:
+        return None
+    text = normalize_ar(user_message).lower().strip(" ؟?!.،,")
+    if not _BARE_ORDINAL_RE.fullmatch(text):
+        return None
+    m = re.search(r"10|[1-9]", text)
+    if m and not re.search(r"[a-z\u0621-\u064a]", text.replace("رقم", "").replace("number", "")):
+        i = int(m.group(0)) - 1
+        return list(last_results)[i] if i < len(last_results) else None
+    return _ordinal_pick(user_message, last_results)
+
+
+def _petra_park(name):
+    rows = df[df["الاسم بالعربي"] == name]
+    return bool(len(rows)) and str(rows.iloc[0].get("العنوان", "")).startswith("البتراء،")
+
+
+_PETRA_WORD_RE = re.compile(r"(?<!\w)(?:ال|ب|بال|لل|و|ل|عال|عل|وبال|وال)?(?:بترا|بتراء)(?!\w)|(?<!\w)petra(?!\w)")
+_PETRA_ASK_RE = re.compile(r"(?<!\w)(?:سعر|اسعار|تذكره|تذاكر|التذكره|رسوم|بكلف|بيكلف|قديش|كم|دوام|بتفتح|بيفتح|بفتح|تفتح|"
+                           r"بتسكر|بيسكر|بسكر|تسكر|ساعه كم|اوقات|مواعيد|مجاني|ببلاش|معلومات|احكيلي|عن|"
+                           r"ticket|tickets|price|prices|fee|fees|cost|hours|open|opens|close|closes|entry|info|about)(?!\w)")
+
+
+_PETRA_NIGHT_RE = re.compile(r"(?<!\w)(?:بالليل|بليل|الليليه|ليلا|by night|at night|night)(?!\w)")
+_PETRA_OPEN_RE = re.compile(r"(?<!\w)(?:مفتوح|مفتوحه|فاتح|فاتحه|مسكر|مسكره|open now|is it open)(?!\w)")
+
+
+def _petra_open_line(arabic):
+    import trip_context
+    now = trip_context.now()
+    winter = (now.month, now.day) >= (10, 2) or (now.month, now.day) <= (3, 1)
+    start, end = (6 * 60 + 30, 17 * 60) if winter else (6 * 60, 18 * 60)
+    minute = now.hour * 60 + now.minute
+    clock = trip_context.fmt_clock(minute, arabic)
+    if start <= minute < end:
+        return (f"✅ هلأ ({clock}) البتراء مفتوحة، وبتسكر الساعة {trip_context.fmt_clock(end, True)}." if arabic else
+                f"✅ Petra is open now ({clock}); it closes at {trip_context.fmt_clock(end, False)}.")
+    return (f"⛔ هلأ ({clock}) البتراء مسكرة، وبتفتح الساعة {trip_context.fmt_clock(start, True)}." if arabic else
+            f"⛔ Petra is closed now ({clock}); it opens at {trip_context.fmt_clock(start, False)}.")
+
+
+_CITY_POINTS = {
+    "عمان": ("عمّان", "Amman", (31.9539, 35.9106), r"عمان|amman"),
+    "البتراء": ("البتراء", "Petra", (30.3222, 35.4791), r"البترا|البتراء|بترا|petra"),
+    "معان": ("مدينة معان", "Ma'an city", (30.1962, 35.7341), r"معان|ma'?an"),
+    "وادي موسى": ("وادي موسى", "Wadi Musa", (30.3220, 35.4790), r"وادي موسى|wadi musa"),
+    "الشوبك": ("الشوبك", "Shobak", (30.5310, 35.5610), r"الشوبك|شوبك|shobak|showbak"),
+    "البتراء الصغيرة": ("البتراء الصغيرة", "Little Petra", (30.3747, 35.4523), r"البترا الصغيره|البتراء الصغيره|little petra"),
+}
+
+
+def _areas_in(text):
+    norm = normalize_ar(text).lower()
+    found = []
+    for key, (ar, en, coords, pattern) in _CITY_POINTS.items():
+        pattern = "|".join(normalize_ar(p).lower() for p in pattern.split("|"))
+        m = re.search(r"(?<!\w)(?:[وبلف]|بال|لل)?(?:" + pattern + r")(?!\w)", norm)
+        if m:
+            found.append((m.start(), m.end(), key, ar, en, coords))
+    for name, coords in NEIGHBORHOODS.items():
+        if coords[0] < MAAN_LAT_MAX or normalize_ar(name) in ("عمان",):
+            continue
+        m = re.search(r"(?<!\w)(?:[وبلف]|بال|لل)?" + re.escape(normalize_ar(name)) + r"(?!\w)", norm)
+        if m:
+            found.append((m.start(), m.end(), name, name, name, coords))
+    found.sort(key=lambda f: (f[0], -(f[1] - f[0])))
+    picked = []
+    for f in found:
+        if any(f[0] < p[1] and p[0] < f[1] for p in picked):
+            continue
+        picked.append(f)
+    return picked
+
+
+def area_distance_reply(text):
+    norm = normalize_ar(text).lower()
+    if not any(normalize_ar(t) in norm for t in DISTANCE_TRIGGERS):
+        return None
+    areas = _areas_in(text)
+    if len(areas) != 2 or areas[0][5] == areas[1][5]:
+        return None
+    rest = norm
+    for a in sorted(areas, key=lambda x: -x[0]):
+        rest = rest[:a[0]] + " " + rest[a[1]:]
+    leftover = tokens_of(rest) - _GENERIC_NAME_WORDS_NORM - set(tokens_of(" ".join(DISTANCE_TRIGGERS)))
+    leftover = {t for t in leftover if t not in _LOOKUP_FILLER and strip_prefixes(t) not in _LOOKUP_FILLER
+                and t not in {"عن", "من", "ل", "لل", "الى", "إلى", "على", "و", "بين", "from", "to", "and", "between", "is", "how", "far"}}
+    if leftover and find_place_match(leftover, rest):
+        return None
+    a, b = areas
+    straight = haversine_km(a[5][0], a[5][1], b[5][0], b[5][1])
+    straight = round(straight) if straight >= 20 else round(straight, 1)
+    route = road_distances(a[5], [b[5]])[0]
+    arabic = is_arabic(text)
+    link = (f"https://www.google.com/maps/dir/?api=1&origin={a[5][0]:.4f},{a[5][1]:.4f}"
+            f"&destination={b[5][0]:.4f},{b[5][1]:.4f}&travelmode=driving")
+    an, bn = (a[3], b[3]) if arabic else (a[4], b[4])
+    if route:
+        km = round(route["km"]) if route["km"] >= 20 else route["km"]
+        mins = int(round(route["minutes"]))
+        dur_ar = f"{mins // 60} ساعة و{mins % 60} دقيقة" if mins >= 60 else f"{mins} دقيقة"
+        dur_en = f"{mins // 60} h {mins % 60} min" if mins >= 60 else f"{mins} min"
+        reply = (f"🚗 المسافة بين {an} و{bn} حوالي {km} كم بالطريق، يعني تقريباً {dur_ar} بالسيارة "
+                 f"(تقديري، وبيختلف حسب الطريق والأزمة).\n🗺️ الطريق على خرائط Google: {link}" if arabic else
+                 f"🚗 {an} to {bn} is about {km} km by road, roughly {dur_en} by car (an estimate; traffic changes it).\n"
+                 f"🗺️ Route on Google Maps: {link}")
+    else:
+        reply = (f"📏 المسافة بين {an} و{bn} حوالي {straight} كم بخط مستقيم، والطريق بالسيارة بكون أطول من هيك. "
+                 f"عشان المسافة والوقت الفعليين بالسيارة افتح الطريق على خرائط Google:\n🗺️ {link}" if arabic else
+                 f"📏 {an} and {bn} are about {straight} km apart in a straight line; the drive is longer. "
+                 f"For the real driving distance and time, open the route on Google Maps:\n🗺️ {link}")
+    return reply, {"from": a[2], "to": b[2], "straight_km": straight, "road": route}
+
+
+_PETRA_BARE_OK = {normalize_ar(w) for w in [
+    "وين", "فين", "وينها", "وينه", "شو", "عن", "احكيلي", "حكيلي", "معلومات", "بدي", "اعرف", "موقع", "الموقع", "where", "is",
+    "info", "about", "the", "tell", "me", "what", "location", "الاثري", "الاثريه", "archaeological", "park", "site", "city",
+    "مدينه", "مدينة", "الوردية", "الورديه",
+]}
+_PETRA_VISITOR_CENTER_MAP = "https://www.google.com/maps/search/?api=1&query=Petra+Visitor+Center"
+
+
+def _petra_overview(arabic):
+    names = _maan_must_see(8)
+    if arabic:
+        return ("🏛️ البتراء (المدينة الوردية) بوادي موسى - محافظة معان، والدخول من مركز زوار البتراء.\n"
+                f"📍 مركز الزوار على خرائط Google: {_PETRA_VISITOR_CENTER_MAP}\n"
+                "🎟️ التذكرة ليوم واحد: 1 دينار للأردنيين، 30 دينار للعرب، 50 دينار للسياح الأجانب، والأطفال تحت 12 سنة مجاناً.\n"
+                "🕒 الدوام: بالشتاء 6:30 ص – 5:00 م، وبالصيف 6:00 ص – 6:00 م.\n"
+                "أشهر الأماكن جواها وحواليها:\n" + "\n".join(f"• {x}" for x in names)
+                + "\n(الأسعار والدوام حسب موقع سلطة إقليم البترا visitpetra.jo، وممكن يتغيروا.)")
+    en = dict(zip(df["الاسم بالعربي"], df["الاسم بالإنجليزي"]))
+    return ("🏛️ Petra (the Rose City) is in Wadi Musa, Ma'an governorate; you enter from the Petra Visitor Center.\n"
+            f"📍 Visitor Center on Google Maps: {_PETRA_VISITOR_CENTER_MAP}\n"
+            "🎟️ One-day ticket: 1 JOD for Jordanians, 30 JOD for Arab visitors, 50 JOD for foreign tourists; under 12 free.\n"
+            "🕒 Hours: winter 6:30 AM – 5:00 PM, summer 6:00 AM – 6:00 PM.\n"
+            "Top sights:\n" + "\n".join(f"• {en.get(x) if isinstance(en.get(x), str) else x}" for x in names)
+            + "\n(Prices and hours from visitpetra.jo; they may change.)")
+
+
+def petra_site_reply(text):
+    norm = normalize_ar(text).lower()
+    if not _PETRA_WORD_RE.search(norm):
+        return None
+    if _PETRA_NIGHT_RE.search(norm) and not find_all_category_matches(norm):
+        if is_arabic(text):
+            return ("🌙 «بترا بالليل» (Petra by Night) فعالية مسائية بالسيق والخزنة على ضو الشموع، وإلها تذكرة منفصلة "
+                    "لازم يكون معها تذكرة الدخول النهارية. أيامها ومواعيدها بتتغير حسب الموسم، فالأفضل تتأكد منها من موقع "
+                    "سلطة إقليم البترا (visitpetra.jo) أو من مركز الزوار قبل ما تروح.")
+        return ("🌙 Petra by Night is an evening candle-lit walk through the Siq to the Treasury. It needs a separate ticket "
+                "on top of a daytime ticket, and its days and times change by season, so check visitpetra.jo or the "
+                "visitor centre before you go.")
+    if any(normalize_ar(t) in norm for t in DISTANCE_TRIGGERS):
+        return None
+    specific = exact_named_place(text) or _full_name_in_text(text)
+    if specific and not _petra_park(specific):
+        return None
+    bare = not ({t.lower() for t in tokens_of(text)} - _PETRA_BARE_OK - _MAAN_AREA_NORM
+                - {strip_prefixes(t) for t in _PETRA_BARE_OK})
+    if bare and not find_all_category_matches(norm):
+        return _petra_overview(is_arabic(text))
+    if not _PETRA_ASK_RE.search(norm) and not _PETRA_OPEN_RE.search(norm):
+        return None
+    if find_all_category_matches(norm) or MUST_SEE_RE.search(norm):
+        return None
+    leftover = {t for t in tokens_of(text) if not _PETRA_WORD_RE.fullmatch(t)} - _LOOKUP_FILLER - _MUST_SEE_FILLER
+    leftover = {t for t in leftover if not _PETRA_ASK_RE.fullmatch(t) and t not in {
+        "الموقع", "الاثري", "موقع", "اثري", "site", "park", "archaeological", "visit", "زياره", "للاردنيين",
+        "للسياح", "للاجانب", "للعرب", "الاطفال", "اطفال", "بالشتاء", "بالصيف", "اليوم", "هلا", "هلأ", "هسا"}}
+    if leftover and find_place_match(leftover, None):
+        return None
+    status = (_petra_open_line(is_arabic(text)) + "\n") if _PETRA_OPEN_RE.search(norm) else ""
+    if is_arabic(text):
+        return (status + "🏛️ موقع البتراء الأثري (البتراء، وادي موسى - محافظة معان)\n"
+                "🎟️ التذكرة (ليوم واحد):\n"
+                "• الأردنيين: 1 دينار\n• العرب: 30 دينار\n• السياح الأجانب: 50 دينار (إذا نايمين ليلة بالأردن)\n"
+                "• الأطفال تحت 12 سنة: مجاناً\n"
+                "🕒 الدوام: بالشتاء 6:30 ص – 5:00 م، وبالصيف 6:00 ص – 6:00 م.\n"
+                "💡 البتراء الصغيرة دخولها مجاني، ومتحف البترا جنب مركز الزوار ودخوله مجاني.\n"
+                "(حسب موقع سلطة إقليم البترا، وممكن تتغير الأسعار.) لتعرف شو تزور جوّا اكتب: شو ازور بالبترا")
+    return (status + "🏛️ Petra Archaeological Park (Wadi Musa, Ma'an governorate)\n"
+            "🎟️ One-day ticket: Jordanians 1 JD, Arab visitors 30 JD, foreign tourists 50 JD (with an overnight stay in Jordan), "
+            "children under 12 free.\n"
+            "🕒 Hours: winter 6:30 AM – 5:00 PM, summer 6:00 AM – 6:00 PM.\n"
+            "💡 Little Petra and the Petra Museum are free.\n"
+            "(Per the Petra authority's website; prices may change.) For what to see inside, ask: what to see in Petra")
+
+
+_TWO_DIST_AR_RE = re.compile(
+    r"^(?:شو\s+|ايش\s+)?(?:(?:كم|قديش|قداش|اديش)\s+(?:كيلو|كيلومتر|كيلومترات|كم|دقيقه|دقايق|ساعه)(?:\s+(?:بين|من))?|"
+    r"(?:كم|قديش|قداش|اديش)?\s*(?:المسافه|بعد|بتبعد|بيبعد|يبعد|تبعد))\s+(?P<rest>.+)$")
+_FAR_FROM_RE = re.compile(r"^(?P<a>.+?)\s+(?:بعيد|بعيده|قريب|قريبه)\s+(?:كثير\s+)?(?:عن|من)\s+(?P<b>.+?)$")
+_TWO_DIST_EN_RE = re.compile(
+    r"^(?:what(?:'s| is)\s+the\s+)?(?:distance|how\s+far)\s+(?:is\s+(?:it\s+)?)?(?:between\s+|from\s+)?(?P<rest>.+)$")
+
+
+_PRONOUN_DIST_RE = re.compile(
+    r"^(?:و\s*)?(?:كم|قديش|قداش|اديش)\s+(?:بعده|بعدها|بيبعد|بتبعد|يبعد|تبعد|المسافه)\s+(?:عنه\s+|عنها\s+|منه\s+|منها\s+)?"
+    r"(?:عن|من|ل|لل|الى|عل|على)\s*(?P<rest>.+)$|^how far is (?:it|that) from (?P<rest_en>.+)$")
+
+
+def _resolve_endpoint(part):
+    part = part.strip(" ؟?!.،,")
+    if not part:
+        return None
+    toks = tokens_of(part)
+    whole = _full_name_in_text(part)
+    if whole and len(normalize_ar(whole)) >= 0.6 * len(normalize_ar(part)):
+        return whole
+    hood = find_neighborhood(part)[0]
+    if hood:
+        ht = set()
+        for t in tokens_of(hood):
+            ht |= {t, strip_prefixes(t)}
+        if all(t in ht or strip_prefixes(t) in ht for t in toks):
+            return hood
+    p = find_place_match(toks, part)
+    if p and _place_coverage(p, toks) >= 0.99:
+        own = _all_name_tokens(p) | {strip_prefixes(x) for x in _all_name_tokens(p)}
+        extra = {t for t in toks if t not in own and strip_prefixes(t) not in own}
+        if len(extra) <= 1:
+            return p
+    return None
+
+
+def _two_place_distance(user_message):
+    norm = re.sub(r"\s+", " ", normalize_ar(user_message).lower()).strip(" ؟?!.")
+    m = _TWO_DIST_AR_RE.match(norm) or _TWO_DIST_EN_RE.match(norm)
+    if not m:
+        far = _FAR_FROM_RE.match(norm)
+        if far:
+            a, b = _resolve_endpoint(far.group("a")), _resolve_endpoint(far.group("b"))
+            if a and b and a != b and a not in NEIGHBORHOODS:
+                return a, b
+        return None
+    rest = re.sub(r"^(?:بين|between)\s+", "", m.group("rest"))
+    words = rest.split()
+    splits = []
+    for i, w in enumerate(words):
+        if i == 0:
+            continue
+        if w in ("عن", "من", "و", "and", "from", "to"):
+            splits.append((" ".join(words[:i]), " ".join(words[i + 1:])))
+        elif w.startswith("ل") and len(w) > 2 and not w.startswith("لل") and i >= 1 and words[0] != "بين":
+            splits.append((" ".join(words[:i]), " ".join([w[1:]] + words[i + 1:])))
+            splits.append((" ".join(words[:i]), " ".join(["ال" + w[1:]] + words[i + 1:])))
+        elif w.startswith("لل") and len(w) > 3:
+            splits.append((" ".join(words[:i]), " ".join(["ال" + w[2:]] + words[i + 1:])))
+        if w.startswith("و") and len(w) > 1:
+            splits.append((" ".join(words[:i]), " ".join([w[1:]] + words[i + 1:])))
+            splits.append((" ".join(words[:i]), " ".join(words[i:])))
+            splits.append((" ".join(words[:i]), " ".join(["و" + w] + words[i + 1:])))
+    for a_text, b_text in splits:
+        a, b = _resolve_endpoint(a_text), _resolve_endpoint(b_text)
+        if a and b and a != b:
+            if a in NEIGHBORHOODS and b not in NEIGHBORHOODS:
+                a, b = b, a
+            if a in NEIGHBORHOODS:
+                return None
+            return a, b
+    return None
+
+
 def rule_based_classify(user_message, last_place=None, last_results=None):
+    two = _two_place_distance(user_message)
+    if two:
+        return "distance_check", {"place_name": two[0], "neighborhood": two[1]}
+    whole_name = _full_name_in_text(user_message)
+    if whole_name:
+        own = _all_name_tokens(whole_name) | {strip_prefixes(x) for x in _all_name_tokens(whole_name)}
+        own |= tokens_of(whole_name)
+        left = {t for t in tokens_of(user_message) if t not in own and strip_prefixes(t) not in own}
+        if left and left <= (_WHERE_WORDS | {"وين", "فين", "where", "is"}):
+            return "place_info", {"place_name": whole_name, "day": None, "fields": ["address", "maps_link"]}
+    if last_place:
+        m = _PRONOUN_DIST_RE.match(re.sub(r"\s+", " ", normalize_ar(user_message).lower()).strip(" ؟?!."))
+        if m:
+            other = _resolve_endpoint(m.group("rest"))
+            if other and other != last_place:
+                return "distance_check", {"place_name": last_place, "neighborhood": other}
     norm_query = normalize_ar(user_message)
     query_tokens = tokens_of(user_message)
     picked = None
-    if not find_place_match(query_tokens, user_message):
+    ordinal_free = {t for t in query_tokens if (t[2:] if t.startswith("ال") else t) not in _ORDINAL_INDEX}
+    if not find_place_match(query_tokens, user_message) or (
+            last_results and ordinal_free != query_tokens
+            and not exact_named_place(user_message)
+            and not (ordinal_free and find_place_match(ordinal_free, None))):
         picked = _ordinal_pick(user_message, last_results)
         if picked:
             last_place, last_results = picked, None
 
     has_list_trigger = any(normalize_ar(t) in norm_query for t in LIST_TRIGGERS)
     has_similarity_trigger = any(_similarity_hit(norm_query, normalize_ar(t)) for t in SIMILARITY_TRIGGERS)
+    if has_similarity_trigger and not re.search(r"(?<!\w)(?:زي|مثل|متل|شبه|شبيه|مشابه|عجبني|عجبتني|جربت|similar|like)(?!\w)", norm_query):
+        suggest_only = re.sub(r"(?<!\w)(?:شو\s+)?(?:بت|ت)?(?:اقترح|قترح|رشح)\w*", " ", norm_query)
+        if not any(_similarity_hit(suggest_only, normalize_ar(t)) for t in SIMILARITY_TRIGGERS) and (
+                find_neighborhood(user_message)[0] and find_all_category_matches(suggest_only)
+                and _requested_count(user_message) != 1):
+            has_similarity_trigger = False
     has_nearby_trigger = any(normalize_ar(t) in norm_query for t in NEARBY_TRIGGERS)
     has_rating_trigger = any(normalize_ar(t) in norm_query for t in RATING_TRIGGERS)
     has_info_trigger = any(normalize_ar(t) in norm_query for t in INFO_TRIGGERS)
     has_location_trigger = any(normalize_ar(t) in norm_query for t in LOCATION_TRIGGERS)
 
-    place = find_place_match(query_tokens, user_message)
+    place = None if picked else find_place_match(query_tokens, user_message)
     category = find_category_match(norm_query)
     neighborhood_name, neighborhood_coords = find_neighborhood(user_message)
+    if picked and neighborhood_name and normalize_ar(neighborhood_name) in {"الدوار الاول", "الدوار الثاني", "الدوار الثالث",
+                                                                            "الدوار الرابع", "الدوار الخامس"}:
+        neighborhood_name, neighborhood_coords = None, None
     area = find_area(user_message)
     if area and not neighborhood_coords:
         without_area = re.sub(r"(?<!\w)" + re.escape(area["match"]) + r"(?!\w)", " ", core_text(norm_query))
@@ -1279,12 +1793,67 @@ def rule_based_classify(user_message, last_place=None, last_results=None):
                 and not (tokens_of(place) & _GENERIC_NAME_WORDS_NORM & expand_query_tokens(query_tokens))):
             place = None
 
+    if neighborhood_name and category:
+        from smart_features import NEIGHBORHOOD_ALIASES_EN
+        low = norm_query.lower()
+        for alias, hood_ar in NEIGHBORHOOD_ALIASES_EN.items():
+            if hood_ar == neighborhood_name and re.search(r"(?<![a-z])" + re.escape(alias) + r"(?![a-z])", low) \
+                    and find_all_category_matches(alias):
+                category = find_category_match(re.sub(r"(?<![a-z])" + re.escape(alias) + r"(?![a-z])", " ", low))
+                break
+    if place and category and normalize_ar(place) not in norm_query and not _full_name_in_text(user_message):
+        own = {t for t in _all_name_tokens(place) - _GENERIC_NAME_WORDS_NORM if not find_all_category_matches(t)}
+        if neighborhood_name and category not in _categories_of(place):
+            from smart_features import NEIGHBORHOOD_ALIASES_EN
+            hood_words = {"عمان", "amman"}
+            for t in tokens_of(neighborhood_name):
+                hood_words |= {t, strip_prefixes(t)}
+            for alias, hood_ar in NEIGHBORHOOD_ALIASES_EN.items():
+                if hood_ar == neighborhood_name:
+                    hood_words |= set(re.findall(r"[\w']+", alias.lower()))
+            own -= hood_words
+        if not (own & (query_tokens | {strip_prefixes(t) for t in query_tokens})):
+            place = None
+    branch = None
+    if not place and neighborhood_coords:
+        branch = place = _branch_in_area(user_message, neighborhood_name, neighborhood_coords)
+    whole = _full_name_in_text(user_message) if (neighborhood_coords or area) else None
+    if whole and whole == place and (not category or category in _categories_of(whole)):
+        area_only = normalize_ar(whole) in {normalize_ar(neighborhood_name or ""), normalize_ar(area["match"]) if area else ""}
+        asks = (has_rating_trigger or has_info_trigger or has_location_trigger or bool(day)
+                or bool(query_tokens & {"وين", "فين", "where"}) or bool(_OPEN_NOW_RE.search(norm_query.lower())))
+        if not area_only or asks:
+            branch = whole
     place_meaningful = tokens_of(place or "") - _GENERIC_NAME_WORDS_NORM
     neighborhood_meaningful = tokens_of(neighborhood_name or "") - _GENERIC_NAME_WORDS_NORM
+    if place and neighborhood_coords and normalize_ar(place) not in norm_query:
+        exact_q = query_tokens | {strip_prefixes(t) for t in query_tokens}
+        if not (place_meaningful & exact_q):
+            hood = set()
+            for t in tokens_of(neighborhood_name or ""):
+                hood |= {t, strip_prefixes(t)}
+            rest = {t for t in query_tokens if t not in hood and strip_prefixes(t) not in hood}
+            if find_place_match(rest, None) != place:
+                place = None
+                place_meaningful = set()
+    if place and neighborhood_coords and normalize_ar(place) not in norm_query and not branch \
+            and not _full_name_in_text(user_message):
+        from smart_features import NEIGHBORHOOD_ALIASES_EN
+        hood_words = set()
+        for t in tokens_of(neighborhood_name or ""):
+            hood_words |= {t, strip_prefixes(t)}
+        for alias, hood_ar in NEIGHBORHOOD_ALIASES_EN.items():
+            if hood_ar == neighborhood_name:
+                hood_words |= set(re.findall(r"[\w']+", alias.lower()))
+        exact_q = query_tokens | {strip_prefixes(t) for t in query_tokens}
+        hit = {t for t in _all_name_tokens(place) if t in exact_q} - _GENERIC_NAME_WORDS_NORM
+        if hit and all(t in hood_words or find_all_category_matches(t) for t in hit):
+            place = None
+            place_meaningful = set()
     place_is_just_the_neighborhood = bool(place) and bool(neighborhood_coords) and (
         normalize_ar(neighborhood_name or "") in normalize_ar(place or "")
         or (bool(place_meaningful) and place_meaningful <= neighborhood_meaningful)
-    ) and normalize_ar(place) not in norm_query
+    ) and normalize_ar(place) not in norm_query and not branch
     area_tokens = set()
     for t in (area["match"].split() if area else []):
         area_tokens |= {t, "ال" + t}
@@ -1298,6 +1867,12 @@ def rule_based_classify(user_message, last_place=None, last_results=None):
             bool(matched_via) and matched_via <= area_tokens
             and (not place_type_mentioned or (bool(category) and category not in _categories_of(place)))
         )
+    if branch and not (has_list_trigger or has_similarity_trigger or has_nearby_trigger
+                       or any(normalize_ar(t) in norm_query for t in DISTANCE_TRIGGERS)):
+        fields = detect_requested_fields(norm_query, has_day=bool(day))
+        if fields is None and query_tokens & {"وين", "فين", "where"}:
+            fields = ["address", "maps_link"]
+        return "place_info", {"place_name": branch, "day": day, "fields": fields}
     combined_blocked_by_place = place and not place_is_just_the_area
     area_name = neighborhood_name or (area["name"] if area else None)
 
@@ -1330,8 +1905,14 @@ def rule_based_classify(user_message, last_place=None, last_results=None):
             place, place_is_just_the_neighborhood = alt, False
     if place and has_distance_trigger and not has_similarity_trigger and not has_list_trigger:
         rest = {t for t in query_tokens if t not in _all_name_tokens(place) and strip_prefixes(t) not in _all_name_tokens(place)}
+        rest_text = re.sub(r"(?<!\w)و(?=\w)", "", norm_query.replace(normalize_ar(place), " "))
         other = find_place_match(rest, None) if rest else None
-        if other and other != place and _place_coverage(other, rest) >= 0.6 and _place_coverage(place, query_tokens) >= 0.6:
+        whole_other = _full_name_in_text(rest_text)
+        if whole_other and whole_other != place:
+            other = whole_other
+        both_maan = _name_city(place) == MAAN and other and _name_city(other) == MAAN
+        need = 0.5 if both_maan else 0.6
+        if other and other != place and _place_coverage(other, rest) >= need and _place_coverage(place, query_tokens) >= need:
             return "distance_check", {"place_name": place, "neighborhood": other}
 
     if (place and neighborhood_coords and has_distance_trigger and not has_similarity_trigger
@@ -1368,7 +1949,8 @@ def rule_based_classify(user_message, last_place=None, last_results=None):
         if place and not place_is_just_the_neighborhood and _place_coverage(place, query_tokens) >= 0.6:
             if not neighborhood_coords or normalize_ar(place) in norm_query:
                 anchor = place
-        elif follow_up and (picked or _refers_to_place(query_tokens, _categories_of(last_place))):
+        elif follow_up and not (neighborhood_coords and not picked) and (
+                picked or _refers_to_place(query_tokens, _categories_of(last_place))):
             anchor, via_reference = last_place, True
         if anchor:
             if not via_reference:
@@ -1425,6 +2007,29 @@ def rule_based_classify(user_message, last_place=None, last_results=None):
         leftover = {t for t in leftover if t not in name_core and strip_prefixes(t) not in name_core}
         if not leftover and (_place_coverage(place, query_tokens) >= 0.99 or _only_place_with(query_tokens) == place):
             return "place_info", {"place_name": place, "day": None, "fields": None}
+
+    own_tokens = (_all_name_tokens(place) - _GENERIC_NAME_WORDS_NORM
+                  - {t for a in _ALIAS_SKIP for t in tokens_of(a)} - _MAAN_AREA_NORM)
+    if (place and _name_city(place) == MAAN and (not category or category in _categories_of(place)) and not has_list_trigger
+            and own_tokens & (expand_query_tokens(query_tokens) | {strip_prefixes(t) for t in query_tokens}) and not has_nearby_trigger
+            and not has_similarity_trigger
+            and (not place_is_just_the_neighborhood
+                 or (tokens_of(place) - tokens_of(neighborhood_name or "") - _GENERIC_NAME_WORDS_NORM) & query_tokens)
+            and not any(normalize_ar(t) in norm_query for t in DISTANCE_TRIGGERS)):
+        name_core = _all_name_tokens(place) | {strip_prefixes(x) for x in _all_name_tokens(place)}
+        leftover = {t for t in query_tokens if t not in name_core and strip_prefixes(t) not in name_core
+                    and t not in _LOOKUP_FILLER and strip_prefixes(t) not in _LOOKUP_FILLER
+                    and t not in _ABOUT_WORDS and t not in _GENERIC_NAME_WORDS_NORM
+                    and t not in _MAAN_AREA_TOKENS and normalize_ar(t) not in _MAAN_AREA_NORM}
+        if not leftover:
+            fields = detect_requested_fields(norm_query, has_day=bool(day))
+            if fields is None and query_tokens & {"وين", "فين", "where"}:
+                fields = ["address", "maps_link"]
+            return "place_info", {"place_name": place, "day": day, "fields": fields}
+
+    if (last_place and not place and not category and not area and not neighborhood_coords
+            and query_tokens & _WHERE_WORDS and not (query_tokens - _WHERE_WORDS - _LOOKUP_FILLER)):
+        return "place_info", {"place_name": last_place, "day": None, "fields": ["address", "maps_link"]}
 
     if category and len(query_tokens - _GENERIC_NAME_WORDS_NORM) == 0:
         return "search_by_text", {"user_query": user_message}
@@ -1620,9 +2225,35 @@ def _city_drive_minutes(minutes, km):
     return max(1, int(round(max(minutes * 1.6, (km or 0) / 40 * 60))))
 
 
+_PETRA_CORE = (30.3270, 35.4440)
+
+
+def _mins_ar(mins):
+    if mins == 1:
+        return "دقيقة"
+    if mins == 2:
+        return "دقيقتين"
+    return f"{mins} دقايق" if mins <= 10 else f"{mins} دقيقة"
+
+
+def _in_petra_park(coords):
+    return bool(coords) and haversine_km(coords[0], coords[1], *_PETRA_CORE) <= 2.6 and coords[1] < 35.462
+
+
 def _apply_road_distances(origin, results, top_n=5):
     if not results:
         return results
+    if _in_petra_park(origin):
+        out = []
+        for r in results:
+            straight = r.get("distance_km")
+            if straight is None:
+                out.append({**r, "distance_type": "straight_line"})
+                continue
+            walk_km = round(max(straight, 0.05) * 1.4, 1)
+            out.append({**r, "straight_km": straight, "distance_km": walk_km,
+                        "duration_min": max(1, round(walk_km / 3.5 * 60)), "distance_type": "walk", "in_petra": True})
+        return out[:top_n]
     routes = road_distances(origin, [get_place_coords(r["name"]) or origin for r in results])
     out = []
     for r, route in zip(results, routes):
@@ -1647,13 +2278,17 @@ WALK_KMH = 4.5
 
 
 def _distance_line(r, arabic):
+    if r.get("distance_type") == "walk" and r["distance_km"] >= 1:
+        mins = r["duration_min"]
+        return (f"• {r['name']} — حوالي {r['distance_km']} كم مشي (تقريباً {mins} دقيقة)" if arabic else
+                f"• {r['name']} — about {r['distance_km']} km on foot (around {mins} min)")
     if r.get("distance_type") == "walk":
         meters = int(round(r["distance_km"] * 1000, -1))
         if meters < 100:
             return (f"• {r['name']} — جنبه مباشرة أو بنفس المبنى (أقل من دقيقتين مشي)" if arabic else
                     f"• {r['name']} — right next to it or in the same building (under 2 min walk)")
         mins = r["duration_min"]
-        mins_ar = "دقيقة" if mins == 1 else ("دقيقتين" if mins == 2 else f"{mins} دقايق")
+        mins_ar = _mins_ar(mins)
         return (f"• {r['name']} — حوالي {meters} م (تقريباً {mins_ar} مشي)" if arabic else
                 f"• {r['name']} — about {meters} m (around {mins} min walk)")
     if r.get("distance_type") == "road":
@@ -1857,7 +2492,7 @@ def is_greeting(text):
     return " ".join(words) in GREETINGS
 
 
-THANKS_RE = re.compile(r"^(شكرا|مشكور|مشكوره|يسلمو|يسلم|تسلم|يعطيك العافيه|الله يعطيك العافيه|thanks|thank you|thx|ty)\b")
+THANKS_RE = re.compile(r"^(?:(?:طيب|تمام|اوكي|ok|okay|ماشي|خلص)\s+)?(شكرا|مشكور|مشكوره|يسلمو|يسلم|تسلم|يعطيك العافيه|الله يعطيك العافيه|thanks|thank you|thx|ty)\b")
 
 
 HOW_ARE_YOU_RE = re.compile(r"^(كيفك|كيفكم|كيف حالك|كيف الحال|شو اخبارك|شلونك|كيفك اليوم|how are you|how r u|how are u)$")
@@ -1930,7 +2565,9 @@ def is_bye(text):
     return bool(BYE_RE.search(_plain_words(text)))
 
 
-MUST_SEE_RE = re.compile(r"(بتنصحني|تنصحني|بتنصح|انصحني|اقترحلي|بتقترح|شو ازور|وين ازور|شو اعمل بعمان|recommend|suggest|what should i (?:visit|see|do)|must see)")
+MUST_SEE_RE = re.compile(r"((?:شو|وين)\s+(?:ب|م)?(?:نزور|بنزور)|(?:اهم|اشهر|احسن|افضل|اجمل)\s+(?:ال)?(?:اماكن|معالم)|شو في اماكن|شو فيه اماكن|وين (?:اروح|نروح)(?=\s+[^\s؟?!.]+)|بتنصحني|تنصحني|بتنصح|انصحني|اقترحلي|بتقترح|شو ازور|وين ازور|لازم ازور|لازم نزور|شو اعمل|شو نعمل|معالم|اماكن سياحيه|"
+                         r"recommend|suggest|what should i (?:visit|see|do)|must see|what to see|things to do|places to visit|"
+                         r"sightseeing|attractions|tourist places)")
 MUST_SEE_CATS = ("اماكن أثرية", "شوارع ومناطق سياحية", "متاحف")
 
 
@@ -1940,7 +2577,79 @@ _MAAN_MUST_SEE_RE = re.compile(
     r"crusaders castle|ottoman ma.?an castle|قلعة معان")
 
 
+_MAAN_MUST_SEE_ORDER = ["الخزنة", "السيق", "الدير", "المدرج النبطي", "الأضرحة الملكية", "قصر البنت",
+                        "المعبد الكبير", "البتراء الصغيرة", "متحف البترا", "قلعة الشوبك", "قلعة معان العثمانية"]
+
+
+_COMMON_NAME_WORDS = {normalize_ar(w) for w in """
+جو الجو جديد الجديد جديده الجديده اسماء حلو حلوه طيب طيبه عيد العيد ورد الورد نسمه جمعه الجمعه سهره السهره جلسه الجلسه
+زمان الزمان هوا الهوا شمس الشمس قمر القمر ليالي سما السما احسان الاحسان روح الروح حب الحب اصحاب صحاب ناس الناس عيله
+العيله فرح الفرح رايق رايقه هادي هاديه غروب الغروب
+""".split()}
+
+
+def _drop_common_word_name_hits(names, text):
+    norm = normalize_ar(text)
+    if find_all_category_matches(norm) or exact_named_place(text) or _full_name_in_text(text):
+        return names
+    query = set()
+    for t in tokens_of(text):
+        query |= {t, strip_prefixes(t)}
+    kept = []
+    for n in names:
+        own = set()
+        for t in tokens_of(n):
+            own |= {t, strip_prefixes(t)}
+        overlap = {t for t in own & query if t not in _GENERIC_NAME_WORDS_NORM}
+        if overlap and overlap <= _COMMON_NAME_WORDS:
+            continue
+        kept.append(n)
+    return kept
+
+
+def _keep_asked_category(names, text):
+    cats = find_all_category_matches(normalize_ar(text).lower())
+    if len(cats) != 1 or not names:
+        return names
+    cat = cats[0]
+    kept = [n for n in names if cat in _categories_of(n)]
+    if len(kept) == len(names):
+        return names
+    pool = _city_df()
+    pool = pool[pool["التصنيف"].astype(str).str.contains(cat, regex=False)].copy()
+    pool["_score"] = _rating_score(pool)
+    for n in pool.sort_values("_score", ascending=False)["الاسم بالعربي"]:
+        if len(kept) >= len(names):
+            break
+        if n not in kept:
+            kept.append(n)
+    return kept
+
+
+def _maan_famous_first(names, text):
+    if get_city() != MAAN or not names or "اماكن أثرية" not in find_all_category_matches(normalize_ar(text)):
+        return names
+    hood = find_neighborhood(text)[0]
+    famous = _maan_area_highlights(hood) if hood and hood != "معان" else _maan_must_see(8)
+    if hood == "معان":
+        famous = [n for n in _maan_must_see(11) if n.startswith("قلعة معان")] + famous
+    out = famous + [n for n in names if n not in famous]
+    return out[:max(len(names), len(famous))]
+
+
+def _maan_must_see(n):
+    names = list(_city_df()["الاسم بالعربي"].astype(str))
+    out = []
+    for want in _MAAN_MUST_SEE_ORDER:
+        hit = next((x for x in names if x == want), None) or next((x for x in names if x.startswith(want)), None)
+        if hit and hit not in out:
+            out.append(hit)
+    return out[:n]
+
+
 def _must_see(n=6):
+    if get_city() == MAAN:
+        return _maan_must_see(8)
     base = _city_df()
     rows = base[base["التصنيف_قائمة"].apply(lambda cats: any(c in MUST_SEE_CATS for c in cats))]
     counts = pd.to_numeric(rows["عدد التقييمات"], errors="coerce").fillna(0)
@@ -1957,12 +2666,52 @@ _MUST_SEE_FILLER = {normalize_ar(w) for w in """
 what should i visit see do must in amman maan ma'an petra wadi musa recommend recommendation recommendations suggest suggestion places place me any some things thing
 to the a can you first time where go would please is are there best top things i'm im visiting tourist
 for day days week weekend 1 2 3 4 5 two three couple of here this today tomorrow ايام يومين يوم اسبوع
+معالم المعالم سياحيه السياحيه نزور شوبك الشوبك attractions sightseeing tourist visiting
+ع على عال عالبترا علبترا بطلع رايح رايحه رايحين ناوي ناويه بنطلع طالع طالعين اليوم بكره رح راح
+اهم اشهر احسن افضل اجمل بنزور منزور بنروح منروح بتنصحنا تنصحنا see must visit
 """.split()}
+
+
+_REFUSE_RE = re.compile(
+    r"(?<!\w)(?:(?:ما|مش|مو|لا)\s+(?:بدي|بدنا|بديش|بدك|حابب|حابه|حابين|بحب|بنحب|ابغى|ابغي|ابي|اريد)|بلاش|مابدي|مش\s+حابب"
+    r"|i\s+don'?t\s+want|i\s+do\s+not\s+want|not\s+interested\s+in|no\s+more)(?!\w)")
+
+
+def negation_reply(text, session_id, arabic):
+    norm = normalize_ar(text).lower()
+    if not _REFUSE_RE.search(norm):
+        return None
+    cats = find_all_category_matches(norm)
+    if not cats:
+        return None
+    hood, _ = find_neighborhood(text)
+    area = find_area(text)
+    where = hood or (area["name"] if area else None)
+    if not where:
+        last = _get_last_search(session_id) or {}
+        where = last.get("area")
+    _update_session(session_id, last_search={"category": None, "area": where})
+    city = city_of(NEIGHBORHOODS[where][0]) if where in NEIGHBORHOODS else get_city()
+    pool = (["مطاعم", "فنادق", "اماكن أثرية", "كافيهات", "حلويات ومخابز"] if city == MAAN else
+            ["مطاعم", "كافيهات", "حدائق", "اماكن أثرية", "مولات", "متاحف"])
+    others = [c for c in pool if c not in cats][:3]
+    if arabic:
+        short = [_CATEGORY_SHORT_AR.get(c, c) for c in cats]
+        at = f" ب{where}" if where else ""
+        ideas = "، ".join(f"«{_CATEGORY_SHORT_AR.get(c, c)}{at}»" for c in others)
+        return (f"تمام، ما رح أعرضلك {' ولا '.join(short)}{at} 👍 شو بتحب بدالها؟ مثلاً: {ideas}، "
+                f"أو اكتب «خططلي رحلة» وبرتبلك يوم كامل.")
+    at = f" in {where}" if where else ""
+    ideas = ", ".join(f"\"{_CATEGORY_EN_PLURAL.get(c, c)}{at}\"" for c in others)
+    return f"Got it, no {', '.join(_CATEGORY_EN_PLURAL.get(c, c) for c in cats)}{at} 👍 What would you like instead? e.g. {ideas}."
 
 
 def must_see_reply(text):
     norm = normalize_ar(text)
-    if not MUST_SEE_RE.search(norm) or find_all_category_matches(norm):
+    cats = set(find_all_category_matches(norm))
+    if "سياحي" in norm:
+        cats.discard("شوارع ومناطق سياحية")
+    if not MUST_SEE_RE.search(norm) or cats:
         return None
     leftover = {t for t in tokens_of(text) if t not in _MUST_SEE_FILLER and strip_prefixes(t) not in _MUST_SEE_FILLER}
     if leftover:
@@ -1971,9 +2720,14 @@ def must_see_reply(text):
     if not is_arabic(text):
         en = dict(zip(df["الاسم بالعربي"], df["الاسم بالإنجليزي"]))
         names_en = [en.get(x) if isinstance(en.get(x), str) and en.get(x) else x for x in names]
-        return (f"{CITY_LABEL_EN[get_city()]}'s most visited must-see places:\n" + "\n".join(f"• {x}" for x in names_en)
+        head_en = ("Must-see places in Petra and Ma'an:" if get_city() == MAAN else
+                   f"{CITY_LABEL_EN[get_city()]}'s most visited must-see places:")
+        return (head_en + "\n" + "\n".join(f"• {x}" for x in names_en)
                 + "\n\nFor a full day plan with route and times, say: plan a trip 🗺️"), names
-    return (f"أشهر الأماكن اللي بتستاهل زيارة ب{CITY_LABEL_AR[get_city()]}:\n" + "\n".join(f"• {x}" for x in names)
+    where = CITY_LABEL_AR[get_city()]
+    if get_city() == MAAN:
+        where = "البتراء ومعان" if re.search(r"بترا|بتراء", norm) else "محافظة معان (البتراء ووادي موسى والشوبك)"
+    return (f"أشهر الأماكن اللي بتستاهل زيارة ب{where}:\n" + "\n".join(f"• {x}" for x in names)
             + "\n\nإذا بدكم أرتبلكم يوم كامل على مزاجكم مع المسار والأوقات، اكتبوا: خططلي رحلة 🗺️"), names
 
 
@@ -1982,7 +2736,8 @@ def is_thanks(text):
     return 0 < len(words) <= 5 and bool(THANKS_RE.search(" ".join(words)))
 
 
-SESSION_FILE = os.path.join(LOG_DIR, "chatbot_sessions.json")
+SESSION_FILE = os.path.join(LOG_DIR, "chatbot_sessions.dat")
+_OLD_SESSION_FILE = os.path.join(LOG_DIR, "chatbot_sessions.json")
 SESSION_TTL_SECONDS = 6 * 3600
 SESSION_SAVE_INTERVAL = 5
 MAX_SESSIONS = 5000
@@ -1991,8 +2746,9 @@ _last_session_save = 0.0
 
 
 def _load_sessions():
+    path = SESSION_FILE if os.path.exists(SESSION_FILE) or not os.path.exists(_OLD_SESSION_FILE) else _OLD_SESSION_FILE
     try:
-        with open(SESSION_FILE, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
         now = time.time()
         return {
@@ -2050,6 +2806,10 @@ def _update_session(session_id, **fields):
 def _remember_place(session_id, place_name):
     if place_name:
         _update_session(session_id, last_place=place_name)
+
+
+_LIST_TOOLS = {"combined_search", "search_by_text", "filter_by_category", "filter_by_price", "nearby_search",
+               "nearby_to_place", "top_rated", "open_now", "free_places", "address_search", "must_see", "ask_category"}
 
 
 def _remember_results(session_id, names):
@@ -2168,7 +2928,24 @@ def _spending_text(spending, arabic):
     if spending is None or str(spending).strip() == "":
         return _UNKNOWN_AR if arabic else _UNKNOWN_EN
     text = str(spending).strip()
-    return text if arabic else _PRICE_TEXT_EN.get(text, _UNKNOWN_EN)
+    return text if arabic else _PRICE_TEXT_EN.get(text) or _spending_en(text)
+
+
+_SPEND_EN_PATTERNS = [
+    (r"^(\d+(?:\.\d+)?) دينار للأردنيين و(\d+(?:\.\d+)?) (?:دينار|دنانير) للأجانب$", r"\1 JOD for Jordanians, \2 JOD for foreigners"),
+    (r"^حوالي (\d+(?:\.\d+)?) (?:دينار|دنانير) للأردنيين$", r"About \1 JOD for Jordanians"),
+    (r"^حوالي (\d+(?:\.\d+)?) (?:دينار|دنانير) لليلة$", r"About \1 JOD per night"),
+    (r"^(?:حوالي )?(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?) (?:دينار|دنانير) للشخص$", r"About \1–\2 JOD per person"),
+    (r"^حوالي (\d+(?:\.\d+)?) (?:دينار|دنانير) للشخص$", r"About \1 JOD per person"),
+    (r"^لا يوجد$", "None"),
+]
+
+
+def _spending_en(text):
+    for pattern, repl in _SPEND_EN_PATTERNS:
+        if re.match(pattern, text):
+            return re.sub(pattern, repl, text)
+    return _UNKNOWN_EN
 
 
 def format_price_info(card, arabic=True, compact=False):
@@ -2215,6 +2992,10 @@ def format_price_info(card, arabic=True, compact=False):
             lines.append(f"• General price level: {_PRICE_LEVELS_EN.get(level, level)}")
         if fee == "Free":
             lines.append("• Free entry does not mean a free visit: total spending depends on purchases/activities.")
+        if _petra_park(card.get("name_ar") or ""):
+            lines.append("• Part of Petra Archaeological Park. One-day ticket: 1 JOD for Jordanians, 30 JOD for Arab visitors, "
+                         "50 JOD for foreign tourists; children under 12 free. Hours: winter 6:30 AM – 5:00 PM, "
+                         "summer 6:00 AM – 6:00 PM.")
         lines.append("• Prices are approximate and may vary.")
     return "\n".join(lines)
 
@@ -2231,9 +3012,22 @@ def _names_with_prices(names, arabic):
     return out
 
 
+def _maan_about(name):
+    rows = df[df["الاسم بالعربي"] == name]
+    if rows.empty or float(rows.iloc[0]["Latitude"]) >= MAAN_LAT_MAX:
+        return None
+    desc = str(rows.iloc[0].get("Description") or "")
+    if not desc or "مكان ضمن تصنيف" in desc or re.search(r"فندق .* في ", desc):
+        return None
+    return "ℹ️ " + desc
+
+
 def format_place_card(card, day=None, day_hours=None, arabic=True, fields=None, week_hours=None):
     labels = FIELD_LABELS_AR if arabic else FIELD_LABELS_EN
     lines = [card["name_ar"] if arabic else (card.get("name_en") or card["name_ar"])]
+    about = _maan_about(card["name_ar"]) if arabic and fields is None else None
+    if about:
+        lines.append(about)
     for field, label in labels.items():
         if fields is not None and field not in fields:
             continue
@@ -2448,7 +3242,8 @@ def unknown_area_reply(user_message, session_id, arabic, debug_info):
     if not category or not phrase:
         return None
     if (find_neighborhood(phrase)[0] or find_neighborhood(user_message)[0] or find_area(phrase)
-            or _full_name_in_text(phrase) or _OUTSIDE_AMMAN_RE.search(phrase)
+            or _full_name_in_text(phrase) or _OUTSIDE_AMMAN_RE.search(phrase) or mentioned_city(phrase)
+            or normalize_ar(phrase).lower().strip() in {"عمان", "الاردن", "jordan", "amman", "the city", "town"}
             or (not set(phrase.split()) & _AREA_KIND_WORDS
                 and (find_place_match(tokens_of(phrase), phrase) or place_candidates(phrase)))
             or find_all_category_matches(phrase)):
@@ -2627,9 +3422,27 @@ def _bare_area(user_message):
     if not hood:
         return None
     hood_tokens = {strip_prefixes(t) for t in re.findall(r"\w+", normalize_ar(hood))}
-    rest = [t for t in tokens if strip_prefixes(t) not in hood_tokens and t not in _AREA_FILLER
-            and strip_prefixes(t) not in _AREA_FILLER]
+    hood_tokens |= {t for t in re.findall(r"\w+", normalize_ar(hood))}
+    filler = _AREA_FILLER | (_MAAN_AREA_FILLER if NEIGHBORHOODS.get(hood, (99,))[0] < MAAN_LAT_MAX else set())
+    rest = [t for t in tokens if strip_prefixes(t) not in hood_tokens and t not in filler
+            and strip_prefixes(t) not in filler and t[1:] not in hood_tokens]
     return hood if not rest else None
+
+
+_MAAN_AREA_FILLER = {"شو", "اشي", "شي", "فيها", "فيه", "بتنصح", "بتنصحني", "what", "is", "there", "to", "do", "عن",
+                     "احكيلي", "حكيلي", "نروح", "بنروح", "اروح", "بروح", "رايح", "رايحين", "منيح", "حلو", "الها"}
+
+
+def _maan_area_highlights(hood):
+    centre = NEIGHBORHOODS.get(hood)
+    if not centre or centre[0] >= MAAN_LAT_MAX:
+        return []
+    out = []
+    for name in _maan_must_see(11):
+        coords = get_place_coords(name)
+        if coords and haversine_km(centre[0], centre[1], coords[0], coords[1]) <= 4.5:
+            out.append(name)
+    return out[:6]
 
 
 def _carry_over(user_message, session_id):
@@ -2640,16 +3453,78 @@ def _carry_over(user_message, session_id):
     last = _get_last_search(session_id)
     if not last:
         return None
+    if _REFUSE_RE.search(normalize_ar(user_message).lower()) or _out_of_scope_reply(user_message, True):
+        return None
+    said_city = mentioned_city(user_message)
     norm = normalize_ar(user_message)
     cat_now = find_category_match(norm.lower())
     hood, _ = find_neighborhood(user_message)
+    if not hood and re.match(r"\s*و\S", user_message):
+        hood, _ = find_neighborhood(re.sub(r"^\s*و", "", user_message))
     area = find_area(user_message)
     area_now = hood or (area["name"] if area else None)
+    if area_now in ("معان", "عمان") and _bare_city(user_message):
+        area_now = None
     if area_now and not cat_now and last.get("category"):
         return f"{last['category']} في {area_now}"
+    if said_city and not area_now and not cat_now and last.get("category") and _bare_city(user_message):
+        return f"{last['category']} {'بمعان' if said_city == MAAN else 'بعمان'}"
+    if said_city:
+        return None
     if cat_now and not area_now and last.get("area"):
         return f"{cat_now} في {last['area']}"
     return None
+
+
+_BARE_CITY_FILLER = {"و", "طيب", "اماكن", "مكان", "اشي", "شي", "في", "ب", "بدي", "شو", "عن", "ايش", "هلا", "طب", "اوكي",
+                     "ok", "places", "in", "what", "about", "and"}
+
+
+def _bare_city(user_message):
+    city = mentioned_city(user_message)
+    if not city:
+        return None
+    words = [strip_prefixes(w) if not w.startswith("ب") else w[1:] for w in re.findall(r"\w+", normalize_ar(user_message).lower())]
+    words = [re.sub(r"^و", "", w) if w not in ("و",) and w[1:] in ("عمان", "معان", "بعمان", "بمعان") else w for w in words]
+    rest = [w for w in words if w not in _BARE_CITY_FILLER and w not in ("عمان", "معان", "بعمان", "بمعان", "amman", "maan", "ma'an")]
+    return city if not rest else None
+
+
+def _maan_town(name, arabic=True):
+    card = get_place_card(name) or {}
+    parts = [p.strip() for p in str(card.get("address") or "").split("،")]
+    town = next((p for p in parts if p and not re.match(r"(?:شارع|الشارع|الطريق|محافظة)", p)), "")
+    if not town or normalize_ar(town) in normalize_ar(name):
+        return ""
+    if town == "البتراء" and "البتراء" in name:
+        return ""
+    return town if arabic else _MAAN_EN_WORDS.get(town, town)
+
+
+def _empty_combined_reply(tool_args, arabic):
+    cat, area = tool_args.get("category"), tool_args.get("neighborhood")
+    if not cat:
+        return ("ما لقيت أماكن بتطابق كل الشروط اللي طلبتها 🙏 جرّب تغيّر المنطقة أو السعر أو اليوم." if arabic else
+                "I couldn't find places matching all of those filters 🙏 Try another area, price or day.")
+    short = _CATEGORY_SHORT_AR.get(cat, _SHORT_CAT.get(cat, cat))
+    city = city_of(NEIGHBORHOODS[area][0]) if area in NEIGHBORHOODS else get_city()
+    in_city = (df["Latitude"] < MAAN_LAT_MAX) if city == MAAN else (df["Latitude"] >= MAAN_LAT_MAX)
+    has_city = bool((df[in_city]["التصنيف"].astype(str).str.contains(cat, regex=False)).any())
+    pool = (["مطاعم", "فنادق", "اماكن أثرية", "كافيهات"] if city == MAAN else ["مطاعم", "كافيهات", "حدائق", "مولات"])
+    others = [c for c in pool if c != cat][:3]
+    where = area or (CITY_LABEL_AR[city] if arabic else CITY_LABEL_EN[city])
+    if arabic:
+        ideas = "، ".join(f"«{_CATEGORY_SHORT_AR.get(c, c)} ب{where}»" for c in others)
+        if not has_city:
+            gov = "بمحافظة معان" if city == MAAN else "بعمّان"
+            return f"ما في {short} {gov} بالبيانات اللي عندي 🙏 بتقدر تسألني مثلاً عن {ideas}."
+        extra = f" بتقدر تجرّب منطقة ثانية بنفس المدينة، أو تسألني عن {ideas}."
+        return f"ما عندي {short} مسجّلة ب{where} أو قريب منها 🙏{extra}"
+    cat_en = _CATEGORY_EN_PLURAL.get(cat, cat)
+    ideas = ", ".join(f"\"{_CATEGORY_EN_PLURAL.get(c, c)} in {where}\"" for c in others)
+    if not has_city:
+        return f"There are no {cat_en} in {CITY_LABEL_EN[city]} in my data 🙏 You could ask about {ideas}."
+    return f"I have no {cat_en} registered in or near {where} 🙏 Try another area, or ask about {ideas}."
 
 
 def _combined_reply(tool_args, user_message, session_id, arabic, debug_info):
@@ -2660,15 +3535,59 @@ def _combined_reply(tool_args, user_message, session_id, arabic, debug_info):
         neighborhood=tool_args.get("neighborhood"), day=tool_args.get("day"),
         strict_area=tool_args.get("strict_area", False),
     )
-    debug_info["tool_result"] = result
     names = result["names"]
+    if (names and tool_args.get("category") == "اماكن أثرية" and not tool_args.get("day")
+            and not tool_args.get("price_level")):
+        names = _maan_famous_first(names, user_message)
+        result = {**result, "names": names}
+    debug_info["tool_result"] = result
+    unrated_best = False
+    if names and _SUPERLATIVE_RE.search(normalize_ar(user_message).lower()):
+        rows = df[df["الاسم بالعربي"].isin(names)]
+        hood_c = NEIGHBORHOODS.get(tool_args.get("neighborhood") or "")
+        if not (_rating_score(rows) >= 0).any() and hood_c and tool_args.get("category") not in (None, "فنادق"):
+            cat = tool_args["category"]
+            pool = _city_df()
+            pool = pool[pool["التصنيف_قائمة"].apply(lambda cs: cat in cs)]
+            rated = pd.to_numeric(pool["التقييم"], errors="coerce")
+            pool = pool[rated.notna()]
+            if not pool.empty:
+                dist = pool.apply(lambda r: haversine_km(hood_c[0], hood_c[1], float(r["Latitude"]), float(r["Longitude"])), axis=1)
+                pool = pool[dist <= 3.0]
+            if not pool.empty:
+                order = pool.assign(_s=_rating_score(pool)).sort_values("_s", ascending=False)
+                best = list(order["الاسم بالعربي"].head(5))
+                _remember_results(session_id, best)
+                _remember_if_single(session_id, best)
+                debug_info["places"] = _places_payload(best)
+                debug_info["tool_result"] = {**result, "names": best, "nearby_rated": True}
+                hood = tool_args["neighborhood"]
+                lines = []
+                for n in best:
+                    sm = get_place_summary(n) or {}
+                    km = haversine_km(hood_c[0], hood_c[1], float(sm.get("latitude")), float(sm.get("longitude")))
+                    label = n if arabic else (sm.get("name_en") or n)
+                    lines.append(f"• {label} — {sm.get('rating')}/5 ({int(sm.get('rating_count') or 0):,}) · "
+                                 + (f"{km:.1f} كم عن {hood}" if arabic else f"{km:.1f} km from {hood}"))
+                if arabic:
+                    head = (f"الأماكن المسجلة جوّا {hood} نفسها ما إلها تقييمات بالبيانات، فهاي أعلى {cat} تقييماً قريبة منها (لحد 3 كم):")
+                    tail = "وإذا بدك اللي جوّا " + hood + " بالزبط، احكيلي «" + cat + " ب" + hood + "»."
+                else:
+                    head = f"The places inside {hood} itself have no ratings in my data, so here are the top-rated nearby (within 3 km):"
+                    tail = ""
+                return "\n".join([head] + lines + ([tail] if tail else [])), debug_info
+        if not (_rating_score(rows) >= 0).any():
+            unrated_best = True
+            if tool_args.get("category") == "فنادق":
+                level = dict(zip(rows["الاسم بالعربي"], pd.to_numeric(rows["مستوى السعر"], errors="coerce").fillna(0)))
+                names = sorted(names, key=lambda n: -level.get(n, 0))
+                result = {**result, "names": names}
+                debug_info["tool_result"] = result
+            _remember_results(session_id, names)
     _remember_if_single(session_id, names)
     debug_info["places"] = _places_payload(names)
     if not names:
-        return (
-            "لم يتم العثور على أماكن تطابق جميع الشروط المطلوبة." if arabic
-            else "Could not find places matching all the filters."
-        ), debug_info
+        return _empty_combined_reply(tool_args, arabic), debug_info
 
     parts_ar, parts_en = [], []
     if tool_args.get("category"):
@@ -2708,13 +3627,32 @@ def _combined_reply(tool_args, user_message, session_id, arabic, debug_info):
     asks_price = bool(tool_args.get("price_level")) or any(
         normalize_ar(t) in normalize_ar(user_message) for t in PRICE_QUESTION_TRIGGERS)
     shown = _names_with_prices(names, arabic) if asks_price else names
+    if area_label == "معان" and not result.get("outside_area"):
+        centre = NEIGHBORHOODS.get("معان")
+        far = [n for n in names if (get_place_coords(n) and haversine_km(centre[0], centre[1], *get_place_coords(n)) > 8)]
+        if far:
+            shown = [s_ + (f" ({_maan_town(n, arabic)})" if n in far and _maan_town(n, arabic) else "")
+                     for n, s_ in zip(names, shown)]
+            near_count = len(names) - len(far)
+            intro_ar = intro_ar.replace("في معان ومحيطها", "بمحافظة معان" + ("، واللي بمدينة معان أول" if near_count else ""))
+            intro_en = intro_en.replace("in/around معان", "in Ma'an governorate")
     lines = [intro_ar if arabic else intro_en] + [f"• {n}" for n in shown]
     if asks_price:
         lines.append(PRICES_VARY_AR if arabic else PRICES_VARY_EN)
+    if unrated_best:
+        hotels = tool_args.get("category") == "فنادق"
+        lines.insert(0, ("ما عندي تقييمات لهالأماكن بالبيانات، فما بقدر أحكيلك مين الأفضل بالتقييم"
+                         + ("؛ رتبتلك الفنادق من الأفخم للأرخص حسب مستوى السعر." if hotels else ". هاي الخيارات المسجلة، "
+                            "وبتقدر تشوف آراء الزوار من رابط خرائط Google لكل مكان."))
+                        if arabic else
+                        ("I don't have ratings for these places, so I can't rank them by rating"
+                         + ("; hotels are sorted from most to least upscale by price level." if hotels else
+                            ". Here are the registered options; check visitor reviews on each place's Google Maps link.")))
     return "\n".join(lines) + note, debug_info
 
 
-_NEAR_ME_RE = re.compile(r"(?<!\w)(?:قريب مني|قريبه مني|قريبين مني|قريبة مني|جنبي|حواليني|حوالي هون|بمنطقتي|عندي هون|"
+_NEAR_ME_RE = re.compile(r"(?<!\w)(?:قريب مني|قريبه مني|قريبين مني|قريبة مني|قريب علي|قريبه علي|قريبين علي|"
+                         r"قريب عليا|قريبه عليا|قريب عليي|حولي|حواليا|جنبي|حواليني|حوالي هون|بمنطقتي|عندي هون|لعندي|لعندنا|قريب لعندي|"
                          r"near me|nearby me|close to me|around me|near my location)(?!\w)")
 _PRAYER_TIME_RE = re.compile(r"(?<!\w)(?:وقت صلاه|وقت الصلاه|موعد صلاه|موعد الصلاه|مواقيت الصلاه|اوقات الصلاه|امتى بيأذن|"
                              r"امتى بأذن|متى الاذان|امتى الاذان|وقت الاذان|prayer times?|azan time|adhan)(?!\w)")
@@ -2726,9 +3664,27 @@ _SHORT_CAT = {"مساجد و اماكن دينية": "مساجد", "اماكن �
               "مراكز ثقافية ومعارض": "مراكز ثقافية"}
 
 
+_NEAREST_RE = re.compile(r"^(?:شو|وين|بدي|اعطيني|عطيني)?\s*(?:اقرب|nearest|closest)\s+(\w+(?:\s+\w+){0,2}?)(?:\s+(?:لعندي|عندي|الي|علي|لالي|مني|لي|لموقعي|to me))?\s*$")
+
+
+def _nearby_in_city(lat, lng, category, top_n=10):
+    city = city_of(lat)
+    out = []
+    for r in find_nearby_places_by_coords(lat, lng, category=category, top_n=400):
+        summary = get_place_summary(r["name"]) or {}
+        if summary.get("latitude") is not None and city_of(summary["latitude"]) == city:
+            out.append(r)
+            if len(out) >= top_n:
+                break
+    return out
+
+
 def _near_me_reply(user_message, location, arabic, debug_info, session_id):
     norm = normalize_ar(user_message).lower()
-    if not _NEAR_ME_RE.search(norm):
+    nearest = _NEAREST_RE.match(norm.strip(" ؟?!."))
+    trailing_near = re.search(r"(?:^|\s)(?:قريب|قريبه|قريبين|nearby)\s*[؟?!.]*\s*$", norm)
+    if not _NEAR_ME_RE.search(norm) and not ((nearest or trailing_near) and location and find_category_match(norm)
+                                             and not find_neighborhood(user_message)[0]):
         return None
     category = find_category_match(norm)
     label = f" ({category})" if category else ""
@@ -2737,7 +3693,11 @@ def _near_me_reply(user_message, location, arabic, debug_info, session_id):
                  f"أو اكتبوا اسم المنطقة (مثلاً: {_SHORT_CAT.get(category, category) or 'مطاعم'} قريبة من الشميساني).") if arabic else
                 (f"To find the nearest places{label} to you, share your location 📍 "
                  f"or tell me the area (e.g. {category or 'restaurants'} near Shmeisani)."))
-    results = find_nearby_places_by_coords(location[0], location[1], category=category, top_n=10)
+    results = _nearby_in_city(location[0], location[1], category, top_n=10)
+    if not results and category:
+        debug_info["tool_used"] = "nearby_search"
+        set_city(city_of(location[0]))
+        return _empty_combined_reply({"category": category, "neighborhood": None}, arabic)
     results = _apply_road_distances(tuple(location), results, top_n=5)
     debug_info["tool_used"] = "nearby_search"
     debug_info["tool_result"] = {"results": results}
@@ -2754,11 +3714,11 @@ def _near_me_reply(user_message, location, arabic, debug_info, session_id):
 
 
 _DIRECTIONS_RE = re.compile(
-    r"(?<!\w)(?:مسار|المسار|اتجاهات|الاتجاهات|طريق الوصول|طريقه الوصول|وصلني|وصلنا|ودني|ودينا|خذني|"
+    r"(?<!\w)(?:مسار|المسار|اتجاهات|الاتجاهات|طريق الوصول|طريقه الوصول|وصلني|وصلنا|ودني|ودينا|وديني|وصليني|خذني|خدني|خذيني|"
     r"(?:الطريق|طريق)(?=\s+(?:ل|على|علي|الى|الي|عل))|"
-    r"(?:كيف|شلون|من وين)\s+(?:\w+\s+){0,2}?(?:اروح|اوصل|بروح|بوصل|نروح|نوصل|يروح|يوصل|بتروح|بتوصل|اطلع)|"
+    r"(?:كيف|شلون|من وين)\s+(?:\w+\s+){0,2}?(?:اروح|اوصل|بروح|بوصل|نروح|نوصل|يروح|يوصل|بتروح|بتوصل|اطلع)(?:ه|ها|له|لها)?|"
     r"directions?|route to|navigate to|take me to|how (?:do|can|would) (?:i|we) get|how to get|way to)(?!\w)")
-_DIR_PRONOUN_RE = re.compile(r"(?<!\w)(?:عليه|عليها|اله|الها|له|لها|لهناك|هناك|لعنده|لعندها|it|there)(?!\w)")
+_DIR_PRONOUN_RE = re.compile(r"(?<!\w)(?:بوصله|بوصلها|اوصله|اوصلها|نوصله|نوصلها|بروحله|اروحله|عليه|عليها|اله|الها|له|لها|لهناك|هناك|لعنده|لعندها|it|there)(?!\w)")
 
 
 def _directions_url(lat, lng, place_id=None, origin=None):
@@ -2772,10 +3732,18 @@ def _directions_url(lat, lng, place_id=None, origin=None):
 
 def _directions_reply(user_message, session_id, last_place, location, arabic, debug_info):
     norm = normalize_ar(user_message).lower()
-    if not _DIRECTIONS_RE.search(norm) or re.search(r"(?<!\w)(?:ال)?رحل(?:ه|ات)?(?!\w)|\btrip\b", norm):
+    go_to_named = (re.search(r"(?<!\w)(?:بدي|بدنا|حابب|حابه|ودي)\s+(?:اروح|نروح|اوصل|نوصل|اطلع|نطلع)\s+(?:على|علي|عل|ع|ل|لل|الى|الي)?", norm)
+                   and (exact_named_place(user_message) or _full_name_in_text(user_message))
+                   and not find_all_category_matches(normalize_ar(user_message).replace(
+                       normalize_ar(exact_named_place(user_message) or _full_name_in_text(user_message) or ""), " ")))
+    if (not _DIRECTIONS_RE.search(norm) and not go_to_named) or re.search(r"(?<!\w)(?:ال)?رحل(?:ه|ات)?(?!\w)|\btrip\b", norm):
         return None
     place = find_place_match(tokens_of(user_message), user_message)
     area_name, area_coords = find_neighborhood(user_message)
+    last_results = (SESSION_STATE.get(session_id) or {}).get("last_results")
+    ordinal = _ordinal_pick(user_message, last_results) if last_results and not exact_named_place(user_message) else None
+    if ordinal:
+        place, area_name, area_coords = ordinal, None, None
     if place and area_name and normalize_ar(area_name) in norm and _place_coverage(place, tokens_of(user_message)) < 0.99:
         place = None
     if not place and not area_name and last_place and (_DIR_PRONOUN_RE.search(norm) or len(norm.split()) <= 6):
@@ -2799,6 +3767,17 @@ def _directions_reply(user_message, session_id, last_place, location, arabic, de
         several = _ambiguous_place_reply(user_message, session_id, location, arabic, debug_info, directions=True)
         if several:
             return several
+        if re.search(r"بترا|بتراء|petra", norm):
+            url = _directions_url(_PETRA_GATE[0], _PETRA_GATE[1], None, location)
+            debug_info["tool_args"] = {"neighborhood": "البتراء"}
+            debug_info["maps_url"] = url
+            if arabic:
+                start = "من موقعك الحالي" if location else "من مكانك (خرائط Google بتاخد موقعك من جهازك)"
+                return (f"🧭 المسار لمدخل البتراء (مركز الزوار) {start}:\n{url}\n"
+                        "افتح الرابط واختار طريقة التنقل وبتطلعلك الاتجاهات خطوة بخطوة. من عمّان الطريق حوالي 3 ساعات بالسيارة.")
+            start = "from your current location" if location else "from where you are (Google Maps uses your device location)"
+            return (f"🧭 Route to the Petra entrance (Visitor Centre) {start}:\n{url}\n"
+                    "Open the link and pick how you'll travel. From Amman it's about 3 hours by car.")
         return (("لوين بدك تروح؟ اكتبلي اسم المكان أو المنطقة (مثلاً: كيف اروح على مطعم جبران) وبعطيك رابط المسار على خرائط Google 🧭")
                 if arabic else
                 ("Where do you want to go? Tell me the place or area (e.g. directions to Jubran Restaurant) and I'll send the Google Maps route 🧭"))
@@ -2812,21 +3791,371 @@ def _directions_reply(user_message, session_id, last_place, location, arabic, de
             "Open the link and pick how you'll travel (car, walking or transit) for turn-by-turn directions.")
 
 
+_PETRA_GATE = (30.3224, 35.4680)
+_BARE_PRICE_RE = re.compile(r"تكلف|كلف|سعر|اسعار|مصروف|حساب|الاكل|غالي|غاليه|رخيص|رخيصه|سعره|سعرها|اسعاره|اسعارها|بكلف|بيكلف|مكلف|expensive|cheap|pricey")
+_BARE_ATTR_RE = re.compile(r"(?:طيب\s+|و\s*)?(?:هو\s+|هي\s+)?(?:(?:كم|قديش|بكم|اديش)\s+)?(?:ال)?(?:تكلفه|تكلفته|تكلفتها|كلفته|كلفه|"
+                           r"سعر|اسعار|مصروف|حساب|الاكل)(?:\s+(?:للشخص|للفرد|للعيله|لعيله|لشخصين|تقريبا|فيه|فيها|هناك))*|"
+                           r"(?:(?:كم|قديش|بكم|اديش)\s+)?(?:بكلف|بيكلف|بتكلف|تكلف)(?:\s+(?:للشخص|للفرد|للعيله|لعيله|لشخصين|تقريبا))*|"
+                           r"(?:غالي|غاليه|رخيص|رخيصه|سعره|سعرها|اسعاره|اسعارها|قديش بكلف|بكلف|بيكلف|مكلف|"
+                           r"حلو|حلوه|منيح|منيحه|مزبوط|بستاهل|يستاهل|بيستاهل|is it expensive|is it cheap|is it good|any good|worth it)")
+_IDEA_TIME = r"(?:بالعيد|العيد|بالعطله|العطله|بالويكند|الويكند|ويكند|اليوم|الليله|بكره|هالويكند|يوم الجمعه|الجمعه|بالاجازه|الاجازه|بالشتا|بالشتاء|بالصيف|بالبرد)"
+_IDEAS_RE = re.compile(
+    r"(?<!\w)(?:مليت|مليانه|زهقت|زهقان|زهقانه|زهقانين|زهقنا|طفشان|طفشانه|طفشت|طفشنا|ملل|ملانه|ملان|"
+    r"(?:ي|ت|بي|بت|ا|ن|بن)?غير(?:لي|لنا)?\s+جو|تغيير\s+جو|"
+    r"شو\s+(?:اعمل|نعمل|اسوي|نسوي)\s+(?:اليوم|هلا|هلأ|هسا|الليله|بالويكند|بالعطله)|"
+    r"(?:وين|لوين)\s+(?:اطلع|نطلع|اروح|نروح)\s+" + _IDEA_TIME + r"|"
+    r"وين\s+(?:الناس|العالم|الشباب)\s+(?:بتطلع|بيطلعوا|بطلعوا|بتروح|بيروحوا|بروحوا)|"
+    r"(?:فكره|افكار|اقتراح|اقتراحات)\s+(?:ل|عن\s+)?(?:طلعه|طلعات|لطلعه|لطلعات|مشوار|مشاوير)|"
+    r"(?:مش|ما|مو)\s*(?:عارف|عارفه|عارفين|بعرف|بعرفش|بنعرف)\s+(?:وين|لوين|شو)|محتار(?:ه|ين)?\s+(?:وين|لوين|شو)|"
+    r"(?:اشي|شي|اشياء)\s+(?:حلو\s+|حلوه\s+)?(?:نعمله|اعمله|نسويه|اسويه|نعملها|نطلعله)|"
+    r"bored|nothing to do|what (?:to|can i|should i|should we) do today|date ideas?|"
+    r"where (?:do|would) (?:the )?locals (?:hang ?out|go)|hang ?out spots?|where (?:do|does) (?:people|everyone) (?:usually )?go)(?!\w)")
+_CHEAP_IDEA_RE = re.compile(r"(?<!\w)(?:رخيص|رخيصه|رخاص|ببلاش|مجاني|مجانيه|مجانا|بدون مصاري|ميزانيه قليله|على قد الحال|cheap|budget|free)(?!\w)")
+_WINTER_RE = re.compile(r"(?<!\w)(?:بالشتا|بالشتاء|الشتا|الشتاء|شتويه|شتوي|بالبرد|البرد|ماطره|بالمطر|winter|rainy|cold day)(?!\w)")
+_WINTER_ASK_RE = re.compile(r"(?<!\w)(?:وين|لوين|اطلع|نطلع|اروح|نروح|اماكن|مكان|طلعه|where|places|go|ideas)(?!\w)")
+_SEA_RE = re.compile(r"(?<!\w)(?:بحر|البحر|عالبحر|للبحر|بالبحر|شط|الشط|عالشط|شاطئ|شاطي|الشاطئ|الشاطي|بلاج|beach|sea|seaside)(?!\w)")
+_GIFT_RE = re.compile(r"(?<!\w)(?:هديه|هدايا|هديتي|تذكار|تذكارات|سوفنير|gifts?|souvenirs?)(?!\w)")
+_PRAY_RE = re.compile(r"(?<!\w)(?:اصلي|نصلي|بصلي|منصلي|بدي اصلي|صلاه الجمعه|اصلي الجمعه|نصلي الجمعه|اصلي العيد|صلاه العيد|اصلي التراويح|"
+                      r"صلاه التراويح|التراويح|pray|praying|friday prayer)(?!\w)")
+_BEST_IN_CITY_RE = re.compile(r"(?<!\w)(?:احسن|افضل|اهم|اشهر|اجمل|best|top)\s+(?:اشي|شي|اشياء|اماكن|مكان|معالم|thing|things|places?)(?!\w)")
+_ACK_RE = re.compile(r"(?:طيب|تمام|ماشي|اوكي|اوكيه|اوك|اوكي تمام|طيب تمام|تمام تمام|ماشي الحال|حسنا|زاكي|ممتاز|عظيم|ok|okay|okk|k|alright|cool|fine|great)")
+_DISH_INFO_RE = re.compile(
+    r"(?<!\w)(?:(?:(?:ال)?اكلات|(?:ال)?اكله|(?:ال)?اطباق|(?:ال)?اكل)\s+(?:ال)?(?:مشهوره|شعبيه|اردنيه|تقليديه|الاردنيه|الشعبيه|المشهوره)|"
+    r"شو\s+(?:بوكلوا|بياكلوا|بناكل|اشهر\s+اكله)|famous (?:food|dishes)|traditional (?:food|dishes)|jordanian (?:food|dishes)|local (?:food|dishes)|what to eat)(?!\w)")
+_TRANSIT_RE = re.compile(r"(?<!\w)(?:باص|باصات|الباص|الباصات|بالباص|مواصلات|المواصلات|بالمواصلات|سرفيس|سرفيسات|السرفيس|كوستر|"
+                         r"bus|buses|public transport|transit|shuttle)(?!\w)")
+_AMENITY_ONLY_RE = re.compile(r"(?<!\w)(?:نت|النت|انترنت|الانترنت|واي فاي|الواي فاي|وايفاي|wifi|wi-fi|internet|مكيف|مكيفه|تكييف|مكيفات|"
+                              r"تدفئه|مدفا|مدفأ|مواقف|موقف سيارات|باركينج|parking|air.?condition(?:ed|ing)?|heated)(?!\w)")
+_ELDER_RE = re.compile(r"(?<!\w)(?:ل|و|ب)?(?:كبار السن|كبار بالسن|كبير بالسن|كبيره بالسن|للختياريه|ختيار|ختياريه|الختياريه|لجدي|لجدتي|لستي|لسيدي|"
+                       r"جدي وستي|elderly|seniors?|old people|grandparents?)(?!\w)")
+_HISTORY_RE = re.compile(r"(?<!\w)(?:شو|ما|ايش|احكيلي عن|احكيلي|بدي اعرف|اعطيني)\s+(?:هو\s+)?تاريخ\s+(.+)|history of\s+(.+)")
+_OUT_OF_AMMAN_RE = re.compile(r"(?<!\w)(?:برا|بره|برات|خارج|outside(?: of)?)\s+(?:ال)?(?:عمان|amman)(?!\w)")
+_SHISHA_RE = re.compile(r"(?<!\w)(?:شيشه|الشيشه|ارجيله|الارجيله|اركيله|الاركيله|نرجيله|hookah|shisha|argileh?)(?!\w)")
+_TRIP_OFFER_AR = "وإذا حابب، بقدر أرتبلك رحلة كاملة خطوة بخطوة (اكتبلي: خططلي رحلة)، أو احكيلي نوع المكان أو المنطقة اللي بتفضلها."
+_TRIP_OFFER_EN = "If you like, I can plan a full trip step by step (type: plan a trip), or tell me a place type or area."
+
+
+def _top_in_cats(cats, per_cat, coords=None, radius_km=3.0, exclude=()):
+    base = df if coords else _city_df()
+    out = []
+    for cat, n in zip(cats, per_cat):
+        rows = base[base["التصنيف_قائمة"].apply(lambda cs: cat in cs and not any(x in cs for x in exclude))]
+        if coords and not rows.empty:
+            dist = rows.apply(lambda r: haversine_km(coords[0], coords[1], float(r["Latitude"]), float(r["Longitude"])), axis=1)
+            rows = rows[dist <= radius_km]
+        counts = pd.to_numeric(rows["عدد التقييمات"], errors="coerce").fillna(0)
+        picked = [x for x in rows.assign(_n=counts).sort_values("_n", ascending=False, kind="stable")["الاسم بالعربي"]
+                  if x not in out][:n]
+        out.extend(picked)
+    return out
+
+
+_CHEAP_PLACES_RE = re.compile(
+    r"(?<!\w)(?:ارخص|الارخص|رخيص|رخيصه|رخاص|الرخيصه|بدون مصاري|بدون فلوس|بسعر قليل|بسعر رخيص|باسعار رخيصه|"
+    r"اسعار رخيصه|اسعارها رخيصه|عل[ىي] قد الحال|ميزانيه قليله|ميزانيتها قليله|(?:مش|مو|ما)\s+(?:غالي|غاليه|غاليين|مكلف|مكلفه)|cheap|cheapest|budget|inexpensive|affordable|low cost)(?!\w)")
+_CHEAP_TARGET_RE = re.compile(r"(?<!\w)(?:اماكن|الاماكن|مكان|طلعه|طلعات|اشي|شي|اشياء|نروح|اروح|نطلع|اطلع|places|place|spots|things|outing|ideas?|go)(?!\w)")
+_CHEAP_SKIP_CATS = ("مساجد و اماكن دينية", "فنادق", "نوادي رياضية")
+
+
+def _cheap_places(coords=None, radius_km=2.0, top_n=8):
+    base = df if coords else _city_df()
+    rows = base[base["التصنيف_قائمة"].apply(lambda cs: not any(c in _CHEAP_SKIP_CATS for c in cs))]
+    fee = rows["رسوم الدخول (دينار)"].astype(str).str.strip().isin(["مجاني", "0", "0.0"])
+    level = pd.to_numeric(rows["مستوى السعر"], errors="coerce")
+    rows = rows[fee | (level == 1)]
+    if coords and not rows.empty:
+        dist = rows.apply(lambda r: haversine_km(coords[0], coords[1], float(r["Latitude"]), float(r["Longitude"])), axis=1)
+        rows = rows[dist <= radius_km]
+    if rows.empty:
+        return []
+    free = rows["رسوم الدخول (دينار)"].astype(str).str.strip().isin(["مجاني", "0", "0.0"]).astype(int)
+    count = pd.to_numeric(rows["عدد التقييمات"], errors="coerce").fillna(0)
+    ordered = rows.assign(_f=free, _n=count).sort_values(["_f", "_n"], ascending=False, kind="stable")
+    groups = {}
+    for name, cats in zip(ordered["الاسم بالعربي"], ordered["التصنيف_قائمة"]):
+        groups.setdefault(cats[0] if cats else "", []).append(name)
+    out = []
+    while len(out) < top_n and any(groups.values()):
+        for key in list(groups):
+            if groups[key] and len(out) < top_n:
+                out.append(groups[key].pop(0))
+    return out
+
+
+def _list_reply(session_id, debug_info, head, names, tail, arabic, rule):
+    debug_info["tool_used"] = "search_by_text"
+    debug_info["tool_args"] = {"user_query": rule}
+    debug_info["places"] = _places_payload(names)
+    _update_session(session_id, last_results=list(names)[:10])
+    if names:
+        _remember_place(session_id, names[0])
+    if arabic:
+        lines = [f"• {n}" for n in names]
+    else:
+        en = dict(zip(df["الاسم بالعربي"], df["الاسم بالإنجليزي"]))
+        lines = [f"• {en.get(n) if isinstance(en.get(n), str) and en.get(n) else n}" for n in names]
+    return head + ("\n" + "\n".join(lines) if lines else "") + ("\n" + tail if tail else "")
+
+
+def general_intent_reply(user_message, session_id, location, last_place, arabic, debug_info):
+    norm = normalize_ar(user_message).lower()
+    plain = re.sub(r"[^\w\s]", " ", norm).strip()
+    if last_place and _BARE_ATTR_RE.fullmatch(re.sub(r"\s+", " ", plain)):
+        return None, ("قديش اسعار " if arabic else "prices of ") + last_place if _BARE_PRICE_RE.search(plain) else \
+            (("كم تقييم " if arabic else "rating of ") + last_place)
+    if _ACK_RE.fullmatch(re.sub(r"\s+", " ", plain)):
+        return (("تمام 👍 إذا بدك اشي ثاني عن الأماكن أو رحلة، احكيلي.") if arabic else
+                "Great 👍 Let me know if you need anything else."), user_message
+    cats = find_all_category_matches(norm)
+    named = exact_named_place(user_message) or _full_name_in_text(user_message)
+    area_name, area_coords = find_neighborhood(user_message)
+    if (_PRAY_RE.search(norm) and not _PRAYER_TIME_RE.search(norm) and not named
+            and not re.search(r"(?<!\w)(?:متى|متي|امتى|امتي|ايمتى|ايمتي|وقت|موعد|مواعيد|الساعه|بديش|when|time|times)(?!\w)", norm)):
+        rest = _PRAY_RE.sub(" ", norm)
+        rest = re.sub(r"(?<!\w)(?:الجمعه|الظهر|العصر|المغرب|العشا|العشاء|الفجر|العيد|بدي|بدنا|وين|ممكن)(?!\w)", " ", rest)
+        return None, ("مساجد " + " ".join(rest.split())).strip()
+    if (_FREE_RE.search(norm) and _CHEAP_TARGET_RE.search(norm) and not cats and not named
+            and not _DIRECTIONS_RE.search(norm) and not _CHEAP_PLACES_RE.search(norm)):
+        if area_name and normalize_ar(area_name) == normalize_ar("معان"):
+            set_city(MAAN)
+            area_name, area_coords = None, None
+        coords = area_coords if area_name else None
+        names = free_places(None, coords)
+        where_ar = f" في {area_name} ومحيطها" if area_name else (" بمحافظة معان" if get_city() == MAAN else " بعمّان")
+        where_en = f" around {area_name}" if area_name else (" in Ma'an governorate" if get_city() == MAAN else " in Amman")
+        if names:
+            head = (f"أماكن دخولها مجاني{where_ar}:" if arabic else f"Free-entry places{where_en}:")
+            tail = ("(الدخول مجاني، لكن المصاريف داخل المكان مثل الأكل أو الألعاب على حسابكم.)" if arabic else
+                    "(Entry is free; spending inside is extra.)")
+        else:
+            names = _cheap_places(coords)
+            head = (f"ما لقيت أماكن مؤكد إن دخولها مجاني{where_ar}، بس هاي أماكن أسعارها منخفضة:" if arabic else
+                    f"I couldn't confirm free-entry places{where_en}, but these are low-priced:")
+            tail = ""
+        reply = _list_reply(session_id, debug_info, head, names, tail, arabic, "free")
+        debug_info["tool_used"] = "free_places"
+        debug_info["tool_args"] = {"category": None, "area": area_name, "coords": coords}
+        return reply, user_message
+    if (_CHEAP_PLACES_RE.search(norm) and _CHEAP_TARGET_RE.search(norm) and not cats and not named
+            and not _DIRECTIONS_RE.search(norm)):
+        if area_name and normalize_ar(area_name) == normalize_ar("معان"):
+            set_city(MAAN)
+            area_name, area_coords = None, None
+        names = _cheap_places(area_coords if area_name else None)
+        where_ar = f" في {area_name} ومحيطها" if area_name else (" بمحافظة معان" if get_city() == MAAN else " بعمّان")
+        where_en = f" around {area_name}" if area_name else (" in Ma'an governorate" if get_city() == MAAN else " in Amman")
+        if not names:
+            debug_info["tool_used"] = "search_by_text"
+            debug_info["tool_args"] = {"user_query": "cheap"}
+            return ((f"ما لقيت أماكن رخيصة أو مجانية{where_ar} بالداتا عندي. جرّب منطقة قريبة أو احكيلي نوع المكان." if arabic else
+                     f"I couldn't find cheap or free places{where_en} in my data. Try a nearby area or a place type.")), user_message
+        head = (f"أرخص الأماكن{where_ar} (دخولها مجاني أو أسعارها منخفضة) 💸:" if arabic else
+                f"Cheapest places{where_en} (free entry or low prices) 💸:")
+        tail = ("الأسعار تقديرية، والأفضل تتأكد منها قبل ما تروح. وإذا بدك نوع معيّن (مطعم، كافيه، حديقة...) احكيلي." if arabic else
+                "Prices are estimates; please double-check. Tell me a place type if you want something specific.")
+        return _list_reply(session_id, debug_info, head, names, tail, arabic, "cheap"), user_message
+    if _HISTORY_RE.search(norm):
+        m = _HISTORY_RE.search(norm)
+        target = (m.group(1) or m.group(2) or "").strip(" ؟?!.")
+        if target and find_place_match(tokens_of(target), target):
+            return None, ("احكيلي عن " if arabic else "tell me about ") + target
+    if (_BEST_IN_CITY_RE.search(norm) and not cats and not named
+            and (_PETRA_WORD_RE.search(norm) or re.search(r"(?<!\w)(?:بمعان|معان|وادي موسى|بوادي موسى|maan|ma'an|wadi musa)(?!\w)", norm))):
+        return None, ("شو لازم ازور بالبتراء" if arabic else "what should i visit in petra")
+    if (_BEST_IN_CITY_RE.search(norm) and not cats and not named and not area_name
+            and re.search(r"(?<!\w)(?:بعمان|عمان|amman)(?!\w)", norm)):
+        return None, ("شو لازم ازور بعمان" if arabic else "what should i visit in amman")
+    if (re.search(r"بترا|بتراء|petra", norm) and not cats and not named and not _DIRECTIONS_RE.search(norm)
+            and not _TRANSIT_RE.search(norm)
+            and re.search(r"(?<!\w)(?:اطلع|نطلع|اروح|نروح|ازور|نزور|بطلع|بنطلع|رايح|رايحين|طالع|طالعين|go|going|visit|visiting)(?!\w)", norm)
+            and not _PETRA_ASK_RE.search(norm)):
+        return None, ("شو لازم ازور بالبتراء" if arabic else "what should i visit in petra")
+    if _TRANSIT_RE.search(norm) and not cats:
+        debug_info["tool_used"] = "directions"
+        if _PETRA_WORD_RE.search(norm):
+            label, coords = ("البتراء (مركز الزوار)" if arabic else "Petra (Visitor Centre)"), _PETRA_GATE
+        else:
+            place = named or find_place_match(tokens_of(user_message), user_message)
+            if place and get_place_coords(place):
+                label, coords = place, get_place_coords(place)
+            elif area_name:
+                label, coords = area_name, area_coords
+            else:
+                label, coords = None, None
+        if arabic:
+            msg = ("ما عندي معلومات عن الباصات أو المواصلات العامة ومواعيدها 🚌، فالأفضل تتأكد منها من شركات النقل نفسها. ")
+        else:
+            msg = "I don't have bus or public-transport schedules 🚌, so please check with the transport companies. "
+        if coords:
+            url = _directions_url(coords[0], coords[1], None, location) + "&travelmode=transit"
+            debug_info["maps_url"] = url
+            msg += (f"بس هاي رابط المسار لـ {label} على خرائط Google، وفيه خيار المواصلات العامة إذا متوفرة:\n{url}" if arabic else
+                    f"Here's the Google Maps route to {label}; it shows public transport options where available:\n{url}")
+        else:
+            msg += ("احكيلي لوين بدك تروح وبعطيك رابط المسار على خرائط Google." if arabic else
+                    "Tell me where you want to go and I'll send the Google Maps route.")
+        return msg, user_message
+    if _SEA_RE.search(norm) and not named and not cats:
+        names = _top_in_cats(("مسابح", "الأماكن المائية"), (4, 2))
+        head = ("ما في بحر بعمّان ولا بمعان 🌊 (البحر الميت والعقبة برّا المناطق اللي بغطيها). إذا بدك جو مي، هاي مسابح وأماكن مائية:"
+                if arabic else
+                "There's no sea in Amman or Ma'an 🌊 (the Dead Sea and Aqaba are outside the areas I cover). For some water fun, try these pools and water parks:")
+        return _list_reply(session_id, debug_info, head, names, "", arabic, "sea"), user_message
+    if _GIFT_RE.search(norm) and not named and not cats:
+        names = _top_in_cats(("مولات", "اسواق شعبية"), (4, 3))
+        head = ("ما عندي محلات هدايا بالتحديد 🎁، بس بتلاقي هدايا بالمولات والأسواق الشعبية، مثل:" if arabic else
+                "I don't list gift shops specifically 🎁, but malls and traditional markets are good for gifts:")
+        return _list_reply(session_id, debug_info, head, names, "", arabic, "gift"), user_message
+    if _DISH_INFO_RE.search(norm) and not named:
+        rows = _city_df()
+        rows = rows[rows["التصنيف_قائمة"].apply(lambda cs: "مطاعم" in cs)]
+        text = (rows["الاسم بالعربي"].astype(str) + " " + rows["الاسم بالإنجليزي"].astype(str) + " "
+                + rows["Tags"].astype(str) + " " + rows["Description"].astype(str)).str.lower()
+        rows = rows[text.str.contains(r"(?<!\w)(?:أردني|اردني|شعبي)(?!\w)|منسف|mansaf|jordanian|traditional", regex=True)]
+        counts = pd.to_numeric(rows["عدد التقييمات"], errors="coerce").fillna(0)
+        names = list(rows.assign(_n=counts).sort_values("_n", ascending=False)["الاسم بالعربي"].head(6))
+        names += [n for n in _top_in_cats(("مطاعم",), (6,)) if n not in names][:max(0, 6 - len(names))]
+        head = ("ما عندي داتا عن الأكلات نفسها 🍽️، بس من أشهر الأكلات الأردنية المعروفة: المنسف، المقلوبة، المسخّن، الفلافل والحمص، والكنافة. "
+                "هاي مطاعم مشهورة (منها أكل أردني وشعبي):" if arabic else
+                "I don't have data on dishes themselves 🍽️, but well-known Jordanian dishes include mansaf, maqluba, musakhan, falafel and hummus, and knafeh. "
+                "Popular Jordanian/traditional restaurants:")
+        return _list_reply(session_id, debug_info, head, names, "", arabic, "dishes"), user_message
+    if _SHISHA_RE.search(norm) and not named:
+        names = _top_in_cats(("كافيهات",), (6,), coords=area_coords if area_name else None)
+        head = ("ما عندي معلومة موثوقة مين بيقدّم أرجيلة 🙏 بس هاي كافيهات مشهورة" + (f" قريبة من {area_name}" if area_name else "")
+                + " ممكن تتصل وتسأل قبل ما تروح:" if arabic else
+                "I don't have reliable data on which places serve shisha 🙏 Here are popular cafés"
+                + (f" near {area_name}" if area_name else "") + "; call ahead to check:")
+        return _list_reply(session_id, debug_info, head, names, "", arabic, "shisha"), user_message
+    amen = _AMENITY_ONLY_RE.search(norm)
+    if amen and not named and not find_place_match(tokens_of(user_message), user_message) and (
+            not last_place or re.search(r"(?<!\w)(?:مكان|اماكن|كافيه|كافيهات|مطعم|مطاعم|وين|place|places|where|cafe|cafes)(?!\w)", norm)):
+        word = amen.group(0)
+        if re.search(r"نت|انترنت|واي|wifi|wi-fi|internet", word):
+            what_ar, what_en, default = "الإنترنت", "Wi-Fi", "كافيهات"
+        elif re.search(r"مواقف|موقف|باركينج|parking", word):
+            what_ar, what_en, default = "المواقف", "parking", "مولات"
+        else:
+            what_ar, what_en, default = "التكييف أو التدفئة", "air conditioning or heating", "مولات"
+        cat = cats[0] if cats else default
+        names = _top_in_cats((cat,), (6,), coords=area_coords if area_name else None)
+        head = (f"ما عندي معلومات موثوقة عن {what_ar} بالأماكن، فما بقدر أأكدها 🙏 الأفضل تتصل بالمكان قبل ما تروح. "
+                f"هاي {cat}" + (f" قريبة من {area_name}" if area_name else " مشهورة") + " ممكن تسأل فيها:" if arabic else
+                f"I don't have reliable {what_en} info for places, so I can't confirm it 🙏 Please call the place first. "
+                f"Popular options to ask:")
+        return _list_reply(session_id, debug_info, head, names, "", arabic, "amenity"), user_message
+    if _ELDER_RE.search(norm) and not cats and not named:
+        names = _top_in_cats(("حدائق", "متاحف", "مراكز ثقافية ومعارض"), (4, 2, 1),
+                             coords=area_coords if area_name else None, exclude=("ملاهي",))
+        head = ("هاي أماكن هادية ومريحة لكبار السن (حدائق ومتاحف)" + (f" قريبة من {area_name}" if area_name else "")
+                + "، والأفضل تتأكدوا من سهولة الحركة والمقاعد بالمكان:" if arabic else
+                "Calm, easy places for older visitors (parks and museums); check accessibility and seating on site:")
+        return _list_reply(session_id, debug_info, head, names, "", arabic, "elderly"), user_message
+    if _OUT_OF_AMMAN_RE.search(norm) and not cats and not named:
+        set_city(MAAN)
+        names = _maan_must_see(6)
+        head = ("برّا عمّان بغطي محافظة معان كمان (البتراء، وادي موسى، الشوبك ومدينة معان). هاي أهم الأماكن هناك:" if arabic else
+                "Outside Amman I also cover Ma'an governorate (Petra, Wadi Musa, Shobak and Ma'an city). Top places there:")
+        tail = ("وإذا حابب، بقدر أرتبلك رحلة للبتراء خطوة بخطوة (اكتبلي: خططلي رحلة بالبتراء)." if arabic else
+                "I can also plan a Petra trip step by step (type: plan a trip in Petra).")
+        return _list_reply(session_id, debug_info, head, names, tail, arabic, "outside_amman"), user_message
+    winter = _WINTER_RE.search(norm) and _WINTER_ASK_RE.search(norm)
+    if (_IDEAS_RE.search(norm) or winter) and not cats and not named and not area_name:
+        if winter:
+            names = _top_in_cats(("متاحف", "مولات", "سينما ومسارح", "مراكز ثقافية ومعارض", "كافيهات"), (2, 2, 1, 1, 1))
+            head = ("بالشتا والبرد أحسن الأماكن الداخلية ☔ هاي أفكار:" if arabic else "For cold or rainy days, indoor places are best ☔ Ideas:")
+        elif _CHEAP_IDEA_RE.search(norm):
+            names = _cheap_places()
+            head = ("لطلعة رخيصة 💸 هاي أماكن دخولها مجاني أو أسعارها منخفضة:" if arabic else
+                    "For a budget outing 💸, these places are free or low-priced:")
+        else:
+            names = _top_in_cats(("شوارع ومناطق سياحية", "اماكن أثرية", "حدائق", "كافيهات", "مولات", "متاحف"), (2, 2, 1, 1, 1, 1),
+                                 exclude=("مساجد و اماكن دينية",))
+            head = ("هاي أفكار لطلعة حلوة من أكثر الأماكن اللي بيزورها الناس 😊:" if arabic else
+                    "Here are some outing ideas from the places people visit most 😊:")
+        tail = _TRIP_OFFER_AR if arabic else _TRIP_OFFER_EN
+        if get_city() != MAAN:
+            tail = (("هاي الأفكار بعمّان، وإذا بدك بمعان أو البتراء احكيلي «بمعان». " if arabic else
+                     "These are in Amman; say \"in Ma'an\" for Ma'an or Petra. ") + tail)
+        return _list_reply(session_id, debug_info, head, names, tail, arabic, "ideas"), user_message
+    return None, user_message
+
+
+_AVG_COST_RE = re.compile(r"(?:(?<=كم )|(?<=قديش )|(?<=اديش )|(?<=شو )|(?<=ايش )|(?<=بكم )|(?<=هو )|(?<=what is the )|(?<=what's the )|(?<=the ))?"
+                          r"(?:(?<=\s)|^)(?:بالمتوسط|average|avg\.?|(?:(?<=كم )|(?<=قديش )|(?<=اديش )|(?<=شو )|(?<=ايش )|(?<=بكم )|(?<=هو ))(?:متوسط|معدل))\s+((?:ال)?(?:تكلف[ةه]|سعر|أسعار|اسعار|الأسعار|كلف[ةه]|مصروف|إنفاق|انفاق|"
+                          r"صرف|حساب|cost|price|prices|spend|spending))", re.IGNORECASE)
+_PREP_BEFORE_TYPE_RE = re.compile(r"(?<!\w)[بل](?=(مطعم|كافيه|كافي|مقهى|مسجد|جامع|متحف|حديق[ةه]|مول|فندق|سوق|مسبح|نادي|مخبز|حلويات)(?!\w))")
+_POLITE_HEAD_RE = re.compile(
+    r"^\s*(?:(?:لو\s*سمحت|لو\s*سمحتي|لوسمحت|ممكن|بليز|يا\s*ريت|ياريت|اخوي|اختي|خيي|يا\s*غالي|مرحبا|مرحبتين|هلا|هاي|اهلا|السلام عليكم|"
+    r"سؤال|عندي سؤال|please|pls|hi|hello|hey|can you tell me|could you tell me|can you)\s*[,،:!.]*\s+)+", re.IGNORECASE)
+_POLITE_TAIL_RE = re.compile(r"(?:\s+(?:لو\s*سمحت|لو\s*سمحتي|ضروري|بليز|please|pls|plz|يا\s*ريت))+\s*([؟?!.]*)\s*$", re.IGNORECASE)
+_SUGGEST_ON_ME_RE = re.compile(r"(?<!\w)(اقترح|اقترحي|رشح|رشحي)\s+(?:علي|عليا|عليّ|لي)(?!\w)")
+_FIRST_TIME_RE = re.compile(r"(?<!\w)(?:ل|لل)?[أاإ]ول\s+مر[ةه](?!\w)")
+
+
+def _strip_politeness(text):
+    original = text
+    text = re.sub(r"[🙏🙂😊❤️👍]+", " ", text)
+    text = re.sub(r"([!؟?])\1+", r"\1", text)
+    head = _POLITE_HEAD_RE.sub("", text)
+    if re.search(r"\w", head):
+        text = head
+    tail = _POLITE_TAIL_RE.sub(r"\1", text)
+    if re.search(r"\w", tail):
+        text = tail
+    text = _SUGGEST_ON_ME_RE.sub(lambda m: m.group(1) + "لي", text)
+    text = _FIRST_TIME_RE.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text if re.search(r"\w", text) else original
+
+
+_MAAN_CITY_PHRASE_RE = re.compile(r"(?<!\w)(?:([بلو])?مدين[ةه]\s+معان|([بلو])?معان\s+(?:ال)?مدين[ةه])(?!\w)")
+
+
 def _ask_chatbot_impl(user_message, session_id="default", location=None):
     debug_info = {"tool_used": None, "tool_args": None, "tool_result": None, "places": []}
     arabic = is_arabic(user_message)
     if not arabic:
         user_message = fix_english_typos(user_message)
+    user_message = _MAAN_CITY_PHRASE_RE.sub(lambda m: (m.group(1) or m.group(2) or "") + "معان", user_message)
+    user_message = _strip_politeness(user_message)
+    user_message = _AVG_COST_RE.sub(lambda m: m.group(1), user_message)
+    if not _full_name_in_text(user_message):
+        unprefixed = _PREP_BEFORE_TYPE_RE.sub("", user_message)
+        if unprefixed != user_message and _full_name_in_text(unprefixed):
+            user_message = re.sub(r"(?<!\w)(?:ال)?(?:اكل|أكل)(?!\w)\s*", "", unprefixed).strip() or unprefixed
     last_place = _get_last_place(session_id)
     last_results = _get_last_results(session_id)
     picked = _pending_choice_pick(user_message, session_id)
+    pending = (SESSION_STATE.get(session_id) or {}).get("pending_choice")
+    if (not picked and pending and _PRONOUN_DIST_RE.match(re.sub(r"\s+", " ", normalize_ar(user_message).lower()).strip(" ؟?!."))) or (
+            not picked and pending and len(normalize_ar(user_message).split()) <= 4
+            and not find_place_match(tokens_of(user_message), user_message)
+            and not find_all_category_matches(normalize_ar(user_message))
+            and (has_attribute_reference(user_message) or tokens_of(user_message) & _WHERE_WORDS
+                 or detect_requested_fields(user_message)
+                 or _DIRECTIONS_RE.search(normalize_ar(user_message).lower()))):
+        debug_info["tool_used"] = "place_choice"
+        debug_info["tool_args"] = {"candidates": list(pending)}
+        labels = []
+        for n in pending:
+            a = _place_area_label(n)
+            labels.append(f"{n} ({a})" if a and normalize_ar(a) not in normalize_ar(n) else n)
+        if arabic:
+            return ("عن أي واحد فيهم بتسأل؟ " + "، ".join(f"{i}. {n}" for i, n in enumerate(labels, 1))
+                    + " — اكتبلي رقمه (مثلاً «الأول») أو منطقته."), debug_info
+        return ("Which one do you mean? " + ", ".join(f"{i}. {n}" for i, n in enumerate(labels, 1))
+                + " (say \"the first\" or its area)."), debug_info
     if (SESSION_STATE.get(session_id) or {}).get("pending_choice"):
         _update_session(session_id, pending_choice=None)
+    choice_pick = None
     if picked:
         _remember_place(session_id, picked)
+        _update_session(session_id, pending_choice=None)
         last_place = picked
         user_message = (f"مسار {picked}" if _DIRECTIONS_RE.search(normalize_ar(user_message).lower())
                         else picked)
+        choice_pick = picked if user_message == picked else None
 
     if not picked:
         followup, rewritten = same_area_request(user_message, session_id, arabic, debug_info)
@@ -2855,11 +4184,33 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
     if is_bye(user_message):
         return FIXED_REPLIES["bye"][0 if arabic else 1], debug_info
 
+    negated = negation_reply(user_message, session_id, arabic)
+    if negated:
+        debug_info["tool_used"] = "negation"
+        return negated, debug_info
+
+    general, rewritten = general_intent_reply(user_message, session_id, location, last_place, arabic, debug_info)
+    if general:
+        return general, debug_info
+    user_message = rewritten
+
     must = must_see_reply(user_message)
     if must:
         debug_info["tool_used"] = "must_see"
         debug_info["places"] = _places_payload(must[1])
         return must[0], debug_info
+
+    between = None if _two_place_distance(user_message) else area_distance_reply(user_message)
+    if between:
+        debug_info["tool_used"] = "area_distance"
+        debug_info["tool_result"] = between[1]
+        return between[0], debug_info
+
+    petra = petra_site_reply(user_message)
+    if petra:
+        debug_info["tool_used"] = "petra_site"
+        debug_info["places"] = _places_payload([n for n in ("الخزنة",) if get_place_card(n)])
+        return petra, debug_info
 
     ai_answer = _ai_model_tool(user_message, session_id, last_place, arabic, debug_info)
     if ai_answer is not None:
@@ -2889,34 +4240,91 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
         _log_unanswered(session_id, user_message)
         return unsupported, debug_info
 
-    several = _ambiguous_place_reply(user_message, session_id, location, arabic, debug_info)
+    bare_pick = choice_pick or _bare_ordinal_pick(user_message, last_results)
+    if (not bare_pick and last_results
+            and _BARE_ORDINAL_RE.fullmatch(normalize_ar(user_message).lower().strip(" ؟?!.،,"))):
+        count = len(last_results)
+        debug_info["tool_used"] = "ordinal_out_of_range"
+        if arabic:
+            return (f"القائمة اللي عطيتك ياها فيها {count} {'مكان واحد بس' if count == 1 else 'أماكن بس'}: "
+                    + "، ".join(f"{i}. {n}" for i, n in enumerate(last_results, 1))
+                    + ". احكيلي رقم واحد منهم وبعطيك تفاصيله."), debug_info
+        return (f"The last list had only {count}: " + ", ".join(f"{i}. {n}" for i, n in enumerate(last_results, 1))
+                + ". Tell me which number."), debug_info
+    several = None if (bare_pick or (last_results and _ordinal_pick(user_message, last_results)
+                                     and not exact_named_place(user_message))) \
+        else _ambiguous_place_reply(user_message, session_id, location, arabic, debug_info)
     if several:
         return several, debug_info
 
     named = find_place_match(tokens_of(user_message), user_message)
     amenity = amenity_reply(user_message, named or last_place, arabic)
-    if amenity and not find_all_category_matches(normalize_ar(user_message)):
+    if amenity and not find_all_category_matches(
+            normalize_ar(user_message).replace(normalize_ar(named or last_place or ""), " ")):
         debug_info["tool_used"] = "place_info"
         debug_info["places"] = _places_payload([named or last_place])
         _remember_place(session_id, named or last_place)
         return amenity, debug_info
 
-    tool_name, tool_args = rule_based_classify(user_message, last_place=last_place, last_results=last_results)
+    if bare_pick:
+        tool_name, tool_args = "place_info", {"place_name": bare_pick, "day": None, "fields": None}
+    else:
+        tool_name, tool_args = rule_based_classify(user_message, last_place=last_place, last_results=last_results)
+    norm_lower = normalize_ar(user_message).lower()
+    if location and not bare_pick and tool_name in (None, "search_by_text", "open_now", "free_places") \
+            and not (tool_args or {}).get("coords") and not find_neighborhood(user_message)[0] \
+            and not find_place_match(tokens_of(user_message), user_message):
+        if _OPEN_NOW_RE.search(norm_lower) or re.fullmatch(r"\s*(?:شو\s+)?(?:مفتوح|فاتح)\w*\s*(?:هلا|هلأ|هسا|الحين|الان)?\s*[؟?]*\s*", norm_lower):
+            tool_name, tool_args = "open_now", {"category": find_category_match(norm_lower), "area": None,
+                                                "coords": tuple(location), "mode": "now", "near_user": True}
+        elif _FREE_RE.search(norm_lower):
+            tool_name, tool_args = "free_places", {"category": find_category_match(norm_lower), "area": None,
+                                                   "coords": tuple(location), "near_user": True}
+    if tool_name in ("open_now", "free_places") and (tool_args or {}).get("area") == "معان":
+        tool_args = {**tool_args, "coords": None, "area": None, "maan_gov": True}
     carried = None
     if tool_name in (None, "search_by_text"):
         carried = _carry_over(user_message, session_id)
         if carried:
             tool_name, tool_args = rule_based_classify(carried, last_place=None, last_results=None)
-    if not carried and tool_name in (None, "search_by_text", "combined_search", "nearby_search", "filter_by_category"):
+            if tool_name is None:
+                tool_name, tool_args = "search_by_text", {"user_query": carried}
+    if (not carried and tool_name in (None, "search_by_text", "combined_search", "nearby_search", "filter_by_category")
+            and not _bare_area(user_message)):
         exact = exact_named_place(user_message)
         if exact:
-            tool_name, tool_args = "place_info", {"place_name": exact, "day": None, "fields": None}
+            fields = detect_requested_fields(normalize_ar(user_message))
+            tool_name, tool_args = "place_info", {"place_name": exact, "day": None, "fields": fields}
+    if not carried and tool_name in (None, "search_by_text") and _bare_city(user_message):
+        city_here = _bare_city(user_message)
+        debug_info["tool_used"] = "ask_category"
+        debug_info["tool_args"] = {"city": city_here}
+        _update_session(session_id, city=city_here, city_known=True, last_search=None)
+        if arabic:
+            where = "بمحافظة معان" if city_here == MAAN else "بعمّان"
+            ideas = ("مطاعم، فنادق، أماكن أثرية، كافيهات" if city_here == MAAN
+                     else "مطاعم، كافيهات، حدائق، متاحف، مولات، أماكن أثرية")
+            return f"{where} عندي أماكن كثير 😊 شو نوع الأماكن اللي بدك ياها؟ مثلاً: {ideas}.", debug_info
+        where = "Ma'an governorate" if city_here == MAAN else "Amman"
+        return f"I have lots of places in {where} 😊 What kind are you after? e.g. restaurants, cafes, parks, museums.", debug_info
     if not carried and tool_name in (None, "search_by_text"):
         bare_area = _bare_area(user_message)
         if bare_area:
             debug_info["tool_used"] = "ask_category"
             debug_info["tool_args"] = {"neighborhood": bare_area}
             _update_session(session_id, last_search={"category": None, "area": bare_area})
+            highlights = _maan_area_highlights(bare_area)
+            if highlights:
+                debug_info["places"] = _places_payload(highlights)
+                _update_session(session_id, last_results=list(highlights))
+                if arabic:
+                    return (f"أشهر الأماكن ب{bare_area} ومحيطها:\n" + "\n".join(f"• {x}" for x in highlights)
+                            + f"\n\nوإذا بتدور على إشي معيّن احكيلي، مثلاً: «مطاعم ب{bare_area}» أو «فنادق ب{bare_area}» "
+                            f"أو «كافيهات ب{bare_area}»، أو «خططلي رحلة» 🗺️"), debug_info
+                en = dict(zip(df["الاسم بالعربي"], df["الاسم بالإنجليزي"]))
+                return (f"Top places in and around {bare_area}:\n"
+                        + "\n".join(f"• {en.get(x) if isinstance(en.get(x), str) else x}" for x in highlights)
+                        + f"\n\nLooking for something specific? Try \"restaurants in {bare_area}\" or \"hotels in {bare_area}\"."), debug_info
             if arabic:
                 return (f"شو بتدور عليه ب{bare_area}؟ 🙂 مثلاً: «مطاعم ب{bare_area}» أو «كافيهات ب{bare_area}» "
                         f"أو «حدائق ب{bare_area}»، أو «خططلي رحلة من {bare_area}»."), debug_info
@@ -2953,7 +4361,9 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
 
     from_memory = (tool_name == "place_info" and last_place and tool_args.get("place_name") == last_place
                    and not find_place_match(tokens_of(user_message), user_message))
-    unknown_name = _unknown_named_place(user_message) if tool_name is None or from_memory else None
+    partial_hit = (tool_name in ("place_info", "search_by_text") and not from_memory
+                   and not _full_name_in_text(user_message) and not exact_named_place(user_message))
+    unknown_name = _unknown_named_place(user_message) if tool_name is None or from_memory or partial_hit else None
     if unknown_name:
         debug_info["tool_used"] = "no_answer"
         _log_unanswered(session_id, user_message)
@@ -2975,7 +4385,7 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
                  f"or search by type and area (e.g. restaurants downtown).")), debug_info
 
     if tool_name is None:
-        action = llm_classify(user_message)
+        action = "search" if _plain_place_request(user_message) else llm_classify(user_message)
         if action != "search":
             return FIXED_REPLIES[action][0 if arabic else 1], debug_info
         tool_name, tool_args = "search_by_text", {"user_query": user_message}
@@ -2992,6 +4402,17 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
             ), debug_info
         distance = round(haversine_km(place_coords[0], place_coords[1], hood_coords[0], hood_coords[1]), 2)
         _remember_place(session_id, tool_args["place_name"])
+        if _petra_park(tool_args["place_name"]) and (_petra_park(tool_args["neighborhood"]) or tool_args["neighborhood"] == "البتراء"):
+            walk_km = max(0.1, round(distance * 1.4, 1))
+            walk_min = max(5, int(round(walk_km / 3.5 * 60 / 5.0)) * 5)
+            debug_info["tool_result"] = {"distance_km": distance, "walk_km": walk_km, "walk_minutes": walk_min}
+            debug_info["places"] = _places_payload([tool_args["place_name"]])
+            return ((f"{tool_args['place_name']} و{tool_args['neighborhood']} الاثنين جوّا موقع البتراء، والتنقل بينهم مشي "
+                     f"(ما في سيارات جوّا). المسافة حوالي {walk_km} كم، يعني تقريباً {_mins_ar(walk_min)} مشي "
+                     f"(الوقت تقديري ويزيد مع الطلعات والأدراج).") if arabic else
+                    (f"{tool_args['place_name']} and {tool_args['neighborhood']} are both inside Petra, so you walk between them "
+                     f"(no cars inside). It's about {walk_km} km, roughly {walk_min} minutes on foot "
+                     f"(an estimate; stairs and climbs add time).")), debug_info
         route = road_distances(hood_coords, [place_coords])[0]
         debug_info["tool_result"] = {"distance_km": distance, "road": route}
         debug_info["places"] = _places_payload([tool_args["place_name"]])
@@ -3041,6 +4462,10 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
         cat = tool_args.get("category")
         where_ar = f" في {tool_args['area']} ومحيطها" if tool_args.get("area") and tool_args.get("coords") else ""
         where_en = f" in/around {tool_args['area']}" if tool_args.get("area") and tool_args.get("coords") else ""
+        if tool_args.get("near_user"):
+            where_ar, where_en = " قريب من موقعكم", " near you"
+        elif tool_args.get("maan_gov"):
+            where_ar, where_en = " بمحافظة معان", " in Ma'an governorate"
         import trip_context
         clock = trip_context.fmt_clock(now.hour * 60 + now.minute, arabic)
         if tool_args.get("mode") == "24h":
@@ -3066,6 +4491,10 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
         debug_info["places"] = _places_payload(names)
         where_ar = f" في {tool_args['area']} ومحيطها" if tool_args.get("area") and tool_args.get("coords") else ""
         where_en = f" in/around {tool_args['area']}" if tool_args.get("area") and tool_args.get("coords") else ""
+        if tool_args.get("near_user"):
+            where_ar, where_en = " قريب من موقعكم", " near you"
+        elif tool_args.get("maan_gov"):
+            where_ar, where_en = " بمحافظة معان", " in Ma'an governorate"
         cat = tool_args.get("category")
         if not names:
             note = (f"لا تتوفر في البيانات الحالية أماكن{' (' + cat + ')' if cat else ''} مؤكد أن دخولها مجاني{where_ar}."
@@ -3172,6 +4601,13 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
 
     if tool_name == "nearby_search":
         result = find_nearby_places(tool_args["neighborhood"], category=tool_args.get("category"), top_n=10)
+        if result:
+            hood_c = NEIGHBORHOODS[result["neighborhood"]]
+            result["results"] = _nearby_in_city(hood_c[0], hood_c[1], tool_args.get("category"), top_n=10)
+            if not result["results"] and tool_args.get("category"):
+                debug_info["tool_result"] = result
+                return _empty_combined_reply({"category": tool_args["category"],
+                                              "neighborhood": result["neighborhood"]}, arabic), debug_info
         if result and result["results"]:
             result["results"] = _apply_road_distances(NEIGHBORHOODS[result["neighborhood"]], result["results"], top_n=5)
         debug_info["tool_result"] = result
@@ -3255,7 +4691,9 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
         return reply, debug_info
 
     if tool_name == "combined_search":
-        cats = find_all_category_matches(normalize_ar(user_message))
+        cats = find_all_category_matches(_without_area_words(normalize_ar(user_message), tool_args.get("neighborhood")))
+        if tool_args.get("category") and tool_args["category"] not in cats:
+            cats = [tool_args["category"]]
         if tool_args.get("category") and len(cats) >= 2:
             replies, places = [], []
             for c in cats:
@@ -3274,10 +4712,31 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
             debug_info["places"] = []
             _log_unanswered(session_id, user_message)
             return FIXED_REPLIES["no_answer"][0 if arabic else 1], debug_info
-        function_result = search_result["names"]
+        function_result = _maan_famous_first(_keep_asked_category(search_result["names"], tool_args["user_query"]),
+                                             tool_args["user_query"])
+        before_drop = function_result
+        function_result = _drop_common_word_name_hits(function_result, tool_args["user_query"])
+        if before_drop and not function_result:
+            debug_info["tool_used"] = "no_answer"
+            debug_info["places"] = []
+            _log_unanswered(session_id, user_message)
+            return FIXED_REPLIES["no_answer"][0 if arabic else 1], debug_info
+        asked_here = find_category_match(normalize_ar(tool_args["user_query"]))
+        if asked_here:
+            _update_session(session_id, last_search={"category": asked_here,
+                                                     "area": find_neighborhood(tool_args["user_query"])[0]})
         search_note = search_result["note"]
         wanted = _requested_count(user_message)
         if wanted == 1 and function_result:
+            hood_here = find_neighborhood(user_message)[0]
+            cat_here = find_category_match(normalize_ar(user_message))
+            if hood_here and cat_here:
+                strict = combined_search(category=cat_here, neighborhood=hood_here, strict_area=True)
+                if not strict["names"] or strict.get("outside_area"):
+                    return _combined_reply({"category": cat_here, "price_level": None, "neighborhood": hood_here,
+                                            "day": None, "strict_area": True}, user_message, session_id, arabic,
+                                           debug_info)
+                function_result = strict["names"]
             generic = _is_generic_request(user_message)
             single = _single_pick_reply(function_result, user_message, session_id, arabic, debug_info, generic=generic)
             if single:
@@ -3332,6 +4791,10 @@ def _ask_chatbot_impl(user_message, session_id="default", location=None):
     else:
         _remember_if_single(session_id, function_result)
         debug_info["places"] = _places_payload(function_result)
+        asked_cat = find_category_match(normalize_ar(user_message)) if not function_result else None
+        if asked_cat:
+            return _empty_combined_reply({"category": asked_cat, "neighborhood": find_neighborhood(user_message)[0]},
+                                         arabic), debug_info
         reply = format_list_reply(
             user_message, function_result,
             search_note[0] if search_note else "الأماكن التالية قد تناسب طلبكم:",
@@ -3353,6 +4816,8 @@ _LETTER = "\u0621-\u064Aa-zA-Z"
 
 
 def split_compound_query(user_message):
+    if _two_place_distance(user_message):
+        return None, None
     for conn in COMPOUND_CONNECTORS:
         found = re.search(rf"(?<![{_LETTER}])" + re.escape(conn) + rf"(?![{_LETTER}])", user_message)
         idx = found.start() if found else -1
@@ -3483,6 +4948,13 @@ _CATEGORY_EN_PLURAL = {"حدائق": "parks", "كافيهات": "cafes", "مطا
                        "نوادي رياضية": "gyms", "سينما ومسارح": "cinemas & theatres",
                        "مراكز ثقافية ومعارض": "cultural centres & galleries"}
 _EN_SWAPS = None
+_MAAN_EN_WORDS = {
+    "محافظة معان": "Ma'an Governorate", "معان": "Ma'an", "البتراء": "Petra", "وادي موسى": "Wadi Musa",
+    "الشوبك": "Shobak", "أم صيحون": "Umm Sayhoun", "الطيبة": "Taybeh", "أذرح": "Udhruh", "راس النقب": "Ras an-Naqab",
+    "الجفر": "Al-Jafr", "البيضا": "Beidha", "الطريق الملوكي": "King's Highway", "شارع الملكة رانيا": "Queen Rania Street",
+    "الشارع الرئيسي": "Main Street", "شارع السياحة": "Tourism Street", "شارع البتراء - وادي موسى": "Petra - Wadi Musa Street",
+    "البتراء الصغيرة": "Little Petra",
+}
 
 
 def _english_swaps():
@@ -3496,8 +4968,9 @@ def _english_swaps():
         pairs.update(_CATEGORY_EN_PLURAL)
         pairs.update({"الأحد": "Sunday", "الاثنين": "Monday", "الثلاثاء": "Tuesday", "الأربعاء": "Wednesday",
                       "الخميس": "Thursday", "الجمعة": "Friday", "السبت": "Saturday", "مغلق": "Closed"})
+        pairs.update(_MAAN_EN_WORDS)
         for en, ar in NEIGHBORHOOD_ALIASES_EN.items():
-            pairs.setdefault(ar, en.title())
+            pairs.setdefault(ar, " ".join(w[:1].upper() + w[1:] for w in en.split()))
         _EN_SWAPS = sorted(pairs.items(), key=lambda kv: -len(kv[0]))
     return _EN_SWAPS
 
@@ -3513,6 +4986,7 @@ def _englishify(reply):
         for ar, en in _english_swaps():
             if ar in seg:
                 seg = seg.replace(ar, en)
+        seg = re.sub(r"(?<=[A-Za-z)'])،\s*", ", ", seg)
         seg = re.sub(r"(\d)\s*ص(?![\u0600-\u06FF])", r"\1 AM", seg)
         seg = re.sub(r"(\d)\s*م(?![\u0600-\u06FF])", r"\1 PM", seg)
         parts[i] = seg
@@ -3537,8 +5011,41 @@ def negative_budget_reply(user_message):
             "For free places, say \"free places\".")
 
 
+_MAAN_LANDMARK_SKIP = set("""
+castle hill little middle north outer two upper monument monumental tomb tombs chapel silk ridge soldier urn winged unfinished
+facades ottoman crusader crusaders necropolis lions sacrifice obelisk obelisks
+اسود الاسود الاوسط اوسط الزرقاء زرقاء السوق الشارع الخارجي خارجي العلوي علوي المكان مكان القبر قبر غير طويل الصغيره صغيره
+الشماليه شماليه الجندي جندي الحرير حرير المرتفع مرتفع فيلا والبركه ضريح الحافه حافه الجره جره النصاري نصاري المكتمل مكتمل
+المعمد معمد نصب السمرا سمرا الملكيه ملكيه اثريه الاثريه عثمانيه العثمانيه الواجهات واجهات المسلات مسلات النبطي نبطي
+""".split())
+
+
+def _maan_landmark_tokens():
+    amman, maan = set(), set()
+    for _, row in df.iterrows():
+        names = [n for n in (row.get("الاسم بالعربي"), row.get("الاسم بالإنجليزي")) if isinstance(n, str)]
+        toks = set()
+        for n in names:
+            toks |= {t.lower() for t in tokens_of(n)} | {strip_prefixes(t).lower() for t in tokens_of(n)}
+        if float(row["Latitude"]) >= MAAN_LAT_MAX:
+            amman |= toks
+        elif row["التصنيف"] in ("اماكن أثرية", "متاحف"):
+            maan |= toks
+    return {t for t in maan - amman - _GENERIC_NAME_WORDS_NORM - _MAAN_LANDMARK_SKIP if len(t) >= 3}
+
+
+_MAAN_LANDMARKS = _maan_landmark_tokens()
+
+
+def _names_maan_landmark(text):
+    toks = {t.lower() for t in tokens_of(text)}
+    return bool((toks | {strip_prefixes(t) for t in toks}) & _MAAN_LANDMARKS)
+
+
 def _resolve_city(user_message, session_id, location):
     city = mentioned_city(user_message) if isinstance(user_message, str) else None
+    if not city and isinstance(user_message, str) and _names_maan_landmark(user_message):
+        city = MAAN
     if not city and isinstance(user_message, str):
         hood = find_neighborhood(user_message)[1]
         if hood:
@@ -3556,12 +5063,144 @@ def _resolve_city(user_message, session_id, location):
     return city
 
 
+_CITY_ANSWER_QUICK = ["بعمّان", "بمعان"]
+_SEARCH_INTENT_RE = re.compile(
+    r"(?<!\w)(?:اقترح\w*|قترح\w*|رشح\w*|بدي|بدنا|ابغى|ابغي|ابي|وين|فين|دلني|ادلني|اعطيني|عطيني|اعطني|بدور|ابحث|دورلي|"
+    r"وريني|ورجيني|عرضلي|عرضيلي|في\s+(?:\w+\s+)?(?:قريب|حلو|منيح)|recommend|suggest|want|find|looking for|show me|need)(?!\w)")
+def _without_area_words(norm, hood_name):
+    if not hood_name:
+        return norm
+    from smart_features import NEIGHBORHOOD_ALIASES_EN
+    low = norm.lower()
+    for alias, hood_ar in sorted(NEIGHBORHOOD_ALIASES_EN.items(), key=lambda kv: -len(kv[0])):
+        if hood_ar == hood_name:
+            low = re.sub(r"(?<![a-z])" + re.escape(alias) + r"(?![a-z])", " ", low)
+    hood = normalize_ar(hood_name)
+    low = re.sub(r"(?<!\w)(?:ب|في |ل|و)?" + re.escape(hood) + r"(?!\w)", " ", low)
+    return low
+
+
+_PLACE_SPECIFIC_TOOLS = {"place_info", "get_recommendations", "distance_check", "nearby_to_place", "nearby_search",
+                         "compound_query"}
+
+
+def _plain_place_request(user_message):
+    norm = normalize_ar(user_message).lower()
+    if not find_all_category_matches(norm) or len(norm.split()) > 8:
+        return False
+    return len(norm.split()) <= 2 or bool(_SEARCH_INTENT_RE.search(norm))
+
+
+def _explicit_city(user_message, location):
+    if not isinstance(user_message, str):
+        return None
+    city = mentioned_city(user_message)
+    if city:
+        return city
+    hood = find_neighborhood(user_message)[1]
+    if hood:
+        return city_of(hood[0])
+    if location:
+        try:
+            return city_of(float(location[0]))
+        except (TypeError, ValueError, IndexError, KeyError):
+            return None
+    named = _full_name_in_text(user_message) or exact_named_place(user_message)
+    if named:
+        coords = get_place_coords(named)
+        if coords:
+            return city_of(coords[0])
+    return None
+
+
+def _needs_city_question(user_message, session_id):
+    if os.environ.get("DALEELAK_ASK_CITY", "1") == "0" or not isinstance(user_message, str):
+        return False
+    state = SESSION_STATE.get(session_id) or {}
+    if state.get("city_known") or (state.get("trip") or {}).get("stage") in ("asking", "planned", "choosing"):
+        return False
+    if state.get("pending_unknown") or state.get("pending_choice"):
+        return False
+    norm = normalize_ar(user_message).lower()
+    if len(norm.split()) > 8 or re.search(r"(?<!\w)(?:ال)?رحل(?:ه|ات)?(?!\w)|\btrip\b|خطط", norm):
+        return False
+    if _NEAR_ME_RE.search(norm) or _DIRECTIONS_RE.search(norm) or _SAME_AREA_RE.search(norm):
+        return False
+    if not find_all_category_matches(norm) or _unknown_named_place(user_message):
+        return False
+    tool = rule_based_classify(user_message)[0]
+    if tool in _PLACE_SPECIFIC_TOOLS:
+        return False
+    return tool is not None or _plain_place_request(user_message)
+
+
+def _city_question(user_message, session_id, location):
+    state = SESSION_STATE.get(session_id) or {}
+    pending = state.get("pending_city")
+    explicit = _explicit_city(user_message, location)
+    if pending and time.time() - state.get("updated", 0) <= SESSION_TTL_SECONDS:
+        _update_session(session_id, pending_city=None)
+        if explicit and len(normalize_ar(user_message).split()) <= 3 and not find_all_category_matches(normalize_ar(user_message)):
+            _update_session(session_id, city=explicit, city_known=True)
+            label = CITY_LABEL_AR[explicit] if is_arabic(pending) else CITY_LABEL_EN[explicit]
+            return None, (f"{pending} في {label}" if is_arabic(pending) else f"{pending} in {label}")
+    if explicit:
+        if not state.get("city_known") or state.get("city") != explicit:
+            _update_session(session_id, city=explicit, city_known=True)
+        return None, user_message
+    if not _needs_city_question(user_message, session_id):
+        return None, user_message
+    _update_session(session_id, pending_city=user_message)
+    arabic = is_arabic(user_message)
+    reply = ("وين بدك ياه، بعمّان ولا بمعان؟ 🙂\n"
+             "اكتبلي المدينة، أو اسم منطقة (مثلاً: عبدون، وادي موسى)، أو شارك موقعك 📍" if arabic else
+             "Where would you like it, Amman or Ma'an? 🙂\nTell me the city or an area (e.g. Abdoun, Wadi Musa), "
+             "or share your location 📍")
+    debug_info = {"tool_used": "ask_city", "tool_args": None, "tool_result": None, "places": [],
+                  "quick_replies": _CITY_ANSWER_QUICK if arabic else ["Amman", "Ma'an"]}
+    return (reply, debug_info), user_message
+
+
 def ask_chatbot(user_message, session_id="default", location=None):
-    token = set_city(_resolve_city(user_message, session_id, location))
     try:
-        return _ask_chatbot_city(user_message, session_id, location)
+        asked, user_message = _city_question(user_message, session_id, location)
+    except Exception as e:
+        logger.warning(f"city question failed: {e!r}")
+        asked = None
+    if asked:
+        _log_interaction(session_id, user_message, "ask_city", 0.0, False)
+        return asked
+    city = _resolve_city(user_message, session_id, location)
+    token = set_city(city)
+    try:
+        result = _ask_chatbot_city(user_message, session_id, location)
     finally:
         reset_city(token)
+    try:
+        return _other_city_note(result, city, session_id, user_message)
+    except Exception as e:
+        logger.warning(f"city note failed: {e!r}")
+        return result
+
+
+def _other_city_note(result, city, session_id, user_message):
+    reply, debug = result
+    if not isinstance(debug, dict) or debug.get("tool_used") not in ("place_info", "place_choice"):
+        return result
+    if not (SESSION_STATE.get(session_id) or {}).get("city_known") or mentioned_city(user_message):
+        return result
+    cities = {city_of(p.get("latitude")) for p in debug.get("places") or [] if p.get("latitude") is not None}
+    if len(cities) != 1 or city in cities:
+        return result
+    other = cities.pop()
+    many = len(debug.get("places") or []) > 1
+    if is_arabic(user_message):
+        what = "هالأماكن كلها" if many else "هاد المكان"
+        note = f"📍 للعلم: {what} ب{CITY_LABEL_AR[other]}، مش ب{CITY_LABEL_AR[city]}."
+    else:
+        what = "these places are" if many else "this place is"
+        note = f"📍 Note: {what} in {CITY_LABEL_EN[other]}, not {CITY_LABEL_EN[city]}."
+    return f"{reply}\n\n{note}", debug
 
 
 def _ask_chatbot_city(user_message, session_id="default", location=None):
@@ -3603,9 +5242,12 @@ def _ask_chatbot_city(user_message, session_id="default", location=None):
             reply = _append_pending_trip_question(reply, session_id, is_arabic(user_message))
         tool_used_for_log = debug_info.get("tool_used")
         reply = _add_prayer_nudge(reply, debug_info, location, is_arabic(user_message))
-        if not is_arabic(user_message):
+        if not is_arabic(user_message) and not (trip and ((SESSION_STATE.get(session_id) or {}).get("trip") or {}).get("arabic")):
             reply = _englishify(reply)
-        _remember_results(session_id, [p.get("name_ar") for p in debug_info.get("places", []) if p.get("name_ar")])
+        shown = [p.get("name_ar") for p in debug_info.get("places", []) if p.get("name_ar")]
+        _remember_results(session_id, shown)
+        if len(shown) == 1 and debug_info.get("tool_used") in _LIST_TOOLS:
+            _update_session(session_id, last_results=shown)
         return reply, debug_info
 
     except Exception as e:
