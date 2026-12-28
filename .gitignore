@@ -42,3 +42,6 @@ places_images/
 
 # Local, unreviewed Mapillary candidates
 /.image-review/
+trip_ratings.csv
+chatbot_sessions.dat
+chatbot_sessions.dat.tmp
