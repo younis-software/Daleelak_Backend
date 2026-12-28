@@ -14,7 +14,7 @@ export function createSessionToken(userId) {
   return `${payload}.${signature}`;
 }
 
-function getSessionUserId(token) {
+export function getSessionUserId(token) {
   const [payload, signature, extra] = token.split('.');
   if (!/^[A-Za-z0-9_-]+$/.test(payload || '')
       || !/^[A-Za-z0-9_-]{43}$/.test(signature || '') || extra !== undefined) return null;

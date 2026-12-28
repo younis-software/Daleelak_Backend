@@ -35,3 +35,10 @@ _backup_*
 *.tmp
 .pytest_cache/
 road_distance_cache.json.tmp
+
+# Local OneDrive place photos (binary files)
+places_images/
+/public/commons_pilot/
+
+# Local, unreviewed Mapillary candidates
+/.image-review/

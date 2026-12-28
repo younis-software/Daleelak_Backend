@@ -2,7 +2,7 @@
 -- Dalilak schema: tables, primary keys, foreign keys, unique constraints, and checks.
 
 -- Dalilak - MySQL 8 database implementation
--- Demo data only. Generate production password hashes in the backend with bcrypt or Argon2.
+-- For a fresh public catalogue use 01, 02, 03 and 05 (npm run db:setup). Skip demo file 04.
 
 CREATE DATABASE IF NOT EXISTS dalilak_db
     CHARACTER SET utf8mb4
@@ -22,10 +22,13 @@ CREATE TABLE IF NOT EXISTS users (
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL,
+    email_verified_at TIMESTAMP NULL DEFAULT NULL,
     password_hash VARCHAR(255) NOT NULL,
     phone VARCHAR(30) NULL,
+    age TINYINT UNSIGNED NULL,
+    gender ENUM('male', 'female') NULL,
     profile_image VARCHAR(500) NULL,
-    role VARCHAR(20) NOT NULL DEFAULT 'user',
+    role ENUM('user', 'owner', 'admin') NOT NULL DEFAULT 'user',
     status VARCHAR(20) NOT NULL DEFAULT 'active',
     latitude DECIMAL(10,8) NULL,
     longitude DECIMAL(11,8) NULL,
@@ -35,7 +38,6 @@ CREATE TABLE IF NOT EXISTS users (
     deleted_at TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (user_id),
     UNIQUE KEY uq_users_email (email),
-    CONSTRAINT chk_users_role CHECK (role IN ('user', 'admin')),
     CONSTRAINT chk_users_status CHECK (status IN ('active', 'pending', 'suspended')),
     CONSTRAINT chk_users_latitude CHECK (latitude IS NULL OR latitude BETWEEN -90 AND 90),
     CONSTRAINT chk_users_longitude CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180),
@@ -56,6 +58,67 @@ CREATE TABLE IF NOT EXISTS user_profiles (
     CONSTRAINT fk_user_profiles_user FOREIGN KEY (user_id) REFERENCES users (user_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT chk_user_profiles_language CHECK (preferred_language IN ('ar', 'en'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS email_verification_codes (
+    user_id BIGINT UNSIGNED NOT NULL,
+    code_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    attempt_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    expires_at DATETIME(3) NOT NULL,
+    last_sent_at DATETIME(3) NOT NULL,
+    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (user_id),
+    KEY idx_email_verification_expiry (expires_at),
+    CONSTRAINT fk_email_verification_user FOREIGN KEY (user_id) REFERENCES users (user_id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_email_verification_attempt_count CHECK (attempt_count <= 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS owner_applications (
+    owner_application_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id BIGINT UNSIGNED NOT NULL,
+    phone VARCHAR(30) NOT NULL,
+    business_description VARCHAR(350) NOT NULL,
+    status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+    rejection_reason VARCHAR(1000) NULL,
+    submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at TIMESTAMP NULL DEFAULT NULL,
+    reviewed_by BIGINT UNSIGNED NULL,
+    notification_status ENUM('not_applicable', 'pending', 'sending', 'sent', 'failed')
+        NOT NULL DEFAULT 'not_applicable',
+    notification_attempts INT UNSIGNED NOT NULL DEFAULT 0,
+    notification_attempted_at TIMESTAMP NULL DEFAULT NULL,
+    notification_error_code VARCHAR(100) NULL,
+    PRIMARY KEY (owner_application_id),
+    KEY idx_owner_applications_status_submitted (status, submitted_at),
+    KEY idx_owner_applications_user_submitted (user_id, submitted_at),
+    CONSTRAINT fk_owner_applications_user FOREIGN KEY (user_id) REFERENCES users (user_id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_owner_applications_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (user_id)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT chk_owner_application_rejection_reason CHECK (
+        (status = 'rejected' AND rejection_reason IS NOT NULL AND CHAR_LENGTH(TRIM(rejection_reason)) > 0) OR
+        (status <> 'rejected' AND rejection_reason IS NULL)
+    ),
+    CONSTRAINT chk_owner_application_business_description CHECK (
+        CHAR_LENGTH(TRIM(business_description)) BETWEEN 15 AND 350
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS owner_application_images (
+    image_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    owner_application_id BIGINT UNSIGNED NOT NULL,
+    display_order TINYINT UNSIGNED NOT NULL,
+    mime_type VARCHAR(50) NOT NULL DEFAULT 'image/jpeg',
+    image_data MEDIUMBLOB NOT NULL,
+    byte_size INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (image_id),
+    UNIQUE KEY uq_owner_application_image_order (owner_application_id, display_order),
+    CONSTRAINT fk_owner_application_images_application FOREIGN KEY (owner_application_id)
+        REFERENCES owner_applications (owner_application_id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_owner_application_image_type CHECK (mime_type = 'image/jpeg'),
+    CONSTRAINT chk_owner_application_image_size CHECK (byte_size BETWEEN 1 AND 320000)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS countries (
@@ -141,9 +204,11 @@ CREATE TABLE IF NOT EXISTS categories (
         ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- POINT uses X=longitude and Y=latitude. SRID 4326 is WGS 84.
+-- WGS 84: construct with ST_SRID(POINT(longitude, latitude),4326). Read with ST_Latitude and ST_Longitude.
 CREATE TABLE IF NOT EXISTS places (
     place_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    owner_id BIGINT UNSIGNED NULL,
+    external_id VARCHAR(128) COLLATE utf8mb4_0900_bin NULL,
     area_id BIGINT UNSIGNED NOT NULL,
     name_ar VARCHAR(255) NOT NULL,
     name_en VARCHAR(255) NOT NULL,
@@ -157,12 +222,18 @@ CREATE TABLE IF NOT EXISTS places (
     website VARCHAR(500) NULL,
     google_maps_url VARCHAR(1000) NULL,
     price_level TINYINT UNSIGNED NULL,
+    entry_fee_text TEXT NULL,
+    estimated_spend_text TEXT NULL,
+    price_notes TEXT NULL,
     average_rating DECIMAL(3,2) NOT NULL DEFAULT 0.00,
     review_count INT UNSIGNED NOT NULL DEFAULT 0,
+    external_rating DECIMAL(3,2) NULL,
+    external_review_count INT UNSIGNED NOT NULL DEFAULT 0,
     view_count INT UNSIGNED NOT NULL DEFAULT 0,
     is_featured BOOLEAN NOT NULL DEFAULT FALSE,
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
     publication_status VARCHAR(20) NOT NULL DEFAULT 'draft',
+    status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
     created_by BIGINT UNSIGNED NULL,
     updated_by BIGINT UNSIGNED NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -170,14 +241,21 @@ CREATE TABLE IF NOT EXISTS places (
     deleted_at TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (place_id),
     UNIQUE KEY uq_places_slug (slug),
+    UNIQUE KEY uq_places_external_id (external_id),
     CONSTRAINT fk_places_area FOREIGN KEY (area_id) REFERENCES areas (area_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_places_owner FOREIGN KEY (owner_id) REFERENCES users (user_id)
+        ON DELETE SET NULL,
     CONSTRAINT fk_places_created_by FOREIGN KEY (created_by) REFERENCES users (user_id)
         ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_places_updated_by FOREIGN KEY (updated_by) REFERENCES users (user_id)
         ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT chk_places_price_level CHECK (price_level IS NULL OR price_level BETWEEN 1 AND 4),
     CONSTRAINT chk_places_rating CHECK (average_rating BETWEEN 0.00 AND 5.00),
+    CONSTRAINT chk_places_external_rating CHECK (
+        (external_rating IS NULL AND external_review_count = 0) OR
+        (external_rating IS NOT NULL AND external_rating BETWEEN 1.00 AND 5.00 AND external_review_count > 0)
+    ),
     CONSTRAINT chk_places_publication_status CHECK (
         publication_status IN ('draft', 'pending', 'published', 'archived')
     )
@@ -216,6 +294,7 @@ CREATE TABLE IF NOT EXISTS place_images (
     CONSTRAINT chk_place_images_url CHECK (CHAR_LENGTH(TRIM(image_url)) > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- ISO weekdays: Monday = 1, Sunday = 7. No row means hours are unknown.
 CREATE TABLE IF NOT EXISTS opening_hours (
     opening_hours_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     place_id BIGINT UNSIGNED NOT NULL,

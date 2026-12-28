@@ -67,16 +67,19 @@ CREATE OR REPLACE VIEW v_active_places AS
 SELECT
     p.place_id,
     p.slug,
+    p.external_id,
     p.name_ar,
     p.name_en,
     p.description_ar,
     p.description_en,
     p.address,
-    ST_Y(p.place_location) AS latitude,
-    ST_X(p.place_location) AS longitude,
+    ST_Latitude(p.place_location) AS latitude,
+    ST_Longitude(p.place_location) AS longitude,
     p.price_level,
     p.average_rating,
     p.review_count,
+    p.external_rating,
+    p.external_review_count,
     p.view_count,
     p.is_featured,
     p.is_verified,
@@ -94,6 +97,7 @@ JOIN areas AS a ON a.area_id = p.area_id
 JOIN cities AS c ON c.city_id = a.city_id
 JOIN countries AS co ON co.country_id = c.country_id
 WHERE p.deleted_at IS NULL
+  AND p.status = 'approved'
   AND p.publication_status = 'published';
 
 CREATE OR REPLACE VIEW v_place_rating_summary AS
@@ -118,12 +122,15 @@ SELECT
     p.name_en,
     p.average_rating,
     p.review_count,
+    p.external_rating,
+    p.external_review_count,
     p.view_count,
     COUNT(DISTINCT f.user_id) AS favorite_count
 FROM places AS p
 LEFT JOIN favorites AS f ON f.place_id = p.place_id
 WHERE p.deleted_at IS NULL
+  AND p.status = 'approved'
   AND p.publication_status = 'published'
-GROUP BY p.place_id, p.name_ar, p.name_en, p.average_rating, p.review_count, p.view_count;
+GROUP BY p.place_id, p.name_ar, p.name_en, p.average_rating, p.review_count, p.external_rating, p.external_review_count, p.view_count;
 
 -- ============================================================
