@@ -35,7 +35,7 @@ SUMMARY_RE = re.compile(r"(\d+) (passed|failed|skipped|errors?|xfailed|xpassed)"
 
 def run(name, cwd, args, extra_env):
     env = dict(os.environ)
-    for key in ("GROQ_API_KEY", "OPENROUTESERVICE_API_KEY", "GOOGLE_PLACES_API_KEY",
+    for key in ("GROQ_API_KEY", "OPENROUTESERVICE_API_KEY", "GOOGLE_PLACES_API_KEY", "PIXABAY_API_KEY",
                 "RECOMMENDATION_DATASET_PATH", "TRIP_PLANNER_CSV", "TRIP_PLANNER_ROAD_CACHE"):
         env.pop(key, None)
     env.update(extra_env)

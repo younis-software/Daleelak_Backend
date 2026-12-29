@@ -79,6 +79,16 @@
 تُقدّم الصور من /places_images/ عبر الباك إند ولا تُرفع إلى Git. عند غياب الصور
 تعرض الواجهة صورة توضيحية. عند إضافة روابط جديدة حدّث نسخة SQL قبل مشاركتها.
 
+لتنزيل صور الأماكن المنشورة التي لا تملك صورة محلية، أنشئ مفتاح Pixabay API مجانيًا
+وأضف PIXABAY_API_KEY إلى ملف .env في Daleelak_Backend، ثم نفّذ بعد تثبيت اعتماديات Python:
+
+    python -m pip install python-dotenv mysql-connector-python
+    python download_place_photos.py
+
+يجمع الأمر الأماكن حسب الفئة ويرسل طلب Pixabay واحدًا لكل فئة، ثم يحفظ حتى 30 صورة
+في images/category_pools لاستخدامها مجددًا وتدويرها بين الأماكن. تُنسخ الصور الجديدة
+إلى public/places_images وتُربط في place_images دون استبدال ملف محلي موجود.
+
 قبل رفع تحديث الدليل
 على جهاز صاحب النسخة المرجعية، شغّل MySQL وتأكد من إعدادات .env ثم نفّذ
 

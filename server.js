@@ -29,7 +29,7 @@ app.use('/places_images/commons', (req, res, next) => {
     next();
 }, express.static(commonsRoot, { index: false, redirect: false, maxAge: '1h' }));
 app.use('/places_images', (req, res, next) => {
-    if (!/^\/[A-Za-z0-9_-]+_[12]\.(jpg|png)$/.test(req.path)) return res.sendStatus(404);
+    if (!/^\/[A-Za-z0-9_-]+_[12]\.(jpg|png|webp)$/.test(req.path)) return res.sendStatus(404);
     res.set('X-Content-Type-Options', 'nosniff');
     next();
 }, express.static(photoRoot, { index: false, redirect: false, maxAge: '1h' }));
