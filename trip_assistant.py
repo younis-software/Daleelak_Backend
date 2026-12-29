@@ -98,7 +98,10 @@ QUICK_WORDS = ["بسرعه", "بدون اسئله", "بلا اسئله", "مبا
 CURRENT_LOCATION_WORDS = ["موقعي", "مكاني", "من هون", "من عندي", "my location", "current location", "here"]
 
 PLAN_TRIGGERS_EXTRA = ["بدي رحله", "بدي اطلع رحله", "اعملي رحله", "اعملي خطه", "ساعدني اخطط", "بدي اطلع مشوار",
-                       "بدي مشوار", "رتبلي طلعه", "بدي طلعه", "خطط رحلتي", "plan a trip", "plan my trip"]
+                       "بدي مشوار", "رتبلي طلعه", "بدي طلعه", "خطط رحلتي", "plan a trip", "plan my trip", "اعمل رحله", "اعمللي رحله",
+                       "نعمل رحله", "بدنا رحله", "بدنا نعمل رحله", "نطلع رحله", "بدي اطلع اليوم", "بدنا نطلع اليوم", "وين اطلع اليوم",
+                       "وين نطلع اليوم", "وين اروح اليوم", "وين نروح اليوم", "جوله سياحيه", "رحله سياحيه", "بدي جوله", "رتبلي رحله",
+                       "رتبلنا رحله", "ابي رحله", "اريد رحله", "اريد خطه", "make me a trip", "plan a day out", "plan an outing"]
 
 CLOSED_RE = re.compile(r"(مسكر|مسكّر|مغلق|سكر|سكّر|مقفل|قافل|closed|shut)")
 CLOSED_QUESTION_RE = re.compile(r"(هل|امتى|متى|ايمتى|بيسكر|بسكر|بيفتح|بفتح|when|\?|؟)")
@@ -3210,6 +3213,10 @@ def _handle_planned(state, message, arabic, place_finder, location, category_fin
         state["stage"] = "ended"
         return (("تمام، لغيت الخطة. إذا بدك رحلة جديدة بس احكيلي «خططلي رحلة» 👋" if arabic else
                  "OK, plan cancelled. Say \"plan a trip\" whenever you want a new one 👋"), _payload(state), [])
+    if re.search(r"(?<!\w)(?:انهاء الرحله|انهي الرحله|خلصت رحلتي|end the trip|finish the trip)(?!\w)", norm) and len(norm.split()) <= 4:
+        state["stage"] = "finished"
+        return (("هيك خلصت رحلتك 🎉 بتمنى تكون انبسطت واستمتعت 🤍 إذا بدك رحلة جديدة احكيلي «خططلي رحلة»." if arabic else
+                 "Your trip is finished 🎉 I hope you enjoyed it 🤍 Say \"plan a trip\" for a new one."), _payload(state), [])
     if SHOW_RE.search(norm) or RESTORE_RE.search(norm):
         return render_plan(state, arabic, "هاي خطتك الحالية 👇" if arabic else "Here is your current plan 👇"), _payload(state), _names(state)
     mosque_reply = _mosque_location(state, message, norm, arabic)
@@ -3524,6 +3531,9 @@ def _after_trip(state, message, norm, arabic, location, is_other_query):
                 or (parse_time(norm) and (re.search(r"(خليها|خلي|ابلش|بلش|نبلش|make it|start)", norm) or TRIP_WORDS_RE.search(norm))))
     if not trip_cmd:
         return None
+    if not (TRIP_WORDS_RE.search(norm) or END_RE.search(norm) or re.search(r"(?:رقم|number)\s*\d", norm)
+            or any(re.search(p, norm.strip()) for p, _ in ORDINALS)):
+        return None
     if stage == "finished":
         text = ("الرحلة خلصت 🎉 إذا بدك أرجعلك نفس الخطة احكيلي «رجّع الخطة»، أو «خطة ثانية» لخطة جديدة على نفس طلباتك."
                 if arabic else "That trip is finished 🎉 Say \"bring the plan back\" to see it again, or \"another plan\" for a new one.")
@@ -3593,8 +3603,18 @@ def handle(message, state, arabic=True, place_finder=None, category_finder=None,
         return state, (("يعطيك العافية 🤍 هيك خلصت رحلتك. إذا بدك رحلة جديدة احكيلي «خططلي رحلة»، أو «رجّع الخطة» عشان تشوفها." if arabic else
                         "Well done 🤍 Your trip is finished. Say \"plan a trip\" for a new one, or \"bring the plan back\" to see it."),
                        _payload(state), [])
+    if state and stage == "planned" and (state.get("plan") or {}).get("chosen") and state.get("steps"):
+        if RESTORE_RE.search(norm) or SHOW_RE.search(norm):
+            return state, (render_plan(state, arabic, "هاي رحلتك 👇" if arabic else "Here's your trip 👇"), _payload(state), _names(state))
+        edit = (SWAP_RE.search(norm) or REMOVE_RE.search(norm)) and (
+            re.search(r"(?:رقم|number)\s*\d", norm) or TRIP_WORDS_RE.search(norm) or any(re.search(p, norm.strip()) for p, _ in ORDINALS))
+        if not edit:
+            state["stage"] = "finished"
+            state.pop("await_rating", None)
+            return state, None
     if state and stage in ("asking", "planned", "finished", "cancelled", "ended") and RELAX_RE.search(norm) and (
-            stage != "asking" or re.search(r"(خطط|رحله|خطه|plan|trip)", norm)):
+            stage != "asking" or re.search(r"(خطط|رحله|خطه|plan|trip)", norm)) and not (
+            stage in ("finished", "cancelled", "ended") and (state.get("plan") or {}).get("chosen")):
         prefs = state.setdefault("prefs", {"answered": []})
         for step in ("excluded", "mood"):
             _relax(prefs, step)

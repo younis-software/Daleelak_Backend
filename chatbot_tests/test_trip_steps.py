@@ -540,3 +540,110 @@ def test_landmark_as_start(steps, text, name):
     _say(sid, text)
     trip = chatbot.SESSION_STATE[sid]["trip"]
     assert trip.get("asked") == "time" and name in trip["prefs"]["start"]["name"]
+
+
+def test_question_about_another_place_is_not_answered_about_the_pick(steps):
+    sid = _sid()
+    _to_first_step(sid, first="حديقة 🌳")
+    _say(sid, "1")
+    for text in ("مطعم هاشم", "رقم مطعم هاشم", "كم سعر مطعم هاشم؟", "هاشم"):
+        reply, debug = _say(sid, text)
+        assert debug["tool_used"] != "trip_question", text
+        assert "هاشم" in reply, text
+        assert "المحطة 2" not in reply, text
+    reply, debug = _say(sid, "خلصت")
+    assert "لوين حابب تروح" in reply
+
+
+def test_distance_from_the_pick_to_an_area_or_place(steps):
+    sid = _sid()
+    _to_first_step(sid, first="حديقة 🌳")
+    _say(sid, "1")
+    reply, _ = _say(sid, "كم ببعد عن العبدلي؟")
+    assert "📏 العبدلي" in reply and "كم" in reply
+    reply, _ = _say(sid, "كم بيبعد عن القلعة")
+    assert "📏 قلعة عمان" in reply
+
+
+def test_name_duration_and_about_questions_on_the_pick(steps):
+    sid = _sid()
+    _to_first_step(sid)
+    _say(sid, "2")
+    reply, _ = _say(sid, "شو اسم المكان اللي اخترته؟")
+    assert "المكان اللي اخترته: المدرج الروماني" in reply
+    reply, _ = _say(sid, "كم ساعة بدي فيه؟")
+    assert "⏱️ المدرج الروماني" in reply
+    reply, _ = _say(sid, "شو في فيه؟")
+    assert "ما عندي تفاصيل أكثر" in reply
+
+
+def test_after_the_trip_ends_normal_questions_go_to_the_chatbot(steps):
+    sid = _sid()
+    _to_first_step(sid, first="حديقة 🌳")
+    _say(sid, "1", "إنهاء الرحلة")
+    reply, debug = _say(sid, "بدي مطعم")
+    assert debug["tool_used"] != "plan_trip"
+    assert "زدت أماكن" not in reply
+    reply, debug = _say(sid, "اختارلي")
+    assert "خليتها على ذوقي" not in reply
+    reply, debug = _say(sid, "اقرب مسجد على الخزنة")
+    assert "الرحلة خلصت" not in reply
+    reply, _ = _say(sid, "بدي اكمل")
+    assert "منكمّل" in reply
+
+
+def test_done_in_the_type_step_does_not_end_the_trip(steps):
+    sid = _sid()
+    _to_first_step(sid, first="كافيه ☕")
+    _say(sid, "1", "بعدين شو؟")
+    reply, _ = _say(sid, "خلصت")
+    assert "اختار نوع المكان الجاي" in reply and "كيف بتقيّم" not in reply and "تقيّم" not in reply
+    reply, _ = _say(sid, "بس هيك")
+    assert "تقيّم" in reply
+
+
+def test_cheaper_one_lowers_the_budget(steps):
+    sid = _sid()
+    reply, _ = _to_first_step(sid, first="مطعم 🍽️", area="عبدون")
+    reply, debug = _say(sid, "بدي واحد ارخص")
+    assert "خيارات أرخص" in reply or "أرخص خيارات" in reply
+    assert debug["trip"]["step"]["phase"] == "places"
+
+
+def test_foreign_ticket_price_gets_a_note(steps):
+    sid = _sid()
+    _to_first_step(sid, area="وادي موسى")
+    reply, debug = _say(sid, "الخزنة")
+    reply, _ = _say(sid, "كم سعر التذكرة للأجانب؟")
+    assert "الخزنة" in reply and "الأجانب" in reply
+
+
+def test_more_ways_to_start_a_trip(steps):
+    for text in ("بدي اعمل رحلة", "بدي اطلع اليوم", "وين نروح اليوم؟"):
+        reply, _ = _say(_sid(), text)
+        assert "من وين رح تبلش" in reply, text
+
+
+def test_ending_an_automatic_plan(steps):
+    sid = _sid()
+    _say(sid, "خططلي رحلة بسرعه بدون اسئله")
+    reply, _ = _say(sid, "إنهاء الرحلة")
+    assert "خلصت رحلتك" in reply
+
+
+def test_whats_nearby_shows_the_types_near_the_pick(steps):
+    sid = _sid()
+    _to_first_step(sid, first="كافيه ☕")
+    _say(sid, "1")
+    reply, _ = _say(sid, "رجعت")
+    assert "ما فهمت" not in reply
+    reply, debug = _say(sid, "شو في قريب؟")
+    assert "اللي في منها قريب من" in reply
+
+
+def test_story_of_the_picked_place(steps):
+    sid = _sid()
+    _to_first_step(sid)
+    _say(sid, "1")
+    reply, debug = _say(sid, "شو قصة هالمكان؟")
+    assert "المكان اللي اخترته: قلعة عمان" in reply and "قصته أو تاريخه" in reply

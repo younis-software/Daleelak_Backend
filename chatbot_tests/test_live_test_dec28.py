@@ -553,3 +553,299 @@ def test_park_word_means_gardens(llm):
     _, debug = talk(new_sid(), "بارك بالصويفية")
     assert names(debug)
     assert all("حدائق" in chatbot._categories_of(n) for n in names(debug))
+
+
+def test_family_places_in_maan_have_no_mosques_or_bakeries(llm):
+    _, debug = talk(new_sid(), "شو في اماكن للعائلات بمعان")
+    assert names(debug)
+    for n in names(debug):
+        cats = chatbot._categories_of(n)
+        assert not any(c in cats for c in ("مساجد و اماكن دينية", "حلويات ومخابز", "فنادق"))
+        assert lat_of(n) < 31.0
+
+
+def test_quiet_study_place_is_honest_and_skips_gyms_and_hotels(llm):
+    reply, debug = talk(new_sid(), "في مكان هادي بقدر ادرس فيه بالجبيهة")
+    assert "ما عندي معلومات موثوقة" in reply
+    for n in names(debug):
+        cats = chatbot._categories_of(n)
+        assert not any(c in cats for c in ("فنادق", "نوادي رياضية", "اماكن كرة قدم (رياضة)"))
+
+
+@pytest.mark.parametrize("question", ["شو بتنصحني ازور اذا عندي يوم واحد بعمان", "شو بتنصحني اعمل بالبتراء اذا عندي يومين"])
+def test_one_or_two_days_gives_must_see(llm, question):
+    _, debug = talk(new_sid(), question)
+    assert debug["tool_used"] == "must_see"
+
+
+def test_dish_near_area_gives_restaurants(llm):
+    reply, debug = talk(new_sid(), "where can I get good hummus near downtown")
+    assert names(debug)
+    assert all("مطاعم" in chatbot._categories_of(n) for n in names(debug))
+
+
+def test_free_places_for_kids_are_parks_and_sites(llm):
+    _, debug = talk(new_sid(), "بدي اماكن ببلاش للاطفال")
+    assert names(debug)
+    assert not any("اسواق شعبية" in chatbot._categories_of(n) or "مولات" in chatbot._categories_of(n) for n in names(debug))
+
+
+@pytest.mark.parametrize("question,tool", [("شو رأيك بمطعم هاشم", "place_choice"), ("شو رايك بمطعم جبران", "place_info")])
+def test_opinion_about_place_gives_its_rating(llm, question, tool):
+    _, debug = talk(new_sid(), question)
+    assert debug["tool_used"] == tool
+
+
+def test_best_time_for_petra(llm):
+    reply, _ = talk(new_sid(), "افضل وقت لزيارة البتراء")
+    assert "الربيع" in reply and "visitpetra.jo" in reply
+
+
+def test_games_with_friends(llm):
+    _, debug = talk(new_sid(), "بدي اطلع مع صحابي مكان فيه العاب")
+    assert names(debug)
+    assert not any("كافيهات" in chatbot._categories_of(n) for n in names(debug))
+
+
+def test_night_in_wadi_musa_mentions_petra_by_night(llm):
+    reply, _ = talk(new_sid(), "شو في نشاطات بالليل بوادي موسى")
+    assert "البتراء بالليل" in reply
+
+
+def test_toilets_are_honest_and_never_a_place_named_hammam(llm):
+    reply, debug = talk(new_sid(), "وين اقرب حمام", (31.9539, 35.9106))
+    assert "ما عندي داتا عن الحمامات" in reply
+    assert "حمام الأسد" not in names(debug)
+    _, debug = talk(new_sid(), "وين حمام الاسد")
+    assert debug["tool_args"]["place_name"] == "حمام الأسد"
+
+
+@pytest.mark.parametrize("text", ["الزرقاء", "باربد"])
+def test_bare_other_city_is_out_of_scope(llm, text):
+    reply, debug = talk(new_sid(), text)
+    assert debug["tool_used"] == "no_answer" and "بيغطي" in reply
+
+
+@pytest.fixture
+def ask_city(monkeypatch):
+    monkeypatch.setenv("DALEELAK_ASK_CITY", "1")
+
+
+def test_named_place_skips_city_question_and_new_request_is_not_a_city_answer(llm, ask_city):
+    sid = new_sid()
+    _, debug = talk(sid, "كم متوسط تكلفة مطعم هاشم؟")
+    assert debug["tool_used"] == "place_choice"
+    reply, debug = talk(sid, "أرخص أماكن بعمّان")
+    assert debug["tool_args"]["user_query"] == "cheap"
+    assert not any(n.startswith(("مطعم هاشم", "هاشم -")) for n in names(debug))
+
+
+def test_full_request_with_city_while_city_question_pending(llm, ask_city):
+    sid = new_sid()
+    _, debug = talk(sid, "بدي مطعم")
+    assert debug["tool_used"] == "ask_city"
+    _, debug = talk(sid, "كافيهات بعبدون")
+    assert names(debug) and all("كافيهات" in chatbot._categories_of(n) for n in names(debug))
+
+
+@pytest.mark.parametrize("answer,area", [("بعبدون", "عبدون"), ("بوادي موسى", "وادي موسى")])
+def test_area_answer_to_city_question_keeps_the_area(llm, ask_city, answer, area):
+    sid = new_sid()
+    talk(sid, "بدي مطعم")
+    _, debug = talk(sid, answer)
+    assert debug["tool_args"]["neighborhood"] == area
+
+
+def test_named_place_wins_over_last_place(llm):
+    sid = new_sid()
+    talk(sid, "حدائق الحسين")
+    _, debug = talk(sid, "كم تقييم مطعم جبران")
+    assert debug["tool_args"]["place_name"] == "مطعم جبران"
+    _, debug = talk(sid, "بدي كافيه بعبدون")
+    assert "مطعم جبران" not in names(debug)
+    assert all("كافيهات" in chatbot._categories_of(n) for n in names(debug))
+
+
+def test_unknown_named_place_does_not_fall_back_to_last(llm):
+    sid = new_sid()
+    talk(sid, "مطعم جبران")
+    reply, debug = talk(sid, "متى بفتح مطعم الفخامة الملكي؟")
+    assert debug["tool_used"] == "no_answer" and "مطعم جبران" not in reply
+
+
+@pytest.mark.parametrize("follow", ["كم ببعد عن العبدلي؟", "قديش بعيد عن عبدون", "كم المسافة بينه وبين قلعة عمان"])
+def test_distance_from_last_place(llm, follow):
+    sid = new_sid()
+    talk(sid, "مطعم جبران")
+    _, debug = talk(sid, follow)
+    assert debug["tool_used"] == "distance_check" and debug["tool_args"]["place_name"] == "مطعم جبران"
+
+
+@pytest.mark.parametrize("text", ["متى بفتح؟", "كم ببعد عن العبدلي؟"])
+def test_reference_with_nothing_before_asks_which_place(llm, text):
+    _, debug = talk(new_sid(), text)
+    assert debug["tool_used"] == "ask_place"
+
+
+def test_category_plus_partial_name(llm):
+    _, debug = talk(new_sid(), "حلويات هاشم")
+    assert debug["tool_args"]["place_name"] == "حلويات هاشم العفوري"
+
+
+@pytest.mark.parametrize("text,field", [("how can i call Al-Jusoor Al-Ashra Swimming Pool", "phone"), ("Fatatri location", "maps_link")])
+def test_english_call_and_location(llm, text, field):
+    _, debug = talk(new_sid(), text)
+    assert debug["tool_used"] == "place_info" and field in debug["tool_args"]["fields"]
+
+
+@pytest.mark.parametrize("text", ["اماكن اكل بالصويفية", "ارخص اماكن اكل بوسط البلد", "كافيه هادي للدراسة بوادي موسى"])
+def test_generic_words_never_open_a_place_named_with_them(llm, text):
+    _, debug = talk(new_sid(), text)
+    assert debug["tool_used"] != "place_info"
+
+
+def test_night_out_in_amman_area(llm):
+    _, debug = talk(new_sid(), "وين نسهر بالدوار الرابع")
+    assert names(debug)
+    assert not any(c in chatbot._categories_of(n) for n in names(debug) for c in ("مساجد و اماكن دينية", "فنادق"))
+
+
+def test_dish_near_maan_area_stays_in_maan(llm):
+    _, debug = talk(new_sid(), "بدي بيتزا جنب الشوبك")
+    assert names(debug) and all(lat_of(n) < 31.0 for n in names(debug))
+
+
+@pytest.mark.parametrize("text", ["حديقة الفتح بستاهل؟", "شو رايك بمنطقه العاب الاطفال - حدائق الحسين"])
+def test_opinion_wordings(llm, text):
+    _, debug = talk(new_sid(), text)
+    assert debug["tool_used"] in ("place_info", "place_choice")
+    assert "حدائق الحسين" != debug["tool_args"].get("place_name")
+
+
+def test_english_area_alias_with_category_words(llm):
+    reply, debug = talk(new_sid(), "quiet place to study in gardens street?")
+    assert "quiet" in reply.lower()
+
+
+def test_place_named_like_the_area_is_not_opened():
+    reply, debug = talk(new_sid(), "اقترحلي كافيه بالدوار السابع")
+    assert debug["tool_used"] != "get_recommendations"
+    assert "مشابهة" not in reply
+    _, debug = talk(new_sid(), "وين كافيه السابع")
+    assert debug["tool_args"].get("place_name") == "السابع"
+
+
+def test_sunset_question_is_honest():
+    reply, debug = talk(new_sid(), "وين بقدر أشوف غروب الشمس؟")
+    assert debug["tool_used"] != "place_info"
+    assert "قلعة عمان" in reply
+
+
+@pytest.mark.parametrize("text", ["مين صممك؟", "مين عملك", "who made you"])
+def test_who_made_you_gets_about_reply(text):
+    reply, _ = talk(new_sid(), text)
+    assert "دليلك" in reply or "Daleelak" in reply
+
+
+def test_not_known_by_people_is_hidden_gems():
+    _, debug = talk(new_sid(), "بدي اشي ما بعرفه الناس بعمان")
+    assert debug["tool_used"] == "hidden_gems"
+
+
+def test_difference_between_two_areas_is_honest():
+    reply, debug = talk(new_sid(), "شو الفرق بين جبل عمان واللويبدة؟")
+    assert "مقارنة" in reply and not names(debug)
+
+
+def test_nearest_to_a_site_has_no_far_places():
+    _, debug = talk(new_sid(), "اقرب مسجد على الخزنة")
+    assert names(debug) and all(r["distance_km"] <= 10 for r in debug["tool_result"]["results"])
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("كيف بوصل لملحمة زهور الشفاء", "ملحمة زهور الشفاء"),
+    ("كيف بوصل لزهور الشفاء", "زهور الشفاء"),
+    ("كيف بوصل لمطعم الفوال", "مطعم الفوال"),
+])
+def test_prefix_letter_before_a_longer_name(text, expected):
+    _, debug = talk(new_sid(), text)
+    assert debug["tool_args"].get("place_name") == expected
+
+
+@pytest.mark.parametrize("text", ["كيف بوصل لمطعم هاشم", "ودني لمطعم هاشم"])
+def test_directions_to_a_name_with_branches_lists_them(text):
+    _, debug = talk(new_sid(), text)
+    assert debug["tool_used"] == "directions"
+    assert len(debug["tool_args"].get("candidates") or []) >= 2
+
+
+@pytest.mark.parametrize("first", ["كيف بوصل لملحمة زهور الشفاء", "متى بتفتح ملحمة زهور الشفاء"])
+def test_directions_to_branches_after_another_place(first):
+    sid = new_sid()
+    talk(sid, first)
+    _, debug = talk(sid, "ودني لمطعم هاشم")
+    assert len(debug["tool_args"].get("candidates") or []) >= 2
+
+
+def test_distance_to_a_petra_site_from_the_last_place():
+    sid = new_sid()
+    talk(sid, "متى بفتح لونلي كافيه")
+    _, debug = talk(sid, "كم ببعد عن قصر البنت - البتراء؟")
+    assert debug["tool_used"] == "distance_check"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("كيف بوصل لCiao Ciao", "Ciao Ciao"),
+    ("كيف بوصل لالبوابة 4 - المدينة الرياضية", "البوابة 4 - المدينة الرياضية"),
+])
+def test_prefix_letter_before_latin_or_al_names(text, expected):
+    _, debug = talk(new_sid(), text)
+    assert debug["tool_args"].get("place_name") == expected
+
+
+def _seq(*turns):
+    sid = new_sid()
+    out = None
+    for t in turns:
+        out = talk(sid, t)
+    return out
+
+
+def test_closing_time_after_a_place():
+    _, debug = _seq("وين قلعة عمان؟", "متى بتسكر؟")
+    assert debug["tool_used"] == "place_info" and debug["tool_args"]["place_name"] == "قلعة عمان"
+
+
+def test_nearest_with_pronoun_uses_the_last_place():
+    _, debug = _seq("وين الخزنة؟", "هات اقرب مسجد الها")
+    assert debug["tool_used"] == "nearby_to_place" and debug["tool_args"]["place_name"] == "الخزنة"
+
+
+def test_distance_of_the_listed_places():
+    _, debug = _seq("وين الخزنة؟", "هات اقرب مسجد الها", "كم ببعدوا عنها؟")
+    assert debug["tool_used"] == "distance_list"
+
+
+def test_category_of_the_last_place():
+    reply, _ = _seq("وين ملحمة زهور الشفاء", "شو تصنيفها؟")
+    assert "مطاعم" in reply
+
+
+def test_singular_category_carry_over_keeps_the_area():
+    _, debug = _seq("هات مطعم بعبدون", "وكافيه؟")
+    assert debug["tool_args"].get("neighborhood") == "عبدون"
+
+
+def test_dislike_after_rating_gets_a_reply():
+    _, debug = talk(new_sid(), "ما حبيت الأماكن")
+    assert debug["tool_used"] == "feedback"
+
+
+def test_cheapest_list_has_no_expensive_places():
+    _, debug = talk(new_sid(), "هات ارخص مكان بعمان")
+    assert names(debug) and "العبدلي مول" not in names(debug)
+
+
+def test_generic_word_picks_from_the_last_list():
+    _, debug = _seq("هات ارخص مكان بعمان", "وين موقع المكتبة؟")
+    assert debug["tool_args"]["place_name"] == "مكتبة عبد الحميد شومان"

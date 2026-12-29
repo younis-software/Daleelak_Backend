@@ -74,10 +74,12 @@ END_TRIP_RE = re.compile(r"(?<!\w)(?:انهاء|انهي|انهاء الرحله
                          r"stop here|i want to stop|تعبت|تعبنا|روحت|بدي اروح عالبيت|بدي اروح عالدار|بدي اروح ع البيت|"
                          r"بدي اروّح|رايح عالبيت|هيك كافي|كافي هيك|i'?m tired|going home|go home)(?!\w)")
 NEXT_STOP_RE = re.compile(r"(?<!\w)(?:وين بعدين|شو بعدين|بعدين شو|بعدين وين|وين نروح بعدين|where to next|وين بعدها|شو بعده|شو بعدها|شو الجاي|الجاي|التالي|اللي بعده|what'?s next|next)(?!\w)")
-ACK_RE = re.compile(r"(?<!\w)(?:وصلت|وصلنا|انا هناك|احنا هناك|تمام|ماشي|اوكي|يلا|i'?m here|i'?m there|زبط|حلو|حلوه|روعه|يسلمو|يسلموا|شكرا|مشكور|تسلم|اوك|ok|okay|thanks|thank you|"
+ACK_RE = re.compile(r"(?<!\w)(?:وصلت|وصلنا|رجعت|رجعنا|انا هناك|احنا هناك|تمام|ماشي|اوكي|يلا|i'?m here|i'?m there|زبط|حلو|حلوه|روعه|يسلمو|يسلموا|شكرا|مشكور|تسلم|اوك|ok|okay|thanks|thank you|"
                     r"arrived|we'?re here|great|nice|cool)(?!\w)")
 FINISH_RE = re.compile(r"(?<!\w)(?:خلصنا|خلص هيك|بس هيك|هيك بكفي|بكفي|كفايه|انهي الخطه|خلص الخطه|خلصها|اكتفيت|"
                        r"انهاء الرحله|انهي الرحله|that'?s it|finish|done|enough|end the trip)(?!\w)")
+HARD_FINISH_RE = re.compile(r"(?<!\w)(?:خلص هيك|بس هيك|هيك بكفي|بكفي|كفايه|انهي الخطه|خلص الخطه|خلصها|اكتفيت|انهاء الرحله|انهي الرحله|"
+                            r"خلصنا الرحله|خلصت الرحله|that'?s it|enough|end the trip|finish the trip)(?!\w)")
 DONE_VISIT_RE = re.compile(r"(?<!\w)(?:خلص|تم|انتهيت|انتهينا|خلصنا زيارتنا|يلا عالجاي|يلا ع الجاي|يلا للجاي|يلا نكمل|نكمل|كملنا|"
                            r"continue|let'?s go on|شبعت|شبعنا|اكلنا|خلصت|خلصنا|خلصت منه|خلصنا منه|طلعت|طلعنا|زرته|زرناه|وصلنا وخلصنا|الجاي|التالي|"
                            r"اللي بعده|شو بعده|وين بعدين|done|i'?m done|we'?re done|finished|next)(?!\w)")
@@ -90,7 +92,8 @@ CHANGE_PICK_RE = re.compile(r"(?<!\w)(?:غير المكان|اغير المكا�
 TOILET_RE = re.compile(r"(?<!\w)(?:حمام|حمامات|تواليت|دوره مياه|toilet|toilets|restroom|wc|bathroom)(?!\w)")
 SWEET_RE = re.compile(r"(?<!\w)(?:بدي|بدنا|نوكل|اكل|ناكل)\s*(?:شي|اشي)?\s*حلو(?!\w)|(?<!\w)(?:شي|اشي) حلو(?!\w)")
 SAME_TYPE_RE = re.compile(r"(?<!\w)(?:نفس الشي|نفس النوع|نفسه|same again|same type)(?!\w)")
-DIST_Q_RE = re.compile(r"(?<!\w)(?:كم بعيد|قديش بعيد|بعيد|كم بيبعد|قديش بيبعد|how far)(?!\w)")
+DIST_Q_RE = re.compile(r"(?<!\w)(?:كم بعيد|قديش بعيد|بعيد|كم بيبعد|قديش بيبعد|كم ببعد|قديش ببعد|ببعد|بيبعد|كم بتبعد|بتبعد|المسافه|how far)(?!\w)")
+DIST_TO_RE = re.compile(r"(?<!\w)(?:عن|من|لعند|ل|لـ|عال|على|ع|from|to)\s+(.+)$")
 RATING_RE = re.compile(r"^\s*(?:⭐\s*)*([1-5١-٥])\s*(?:⭐\s*)*(?:/\s*5|من\s*5)?\s*(?:نجوم|نجمات|نجمه|stars?)?\s*$")
 
 
@@ -708,6 +711,51 @@ def _specific(message):
                                   or ta.find_neighborhood(w)[1] for w in core)
 
 
+OTHER_PLACE_STOP = {"رقم", "تلفون", "تليفون", "هاتف", "phone", "number", "رايك", "عن", "عنه", "شو", "وين", "كم", "سعر", "اسعار",
+                    "مطعم", "مطاعم", "كافيه", "مقهي", "محل", "فرع", "اقرب", "قريب", "الاول", "الثاني", "التاني", "جديد", "كبير",
+                    "صغير", "القديم", "الجديد", "الكبير", "حلو", "حلوه", "ثاني", "تاني", "غير"}
+OTHER_PLACE_EN = {"the", "and", "park", "garden", "gardens", "street", "mosque", "museum", "mall", "market", "sweets", "bakery",
+                  "kitchen", "food", "house", "grill", "cafe", "coffee", "restaurant", "shop", "center", "centre", "city", "old",
+                  "for", "jordan", "public", "plaza", "square"}
+_NAME_INDEX = {}
+
+
+def _name_index():
+    if not _NAME_INDEX:
+        api, planner, quality = ta._services()
+        for p in planner.dataset:
+            for name in (ta._n(p.name_ar or ""), (p.name_en or "").lower()):
+                words = set(re.sub(r"[^\w\s]", " ", name).split())
+                key = frozenset(w for w in words if len(w) >= 3 and w not in GENERIC_NAME_WORDS and w not in OTHER_PLACE_STOP
+                                and w not in OTHER_PLACE_EN and not (w.startswith("ال") and w[2:] in GENERIC_NAME_WORDS)
+                                and not ta.find_neighborhood(w)[1])
+                if key:
+                    _NAME_INDEX.setdefault(key, []).append(p.place_id)
+    return _NAME_INDEX
+
+
+def _other_place_named(state, message):
+    norm = ta._n(message).lower()
+    words = re.sub(r"[^\w\s]", " ", norm).split()
+    if not words or len(words) > 9:
+        return False
+    forms = set()
+    for w in words:
+        forms.add(w)
+        stem = re.sub(r"^(?:و|ب|ل|ع|عال|بال|لل|وال)(?=\w{3,})", "", w)
+        forms.add(stem)
+        if stem.startswith("ال"):
+            forms.add(stem[2:])
+        else:
+            forms.add("ال" + stem)
+    steps = state["steps"]
+    mine = set(steps.get("picks") or []) | set(steps.get("shown") or [])
+    for key, ids in _name_index().items():
+        if key <= forms and not set(ids) <= mine:
+            return True
+    return False
+
+
 def _pick_by_name(state, message):
     api, planner, quality = ta._services()
     by_id = {p.place_id: p for p in planner.dataset}
@@ -883,6 +931,8 @@ LIST_ORDINALS = [(r"(?<!\w)(?:اول|1) (?:واحد|وحده|مكان)", 0), (r"
                  (r"(?<!\w)(?:خامس|5) (?:واحد|وحده|مكان)", 4), (r"(?<!\w)(?:اخر|آخر) (?:واحد|وحده|مكان)", -1),
                  (r"(?<!\w)the (?:first|1st) one", 0), (r"(?<!\w)the (?:second|2nd) one", 1),
                  (r"(?<!\w)the (?:third|3rd) one", 2), (r"(?<!\w)the last one", -1)]
+CHEAPER_ONE_RE = re.compile(r"(?<!\w)(?:واحد|اشي|شي|مكان|محل|مطعم|كافيه|خيارات|اماكن)\s+ارخص(?!\w)|(?<!\w)ارخص\s+(?:من هدول|من هيك|شوي)(?!\w)|"
+                            r"(?<!\w)(?:غالي|غاليين|غاليه)\s*(?:كثير|كتير|عليي|علي)?\s*$|cheaper (?:one|options|place)")
 SUPERLATIVE_RE = re.compile(r"(?<!\w)(?:الاحسن|احسن|الافضل|افضل|احلى|الاحلى|اقرب|الاقرب|ارخص|الارخص|اغلى|best|closest|nearest|cheapest)(?!\w)")
 PICK_VERB_RE = re.compile(r"(?<!\w)(?:بدي|اريد|خذني|وديني|ودّيني|اختار|بختار|اخترت|نروح|روح|منروح|خليني|خلينا|يلا|"
                           r"take|pick|choose|go|want)(?!\w)")
@@ -1020,6 +1070,16 @@ def _handle_places(state, message, norm, arabic, location, is_other_query, categ
     if not re.sub(r"[\W_]+", "", norm):
         return show_places(state, arabic, (f"اكتب رقم المكان اللي بدك إياه (1–{k})، أو «غيرهم»، أو «إنهاء الرحلة» 🙂\n\n" if arabic else
                                            f"Type the number you want (1–{k}), \"others\", or \"end the trip\" 🙂\n\n"))
+    if CHEAPER_ONE_RE.search(norm):
+        prefs = state["prefs"]
+        if prefs.get("budget") != "low" or prefs.get("budget_amount"):
+            prefs["budget"] = "low"
+            prefs.pop("budget_amount", None)
+            steps["offset"] = 0
+            if candidates(state, steps["cat"]):
+                return show_places(state, arabic, "تمام، هاي خيارات أرخص (أقل من 10 د.أ) 💰\n\n" if arabic else "OK, here are cheaper options (under 10 JOD) 💰\n\n")
+        return show_places(state, arabic, ("هدول أرخص خيارات عندي بهالمنطقة 🙂 اختار رقم، أو «نوع ثاني».\n\n" if arabic else
+                                           "These are the cheapest options I have here 🙂 Pick a number, or \"another type\".\n\n"))
     listq = _list_question(state, message, norm, arabic, category_finder)
     if listq and listq[0] == "answer":
         return listq[1]
@@ -1059,6 +1119,9 @@ def _handle_places(state, message, norm, arabic, location, is_other_query, categ
     if MORE_RE.search(norm) or re.fullmatch(r"\s*(?:غير|other|more)\s*", norm) or (CHANGE_PICK_RE.search(norm) and not QUESTION_WORDS_RE.search(norm)):
         steps["offset"] = steps.get("offset", 0) + PER_PAGE
         return show_places(state, arabic, "هاي خيارات ثانية 🔄\n\n" if arabic else "Here are other options 🔄\n\n")
+    if _other_place_named(state, message):
+        state["side_pending"] = True
+        return None
     cats = _types_in(state, message, norm, category_finder, is_other_query)
     if cats:
         return _start_type(state, arabic, cats[0], (f"تمام، بدّلتها لـ{label(cats[0])} 👍\n\n" if arabic else
@@ -1066,6 +1129,9 @@ def _handle_places(state, message, norm, arabic, location, is_other_query, categ
     if QUESTION_WORDS_RE.search(norm) or (is_other_query and is_other_query(message)):
         state["side_pending"] = True
         return None
+    if DONE_VISIT_RE.search(norm) and len(norm.split()) <= 3:
+        return show_places(state, arabic, (f"إذا بدك نوقف الرحلة هون اكتب «إنهاء الرحلة» 🏁، أو اختار رقم مكان من القائمة (1–{k})، أو «نوع ثاني».\n\n" if arabic else
+                                           f"To stop here say \"end the trip\" 🏁, or pick a number (1–{k}), or \"another type\".\n\n"))
     hint = (f"ما فهمت عليك 😅 اكتب رقم المكان اللي بدك إياه (1–{k})، أو «غيرهم»، أو «نوع ثاني»، أو «إنهاء الرحلة».\n\n" if arabic else
             f"Sorry, I didn't catch that 😅 Type a number (1–{k}), \"others\", \"another type\" or \"end the trip\".\n\n")
     return show_places(state, arabic, hint)
@@ -1112,6 +1178,10 @@ def handle(state, message, arabic, location=None, is_other_query=None, category_
                      [button(c, arabic) for c in steps.get("type_opts") or []] + [_b(END_BTN, arabic)])
             return (text + "\n\n" + ("وبالنسبة للرحلة: " if arabic else "Back to your trip: ") + reminder_text(state, arabic),
                     _type_payload(state, quick, phase), names)
+    if NEARBY_Q_RE.search(norm) and len(norm.split()) <= 5 and not _other_place_named(state, message):
+        where = steps.get("last_name") or _anchor_name(state, arabic)
+        return show_types(state, arabic, head=(f"هاي أنواع الأماكن اللي في منها قريب من {where} 👇 اختار واحد، أو «إنهاء الرحلة»:" if arabic else
+                                              f"These kinds of places are near {where} 👇 Pick one, or \"end the trip\":"))
     if phase == "type":
         opts = steps.get("type_opts") or []
         idx = _pick_index(message, len(opts) + 1)
@@ -1119,6 +1189,9 @@ def handle(state, message, arabic, location=None, is_other_query=None, category_
             return _start_type(state, arabic, opts[idx])
         if idx == len(opts) and steps.get("type_extra") == "end":
             return finish(state, arabic)
+    if _other_place_named(state, message):
+        state["side_pending"] = True
+        return None
     cats = _types_in(state, message, norm, category_finder, is_other_query)
     if cats:
         return _start_type(state, arabic, cats[0])
@@ -1130,7 +1203,7 @@ def handle(state, message, arabic, location=None, is_other_query=None, category_
             return ((f"يا هلا 🤍 استمتع بـ{last}، ولما تخلص منه ابعثلي «خلصت» عشان أقترحلك المكان الجاي." if arabic else
                      "Enjoy 🤍 When you're done there, send \"I'm done\" and I'll suggest the next place."),
                     _type_payload(state, [_b(DONE_BTN, arabic), _b(END_BTN, arabic)], "visiting"), [last] if last else [])
-        if asking or (is_other_query and is_other_query(message)):
+        if asking or (is_other_query and is_other_query(message)) or len(norm.split()) >= 2:
             state["side_pending"] = True
             return None
         last = steps.get("last_name") or ""
@@ -1146,8 +1219,11 @@ def handle(state, message, arabic, location=None, is_other_query=None, category_
         steps["last_name"] = area["name"]
         return show_types(state, arabic, head=(f"تمام 📍 رح أقترحلك أماكن قريبة من {area['name']}. شو نوع المكان الجاي؟" if arabic else
                                               f"OK 📍 I'll suggest places near {area['name']}. What kind of place next?"))
-    if FINISH_RE.search(norm) or DONE_VISIT_RE.search(norm) or re.fullmatch(r"\s*(?:ولا اشي|ولا شي|ولا اي اشي|nothing|nothing else)\s*", norm):
+    if HARD_FINISH_RE.search(norm) or re.fullmatch(r"\s*(?:ولا اشي|ولا شي|ولا اي اشي|nothing|nothing else)\s*", norm):
         return finish(state, arabic)
+    if FINISH_RE.search(norm) or DONE_VISIT_RE.search(norm):
+        return show_types(state, arabic, head=("تمام 👍 هلأ اختار نوع المكان الجاي، أو «إنهاء الرحلة» إذا بدك نوقف هون:" if arabic else
+                                              "OK 👍 Now pick the next kind of place, or \"end the trip\" to stop here:"))
     if PICK_FOR_ME_RE.search(norm):
         opts = available_types(state, set(steps["order"]))
         if opts:
@@ -1166,6 +1242,10 @@ HOURS_Q_RE = re.compile(r"(?<!\w)(?:ال|بال)?(?:بتسكر|بتفتح|تسك
 PRICE_Q_RE = re.compile(r"(?<!\w)(?:ال|بال)?(?:سعر|اسعار|تذكره|تذاكر|التذكره|دخول|الدخول|بكلف|كلفه|قديش|بدفع|price|ticket|cost|fee|entry)(?!\w)")
 LOC_Q_RE = re.compile(r"(?<!\w)(?:موقعه|موقعها|مكانه|مكانها|الرابط|رابط|اللوكيشن|لوكيشن|وينه|وينها|كيف بوصل|كيف اوصل|كيف بروح|"
                       r"كيف اروح|كيف نوصل|location|link|where is it|directions|how do i get there)(?!\w)")
+DURATION_Q_RE = re.compile(r"(?<!\w)(?:كم ساعه|قديش ساعه|كم وقت|قديش وقت|كم بدي|قديش بدي|بدها وقت|بياخذ وقت|بتاخذ وقت|how long)(?!\w)")
+NAME_Q_RE = re.compile(r"(?:شو|ايش|وش)\s+اسم(?:ه|ها)?(?:\s+المكان)?|(?:اسم|اسمه)\s+(?:المكان\s+)?(?:اللي|الي)\s+اخترت|what(?:'s| is) (?:the |its )?name|which place did i pick")
+ABOUT_Q_RE = re.compile(r"(?:شو|ايش)\s+(?:في|فيه|فيها|بيبيعوا|بيبيع|بقدموا|بيقدموا|بيعملوا|نوعه|هو|هاد|هذا|القصه|قصته|قصتها|قصه|تاريخه|تاريخها|تاريخ|بميزه|مميز)(?:\s+فيه|\s+هناك|\s+هالمكان|\s+هاد المكان|\s+هذا المكان|\s+المكان|\s+هاد|\s+هذا|\s+فيه هاد المكان)?\s*[؟?]?\s*$|احكيلي عن(?:ه|ها| هالمكان| هاد المكان| المكان)\s*[؟?]?\s*$|what (?:is|do they sell|is there)|tell me about (?:it|this place)")
+NEARBY_Q_RE = re.compile(r"(?<!\w)(?:شو|ايش|وش)\s+(?:في|فيه|في اشي|في شي)\s+(?:قريب|قريبه|حوالي|حواليه|حوالينا|هون|هنا|جنبه|جنبنا)(?!\w)|what'?s (?:near|nearby|around)")
 NEAR_RE = re.compile(r"(?<!\w)(?:اقرب|قريب|جنب|حوالين|near|nearest|close)(?!\w)")
 
 
@@ -1180,6 +1260,34 @@ def _nearest(state, coords, cat):
         if best is None or d < best[1]:
             best = (p, d)
     return best
+
+
+def _dist_target(state, message, norm, place_finder):
+    clean = re.sub(r"[؟?!.,،]", " ", norm).strip()
+    m = DIST_TO_RE.search(clean)
+    if m:
+        tail = m.group(1).strip()
+    else:
+        d = DIST_Q_RE.search(clean)
+        tail = clean[d.end():].strip() if d else ""
+    if not tail or re.fullmatch(r"(?:هون|هنا|هناك|هاد|هذا|عني|here|there|it)", tail):
+        return None
+    area = ta.parse_area(tail, ta._n(tail))
+    if area and not area.get("current") and area.get("lat") is not None:
+        return area["name"], (area["lat"], area["lon"])
+    if place_finder:
+        try:
+            named = place_finder(tail)
+        except Exception:
+            named = None
+        if named:
+            api, planner, quality = ta._services()
+            city = state["steps"].get("city")
+            hit = next((x for x in planner.dataset if x.name_ar == named and x.coords and city_of(x.latitude) == city), None) or \
+                next((x for x in planner.dataset if x.name_ar == named and x.coords), None)
+            if hit:
+                return hit.name_ar, hit.coords
+    return None
 
 
 def _place_question(state, message, norm, arabic, place_finder):
@@ -1201,9 +1309,41 @@ def _place_question(state, message, norm, arabic, place_finder):
         text = (f"🕌 أقرب مسجد على {name}: {mname} (حوالي {d:.1f} كم)" if arabic else
                 f"🕌 The nearest mosque to {name}: {mname} (about {d:.1f} km)")
         return text + (f"\n📍 {m.maps_url}" if m.maps_url else ""), [m.name_ar]
+    if DIST_Q_RE.search(norm):
+        target = _dist_target(state, message, norm, place_finder)
+        if target:
+            tname, tcoords = target
+            prefs = state["prefs"]
+            mins, _park, km, _road = ta._travel_parts(planner, p.coords, tcoords, prefs.get("transport", "car"), prefs.get("walk_short"))
+            km = km if km is not None else ta._km(p.coords, tcoords)
+            return ((f"📏 {tname} بيبعد حوالي {km:.1f} كم عن {name} ({ta._minutes_text(int(mins))})" if arabic else
+                     f"📏 {tname} is about {km:.1f} km from {name} ({int(mins)} min)")), [p.name_ar]
+    if (DURATION_Q_RE.search(norm) or NAME_Q_RE.search(norm) or ABOUT_Q_RE.search(norm)) and not _other_place_named(state, message):
+        cat = steps["order"][-1] if steps["order"] else (p.categories or [""])[0]
+        link = f"\n📍 {p.maps_url}" if p.maps_url else ""
+        if DURATION_Q_RE.search(norm):
+            visit = ta.VISIT_MINUTES.get(cat, 60)
+            return ((f"⏱️ {name}: الزيارة بتاخذ {_visit_text(visit, True)} تقريباً، وإنت براحتك." if arabic else
+                     f"⏱️ {name}: a visit takes {_visit_text(visit, False)} on average; take your time.")), [p.name_ar]
+        if NAME_Q_RE.search(norm) or ABOUT_Q_RE.search(norm):
+            rating = (f" ⭐{p.rating:g}" + (f" ({p.rating_count:,} تقييم)" if arabic and p.rating_count else
+                                           f" ({p.rating_count:,} reviews)" if p.rating_count else "")) if p.rating else ""
+            kind = label(cat, arabic) if cat in LABEL_AR else ""
+            if arabic:
+                text = f"المكان اللي اخترته: {name}" + (f" ({kind})" if kind else "") + rating + link
+                if ABOUT_Q_RE.search(norm):
+                    text += ("\nما عندي معلومات عن قصته أو تاريخه 🙏 بتقدر تشوف الصور والتعليقات على الرابط." if re.search(r"(?:قص|تاريخ)", norm) else "\nما عندي تفاصيل أكثر عن شو فيه بالضبط 🙏 بتقدر تشوف الصور والتعليقات على الرابط.")
+            else:
+                text = f"Your pick: {name}" + (f" ({kind})" if kind else "") + rating + link
+                if ABOUT_Q_RE.search(norm):
+                    text += "\nI don't have more details about it 🙏 The link has photos and reviews."
+            return text, [p.name_ar]
     rest = " ".join(w for w in re.sub(r"[؟?!.,،]", " ", norm).split()
                     if not (QUESTION_WORDS_RE.fullmatch(w) or HOURS_Q_RE.fullmatch(w) or PRICE_Q_RE.fullmatch(w)
-                            or LOC_Q_RE.fullmatch(w) or DIST_Q_RE.fullmatch(w) or w in ("بوصل", "اوصل", "اروح", "بروح", "نوصل", "بيبعد", "عنه", "عني", "منه", "كيف", "is", "it", "there", "from", "here", "far", "away", "long", "بعيد",  "get", "do", "i", "to", "the", "this", "place", "هناك", "هون", "فيه", "عنده", "المكان", "هاد", "هذا", "بدي", "ابعتلي", "ابعثلي")))
+                            or LOC_Q_RE.fullmatch(w) or DIST_Q_RE.fullmatch(w) or w in ("بوصل", "اوصل", "اروح", "بروح", "نوصل", "بيبعد", "عنه", "عني", "منه", "كيف", "is", "it", "there", "from", "here", "far", "away", "long", "بعيد",  "get", "do", "i", "to", "the", "this", "place", "هناك", "هون", "فيه", "عنده", "المكان", "هاد", "هذا", "بدي", "ابعتلي", "ابعثلي",
+                                                                   "للاجانب", "الاجانب", "اجانب", "للسياح", "للاردنيين", "للاردني", "للطلاب", "للشخص", "للواحد", "للاطفال",
+                                                                   "foreigners", "foreigner", "tourists", "jordanians", "students", "per", "person", "kids", "children",
+                                                                   "how", "much", "what", "time", "does", "open", "close", "when", "is", "price", "ticket")))
     own = ta._n(p.name_ar or "") + " " + (p.name_en or "").lower()
     if rest and not all(w in own or (w.startswith("ال") and w[2:] in own) for w in rest.split()):
         return None
@@ -1223,9 +1363,12 @@ def _place_question(state, message, norm, arabic, place_finder):
                 (f"🕒 ما عندي دوام مؤكد لـ{name}." if arabic else f"🕒 I don't have confirmed hours for {name}.")), [p.name_ar]
     if PRICE_Q_RE.search(norm):
         cost = _cost_text(p, cat, arabic)
+        foreign = re.search(r"(?<!\w)(?:للاجانب|الاجانب|اجانب|اجنبي|للسياح|سياح|foreigners?|tourists?|non-jordanians?)(?!\w)", norm)
+        note = (("\nهاد السعر المسجل عندي وهو للأردنيين غالباً؛ سعر الأجانب بيكون أعلى بكثير، فتأكد منه من الموقع الرسمي قبل ما تروح." if arabic else
+                 "\nThat is the price I have, usually for Jordanians; foreigners pay much more, so check the official site before you go.")
+                if foreign and cost else ("\nالأسعار تقديرية وممكن تختلف." if arabic and cost else ""))
         return ((f"💰 {name}: {cost}" if cost else
-                 (f"💰 ما عندي سعر مؤكد لـ{name}." if arabic else f"💰 I don't have a confirmed price for {name}."))
-                + ("\nالأسعار تقديرية وممكن تختلف." if arabic and cost else "")), [p.name_ar]
+                 (f"💰 ما عندي سعر مؤكد لـ{name}." if arabic else f"💰 I don't have a confirmed price for {name}.")) + note), [p.name_ar]
     if LOC_Q_RE.search(norm) and p.maps_url:
         return f"📍 {name}: {p.maps_url}", [p.name_ar]
     return None
