@@ -231,7 +231,7 @@ export function createPasswordResetService({
             }
 
             await connection.query(
-                'UPDATE users SET password_hash = ?, updated_at = NOW() WHERE user_id = ?',
+                "UPDATE users SET password_hash = ?, auth_provider = IF(google_id IS NULL, 'local', 'both'), updated_at = NOW() WHERE user_id = ?",
                 [hashPassword(password), user.user_id],
             );
             await connection.query('DELETE FROM password_reset_codes WHERE user_id = ?', [user.user_id]);

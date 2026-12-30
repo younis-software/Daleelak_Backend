@@ -1,10 +1,11 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import { commonsRoot } from './src/commonsPilot.js';
+import { commonsRoot, isCatalogPhoto } from './src/commonsPilot.js';
 import dotenv from 'dotenv';
 import db from './src/config/db.js';
 import placesRoutes from './src/routes/places.js';
+import notifications from './src/routes/notifications.js';
 import authRoutes from './src/routes/auth.js';
 import adminRoutes from './src/routes/adminRoutes.js';
 import ownerRoutes from './src/routes/ownerRoutes.js';
@@ -24,7 +25,7 @@ app.use(cors());
 // Only publish validated catalogue files, never the original OneDrive directory.
 const photoRoot = fileURLToPath(new URL('./public/places_images/', import.meta.url));
 app.use('/places_images/commons', (req, res, next) => {
-    if (!/^\/osm_(node|way|relation)_\d+_[12]\.(jpg|png)$/.test(req.path)) return res.sendStatus(404);
+    if (!isCatalogPhoto(req.path) || !/^\/osm_(node|way|relation)_\d+_[12]\.(jpg|png|webp)$/.test(req.path)) return res.sendStatus(404);
     res.set('X-Content-Type-Options', 'nosniff');
     next();
 }, express.static(commonsRoot, { index: false, redirect: false, maxAge: '1h' }));
@@ -51,6 +52,7 @@ app.get('/api/health', async (req, res) => {
 // الروابط والـ APIs الرسمية والآمنة للمشروع كامل
 app.use('/api/places', placesRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/notifications', notifications);
 app.use('/api/admin', adminRoutes);
 app.use('/api/owner', ownerRoutes);
 app.use('/api/owner', ownerApplicationRoutes);

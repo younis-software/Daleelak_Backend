@@ -16,6 +16,7 @@ export async function submitOwnerApplication(req, res) {
     try {
         const application = await ownerApplicationService.submit(req.user.user_id, {
             phone: req.body?.phone,
+            businessName: req.body?.businessName,
             businessDescription: req.body?.businessDescription,
             images: req.files || [],
         });

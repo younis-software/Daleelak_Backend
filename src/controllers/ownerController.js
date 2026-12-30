@@ -1,8 +1,13 @@
+import { notifyPlaces } from '../placeEvents.js';
+import { inTransaction } from '../transaction.js';
+import { saveHours, attachHours } from '../placeHours.js';
+import { savePlaceImages, discardImages } from '../placeUploads.js';
 import db from '../config/db.js';
 import { locationParams, placeSlug } from '../placeFields.js';
 
 // 1. إضافة مكان جديد بواسطة الأونر (ينزل بحالة pending بانتظار الأدمن)
 export const addPlaceByOwner = async (req, res) => {
+  const written = [];
   try {
     const ownerId = req.user.id || req.user.user_id;
     const {
@@ -30,11 +35,24 @@ export const addPlaceByOwner = async (req, res) => {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ST_SRID(POINT(?, ?), 4326), ?, ?, ?, ?, ?, 'pending', 'pending', ?)
     `;
 
-    const [result] = await db.query(query, [
-      ownerId, area_id, name_ar, name_en, description_ar || null, description_en || null,
-      slug, address, lng, lat, phone || null, email || null, website || null,
-      finalMapsUrl, price_level || null, ownerId
-    ]);
+    const category = Number(req.body.category_id);
+    if (!Number.isSafeInteger(category) || category < 1) {
+      return res.status(400).json({ success: false, message: 'اختر تصنيف المكان.' });
+    }
+    const [categories] = await db.query('SELECT category_id FROM categories WHERE category_id = ? AND is_active = TRUE', [category]);
+    if (!categories.length) return res.status(400).json({ success: false, message: 'التصنيف غير متاح.' });
+
+    const result = await inTransaction(db, async connection => {
+      const [created] = await connection.query(query, [
+        ownerId, area_id, name_ar, name_en, description_ar || null, description_en || null,
+        slug, address, lng, lat, phone || null, email || null, website || null,
+        finalMapsUrl, price_level || null, ownerId
+      ]);
+      await connection.query('INSERT INTO place_categories (place_id, category_id, is_primary) VALUES (?, ?, 1)', [created.insertId, category]);
+      await saveHours(connection, created.insertId, req.hours);
+      await savePlaceImages(connection, created.insertId, req.files, written);
+      return created;
+    });
 
     return res.status(201).json({
       success: true,
@@ -42,6 +60,7 @@ export const addPlaceByOwner = async (req, res) => {
       placeId: result.insertId
     });
   } catch (error) {
+    await discardImages(written);
     console.error('Error in addPlaceByOwner:', error);
     return res.status(500).json({ success: false, message: 'حدث خطأ في السيرفر أثناء إضافة المكان' });
   }
@@ -56,6 +75,7 @@ export const getMyPlaces = async (req, res) => {
       `SELECT place_id, area_id, name_ar, name_en, description_ar, description_en, address, 
               ST_Latitude(place_location) AS latitude, ST_Longitude(place_location) AS longitude,
               phone, email, website, google_maps_url,
+              (SELECT image_url FROM place_images i WHERE i.place_id = places.place_id AND i.is_primary AND i.deleted_at IS NULL LIMIT 1) AS primary_image,
               price_level, status, publication_status, average_rating, review_count, external_rating, external_review_count, view_count, created_at
        FROM places 
        WHERE owner_id = ? AND deleted_at IS NULL 
@@ -63,6 +83,7 @@ export const getMyPlaces = async (req, res) => {
       [ownerId]
     );
 
+    await attachHours(db, places);
     const formattedPlaces = places.map(place => {
       const fallbackUrl = 'https://' + 'www.google.com' + '/maps/dir/?api=1&destination=' + place.latitude + ',' + place.longitude;
       return {
@@ -87,7 +108,7 @@ export const updateMyPlace = async (req, res) => {
     const placeId = parseInt(req.params.id);
 
     const [existing] = await db.query(
-      'SELECT place_id FROM places WHERE place_id = ? AND owner_id = ? AND deleted_at IS NULL',
+      'SELECT place_id, status, publication_status FROM places WHERE place_id = ? AND owner_id = ? AND deleted_at IS NULL',
       [placeId, ownerId]
     );
 
@@ -136,6 +157,9 @@ export const updateMyPlace = async (req, res) => {
     `;
 
     await db.query(updateQuery, queryParams);
+    if (existing[0].status === 'approved' && existing[0].publication_status === 'published') {
+      notifyPlaces('catalogue');
+    }
 
     return res.status(200).json({
       success: true,
@@ -154,7 +178,7 @@ export const deleteMyPlace = async (req, res) => {
     const placeId = parseInt(req.params.id);
 
     const [existing] = await db.query(
-      'SELECT place_id FROM places WHERE place_id = ? AND owner_id = ? AND deleted_at IS NULL',
+      'SELECT place_id, status, publication_status FROM places WHERE place_id = ? AND owner_id = ? AND deleted_at IS NULL',
       [placeId, ownerId]
     );
 
@@ -167,6 +191,9 @@ export const deleteMyPlace = async (req, res) => {
       [ownerId, placeId, ownerId]
     );
 
+    if (existing[0].status === 'approved' && existing[0].publication_status === 'published') {
+      notifyPlaces('catalogue');
+    }
     return res.status(200).json({ success: true, message: 'تم حذف مكانك بنجاح' });
   } catch (error) {
     console.error('Error in deleteMyPlace:', error);

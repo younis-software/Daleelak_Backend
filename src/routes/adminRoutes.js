@@ -1,3 +1,4 @@
+import { validateHours } from '../placeHours.js';
 import express from 'express';
 import {
   getPendingPlaces,
@@ -31,8 +32,8 @@ router.get('/places/pending', verifyAdmin, getPendingPlaces);         // عرض 
 router.put('/places/:id/review', verifyAdmin, reviewPlaceRequest);    // قبول (approved) أو رفض (rejected)
 
 // 2. إدارة الأماكن مباشرة من الأدمن
-router.post('/places', verifyAdmin, addPlaceByAdmin);                 // إضافة مكان مباشر
-router.put('/places/:id', verifyAdmin, updatePlaceByAdmin);           // تعديل أي مكان
+router.post('/places', verifyAdmin, validateHours(), addPlaceByAdmin);                 // إضافة مكان مباشر
+router.put('/places/:id', verifyAdmin, validateHours(), updatePlaceByAdmin);           // تعديل أي مكان
 router.delete('/places/:id', verifyAdmin, deletePlaceByAdmin);        // حذف أي مكان
 
 // 3. إدارة المستخدمين والتعليقات

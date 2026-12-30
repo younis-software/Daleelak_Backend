@@ -11,7 +11,7 @@ function mysql(input) {
 }
 
 try {
-  const files = ['01_schema.sql', '02_indexes.sql', '03_views_procedures.sql', '05_real_data_backup.sql'];
+  const files = ['01_schema.sql', '02_indexes.sql', '03_views_procedures.sql', 'migrations/004_password_reset.sql', '05_real_data_backup.sql'];
   const scripts = files.map(name => readFileSync(new URL(name, import.meta.url), 'utf8'));
   if (mysql('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE();') !== '0') {
     throw new Error('Setup refused. dalilak_db must be empty. No changes made.');

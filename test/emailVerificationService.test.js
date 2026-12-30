@@ -17,6 +17,12 @@ function fakeDatabase(responses = {}) {
         async query(sql, params = []) {
             calls.push({ sql, params });
             if (sql.includes('SELECT user_id FROM users WHERE email')) return [responses.existing || []];
+            if (sql.includes('INSERT INTO owner_applications')) return [{ insertId: 21 }];
+            if (sql.includes('INSERT INTO owner_application_images')) {
+                if (responses.proofFailure) throw new Error('Proof storage failed');
+                return [{ affectedRows: 1 }];
+            }
+            if (sql.includes('INSERT INTO notifications')) return [{ affectedRows: 1 }];
             if (sql.includes('INSERT INTO users')) return [{ insertId: 19 }];
             if (sql.includes('SELECT user_id, first_name')) return [responses.userRows || []];
             if (sql.includes('SELECT code_hash, attempt_count')) return [responses.codeRows || []];
@@ -79,6 +85,28 @@ test('registration stores only an HMAC of a six-digit code and keeps the account
     assert.notEqual(insert.params[1], mailer.sent[0].code);
     assert.match(calls.find(call => call.sql.includes('INSERT INTO users')).sql, /'user', 'pending'/);
     assert.equal(calls.at(-1).sql, 'COMMIT');
+});
+
+test('owner account, application and private proof are atomic before sending a code', async () => {
+    for (const proofFailure of [false, true]) {
+        const { database, calls } = fakeDatabase({ proofFailure });
+        const mailer = fakeMailer();
+        const service = createEmailVerificationService({ database, mailer, secretProvider: () => secret });
+        const registration = service.registerPendingUser({
+            firstName: 'Test', lastName: 'Owner', email: 'owner@example.invalid', passwordHash: 'test',
+            displayName: 'Test Owner', ownerRequest: {
+                businessName: 'مقهى', phone: '0791234567',
+                images: [{ mimetype: 'image/jpeg', buffer: Buffer.from([255, 216, 255, 217]) }],
+            },
+        });
+        if (proofFailure) await assert.rejects(registration, /Proof storage failed/);
+        else await registration;
+        assert.equal(calls.at(-1).sql, proofFailure ? 'ROLLBACK' : 'COMMIT');
+        assert.equal(mailer.sent.length, proofFailure ? 0 : 1);
+        assert.deepEqual(calls.find(c => c.sql.includes('INSERT INTO owner_applications')).params,
+            [19, '0791234567', 'مقهى', null]);
+        assert.equal(calls.find(c => c.sql.includes('INSERT INTO owner_application_images')).params[0], 21);
+    }
 });
 
 test('registration does not insert an account when SMTP is not configured', async () => {

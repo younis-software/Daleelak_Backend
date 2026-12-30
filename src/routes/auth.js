@@ -1,7 +1,9 @@
+import { parseProofUploads } from '../ownerProofs.js';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import {
     getCurrentUser,
+    googleLogin,
     login,
     register,
     resendEmailVerification,
@@ -82,7 +84,14 @@ const incrementalAuthGuard = (req, res, next) => {
 };
 
 router.post('/login', incrementalAuthGuard, login);
-router.post('/register', registrationLimiter, register);
+router.post('/google', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (req, res) => res.status(429).json({ message: 'تجاوزت عدد محاولات الدخول عبر Google. حاول لاحقًا.' }),
+}), googleLogin);
+router.post('/register', registrationLimiter, parseProofUploads, register);
 router.post('/verify-email', emailCodeLimiter, verifyEmail);
 router.post('/resend-verification', emailCodeLimiter, resendEmailVerification);
 router.post('/password-reset/request', passwordResetLimiter, requestPasswordReset);

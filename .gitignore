@@ -45,3 +45,6 @@ places_images/
 trip_ratings.csv
 chatbot_sessions.dat
 chatbot_sessions.dat.tmp
+
+# Local-only photo references
+/Database/local_place_photos.json

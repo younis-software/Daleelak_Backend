@@ -1,5 +1,6 @@
+import { notifyPlaces } from '../placeEvents.js';
 import db from '../config/db.js';
-import bcrypt from 'bcrypt';
+import { hashPassword, verifyPassword } from '../password.js';
 
 // ⭐ 1. إضافة أو تحديث تقييم وتعليق لمكان معين (مع حماية قرار الأدمن)
 export const addOrUpdateReview = async (req, res) => {
@@ -43,6 +44,7 @@ export const addOrUpdateReview = async (req, res) => {
         [parsedRating, review_text || null, oldRev.review_id]
       );
 
+      if (oldRev.status === 'approved') notifyPlaces('ratings');
       return res.status(200).json({ success: true, message: 'تم تحديث تقييمك وتعليقك بنجاح!' });
     }
 
@@ -51,6 +53,7 @@ export const addOrUpdateReview = async (req, res) => {
       [placeId, userId, parsedRating, review_text || null]
     );
 
+    notifyPlaces('ratings');
     await db.query(
       "INSERT INTO user_interactions (user_id, place_id, interaction_type, metadata_json) VALUES (?, ?, 'review', ?)",
       [userId, placeId, JSON.stringify({ rating: parsedRating })]
@@ -145,7 +148,7 @@ export const getMyProfile = async (req, res) => {
 
     const [users] = await db.query(
       `SELECT u.user_id, u.first_name, u.last_name, u.email, u.phone, u.age, u.gender, 
-              u.profile_image, u.role, u.created_at,
+              u.profile_image, u.auth_provider, u.role, u.created_at,
               up.display_name, up.bio, up.preferred_language
        FROM users u
        LEFT JOIN user_profiles up ON u.user_id = up.user_id
@@ -170,7 +173,7 @@ export const updateMyProfile = async (req, res) => {
     const userId = req.user.id || req.user.user_id;
     const {
       first_name, last_name, phone, age, gender, profile_image,
-      bio, preferred_language, new_password, confirm_new_password
+      bio, preferred_language, current_password, new_password, confirm_new_password
     } = req.body;
 
     let parsedAge = null;
@@ -190,21 +193,34 @@ export const updateMyProfile = async (req, res) => {
     }
 
     let passwordSql = '';
-    let passwordParams = [];
-        if (new_password) {
-      if (new_password.length < 6) {
-        return res.status(400).json({ success: false, message: 'كلمة المرور الجديدة يجب أن تكون 6 خانات على الأقل' });
+    const passwordParams = [];
+    let oldHash;
+    if (new_password !== undefined) {
+      const [[account]] = await db.query(
+        'SELECT auth_provider, password_hash FROM users WHERE user_id = ? AND deleted_at IS NULL',
+        [userId]
+      );
+      if (account?.auth_provider === 'google') {
+        return res.status(400).json({ success: false, message: 'حسابك مرتبط بـ Google ولا يملك كلمة مرور محلية. استخدم «نسيت كلمة المرور» لتعيينها عبر بريدك الإلكتروني.' });
+      }
+      if (typeof current_password !== 'string' || current_password.length > 128 ||
+          !verifyPassword(current_password, account?.password_hash)) {
+        return res.status(403).json({ success: false, message: 'كلمة المرور الحالية غير صحيحة.' });
+      }
+      if (typeof new_password !== 'string' || new_password.length < 6 || new_password.length > 128) {
+        return res.status(400).json({ success: false, message: 'كلمة المرور الجديدة يجب أن تكون من 6 إلى 128 خانة.' });
       }
       if (new_password !== confirm_new_password) {
         return res.status(400).json({ success: false, message: 'كلمة المرور الجديدة وتأكيدها غير متطابقتين' });
       }
-      const hashed = bcrypt.hashSync(new_password, 10);
+      oldHash = account.password_hash;
+      const hashed = hashPassword(new_password);
       passwordSql = ', password_hash = ?';
       passwordParams.push(hashed);
     }
 
 
-    await db.query(
+    const [result] = await db.query(
       `UPDATE users SET
         first_name = COALESCE(?, first_name),
         last_name = COALESCE(?, last_name),
@@ -214,7 +230,8 @@ export const updateMyProfile = async (req, res) => {
         profile_image = COALESCE(?, profile_image),
         updated_at = NOW()
         ${passwordSql}
-      WHERE user_id = ? AND deleted_at IS NULL`,
+      WHERE user_id = ? AND deleted_at IS NULL
+        ${oldHash ? 'AND BINARY password_hash = ?' : ''}`,
       [
         first_name ? first_name.trim() : null,
         last_name ? last_name.trim() : null,
@@ -223,9 +240,13 @@ export const updateMyProfile = async (req, res) => {
         normalizedGender,
         profile_image || null,
         ...passwordParams,
-        userId
+        userId,
+        ...(oldHash ? [oldHash] : [])
       ]
     );
+    if (oldHash && result.affectedRows !== 1) {
+      return res.status(409).json({ success: false, message: 'تغيّرت بيانات الحساب. حاول مرة أخرى.' });
+    }
 
     const fullDisplayName = (first_name && last_name) ? `${first_name.trim()} ${last_name.trim()}` : null;
     const validLang = ['ar', 'en'].includes(preferred_language) ? preferred_language : null;

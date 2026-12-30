@@ -1,3 +1,7 @@
+import { notifyAccount } from '../notificationEvents.js';
+import { inTransaction } from '../transaction.js';
+import { saveHours, attachHours } from '../placeHours.js';
+import { notifyPlaces } from '../placeEvents.js';
 import db from '../config/db.js';
 import { locationParams, placeSlug } from '../placeFields.js';
 
@@ -12,14 +16,26 @@ export const getPendingPlaces = async (req, res) => {
              p.address, ST_Latitude(p.place_location) AS latitude, ST_Longitude(p.place_location) AS longitude,
              p.phone, p.email, p.website, p.google_maps_url, p.price_level, p.status, p.created_at, p.updated_at,
              u.first_name AS owner_first_name, u.last_name AS owner_last_name, u.email AS owner_email,
-             a.name_ar AS area_name_ar, a.name_en AS area_name_en
+             a.name_ar AS area_name_ar, a.name_en AS area_name_en, c.name_ar AS city_name_ar,
+             (SELECT cat.name_ar FROM place_categories pc JOIN categories cat USING(category_id)
+              WHERE pc.place_id = p.place_id ORDER BY pc.is_primary DESC, pc.category_id LIMIT 1) AS category_name_ar
       FROM places p
       LEFT JOIN users u ON p.owner_id = u.user_id
       LEFT JOIN areas a ON p.area_id = a.area_id
+      LEFT JOIN cities c ON c.city_id = a.city_id
       WHERE p.status = 'pending' AND p.deleted_at IS NULL
       ORDER BY p.updated_at DESC
     `);
 
+    await attachHours(db, places);
+    if (places.length) {
+      const byId = new Map(places.map(place => [place.place_id, place]));
+      const [images] = await db.query(
+        'SELECT place_id, image_id, image_url, alt_text FROM place_images WHERE place_id IN (?) AND deleted_at IS NULL ORDER BY display_order',
+        [[...byId.keys()]]
+      );
+      for (const image of images) (byId.get(image.place_id).images ??= []).push(image);
+    }
     return res.status(200).json({ success: true, count: places.length, data: places });
   } catch (error) {
     console.error('Error in getPendingPlaces:', error);
@@ -37,39 +53,43 @@ export const reviewPlaceRequest = async (req, res) => {
       return res.status(400).json({ success: false, message: 'القرار يجب أن يكون approved أو rejected' });
     }
 
-    const [places] = await db.query(
-      'SELECT place_id, owner_id, name_ar, name_en FROM places WHERE place_id = ? AND deleted_at IS NULL',
-      [placeId]
-    );
-
-    if (places.length === 0) {
-      return res.status(404).json({ success: false, message: 'المكان غير موجود' });
-    }
-
-    const place = places[0];
-    const pubStatus = decision === 'approved' ? 'published' : 'draft';
-
-    await db.query(
-      'UPDATE places SET status = ?, publication_status = ?, updated_by = ? WHERE place_id = ?',
-      [decision, pubStatus, adminId, placeId]
-    );
-
-    await db.query(
-      'INSERT INTO admin_activity_logs (admin_user_id, action_type, entity_type, entity_id, description) VALUES (?, ?, ?, ?, ?)',
-      [adminId, decision === 'approved' ? 'approve' : 'reject', 'place', placeId, `Admin ${decision} place: ${place.name_en}`]
-    );
-
-    if (place.owner_id) {
-      const notifTitle = decision === 'approved' ? 'تمت الموافقة على مكانك' : 'تم رفض طلب المكان';
-      const notifMsg = decision === 'approved'
-        ? `تمت الموافقة على نشر (${place.name_ar}) وأصبح ظاهراً للزوار.`
-        : `تم رفض طلب (${place.name_ar}). ${rejection_reason ? 'السبب: ' + rejection_reason : ''}`;
-
-      await db.query(
-        'INSERT INTO notifications (user_id, notification_type, title, message, entity_type, entity_id) VALUES (?, ?, ?, ?, ?, ?)',
-        [place.owner_id, `place_${decision}`, notifTitle, notifMsg, 'place', placeId]
+    const reviewed = await inTransaction(db, async connection => {
+      const [places] = await connection.query(
+        `SELECT place_id, owner_id, name_ar, name_en FROM places WHERE place_id = ? AND deleted_at IS NULL AND status = 'pending' FOR UPDATE`,
+        [placeId]
       );
-    }
+
+      if (!places.length) return null;
+
+      const place = places[0];
+      const pubStatus = decision === 'approved' ? 'published' : 'draft';
+
+      await connection.query(
+        'UPDATE places SET status = ?, publication_status = ?, updated_by = ? WHERE place_id = ?',
+        [decision, pubStatus, adminId, placeId]
+      );
+
+      await connection.query(
+        'INSERT INTO admin_activity_logs (admin_user_id, action_type, entity_type, entity_id, description) VALUES (?, ?, ?, ?, ?)',
+        [adminId, decision === 'approved' ? 'approve' : 'reject', 'place', placeId, `Admin ${decision} place: ${place.name_en}`]
+      );
+
+      if (place.owner_id) {
+        const notifTitle = decision === 'approved' ? 'تمت الموافقة على مكانك' : 'تم رفض طلب المكان';
+        const notifMsg = decision === 'approved'
+          ? `تمت الموافقة على نشر (${place.name_ar}) وأصبح ظاهراً للزوار.`
+          : `تم رفض طلب (${place.name_ar}). ${rejection_reason ? 'السبب: ' + rejection_reason : ''}`;
+
+        await connection.query(
+          'INSERT INTO notifications (user_id, notification_type, title, message, entity_type, entity_id) VALUES (?, ?, ?, ?, ?, ?)',
+          [place.owner_id, `place_${decision}`, notifTitle, notifMsg, 'place', placeId]
+        );
+      }
+      return place;
+    });
+    if (!reviewed) return res.status(409).json({ success: false, message: 'المكان غير متاح للمراجعة أو سبق اتخاذ القرار.' });
+    if (reviewed.owner_id) notifyAccount(reviewed.owner_id, 'place');
+    if (decision === 'approved') notifyPlaces('catalogue');
 
     return res.status(200).json({
       success: true,
@@ -104,12 +124,17 @@ export const addPlaceByAdmin = async (req, res) => {
     const defaultNavUrl = 'https://' + 'www.google.com' + '/maps/dir/?api=1&destination=' + lat + ',' + lng;
     const finalMapsUrl = google_maps_url || defaultNavUrl;
 
-    const [result] = await db.query(
-      `INSERT INTO places 
-      (area_id, name_ar, name_en, description_ar, description_en, slug, address, place_location, phone, email, website, google_maps_url, price_level, is_featured, is_verified, status, publication_status, created_by) 
-      VALUES (?, ?, ?, ?, ?, ?, ?, ST_SRID(POINT(?, ?), 4326), ?, ?, ?, ?, ?, ?, TRUE, 'approved', 'published', ?)`,
-      [area_id, name_ar, name_en, description_ar || null, description_en || null, slug, address, lng, lat, phone || null, email || null, website || null, finalMapsUrl, price_level || null, is_featured ? 1 : 0, adminId]
-    );
+    const result = await inTransaction(db, async connection => {
+      const [created] = await connection.query(
+        `INSERT INTO places
+        (area_id, name_ar, name_en, description_ar, description_en, slug, address, place_location, phone, email, website, google_maps_url, price_level, is_featured, is_verified, status, publication_status, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ST_SRID(POINT(?, ?), 4326), ?, ?, ?, ?, ?, ?, TRUE, 'approved', 'published', ?)`,
+        [area_id, name_ar, name_en, description_ar || null, description_en || null, slug, address, lng, lat, phone || null, email || null, website || null, finalMapsUrl, price_level || null, is_featured ? 1 : 0, adminId]
+      );
+      await saveHours(connection, created.insertId, req.hours);
+      return created;
+    });
+    notifyPlaces('catalogue');
 
     return res.status(201).json({ success: true, message: 'تم إضافة المكان ونشره بنجاح', placeId: result.insertId });
   } catch (error) {
@@ -151,32 +176,37 @@ export const updatePlaceByAdmin = async (req, res) => {
       placeId
     );
 
-    const [result] = await db.query(
-      `UPDATE places SET 
-        area_id = COALESCE(?, area_id),
-        name_ar = COALESCE(?, name_ar),
-        name_en = COALESCE(?, name_en),
-        description_ar = COALESCE(?, description_ar),
-        description_en = COALESCE(?, description_en),
-        address = COALESCE(?, address),
-        phone = COALESCE(?, phone),
-        email = COALESCE(?, email),
-        website = COALESCE(?, website),
-        google_maps_url = COALESCE(?, google_maps_url),
-        price_level = COALESCE(?, price_level)
-        ${locationSql},
-        status = COALESCE(?, status),
-        publication_status = COALESCE(?, publication_status),
-        is_featured = COALESCE(?, is_featured),
-        updated_by = ?
-      WHERE place_id = ? AND deleted_at IS NULL`,
-      queryParams
-    );
+    const result = await inTransaction(db, async connection => {
+      const [updated] = await connection.query(
+        `UPDATE places SET
+          area_id = COALESCE(?, area_id),
+          name_ar = COALESCE(?, name_ar),
+          name_en = COALESCE(?, name_en),
+          description_ar = COALESCE(?, description_ar),
+          description_en = COALESCE(?, description_en),
+          address = COALESCE(?, address),
+          phone = COALESCE(?, phone),
+          email = COALESCE(?, email),
+          website = COALESCE(?, website),
+          google_maps_url = COALESCE(?, google_maps_url),
+          price_level = COALESCE(?, price_level)
+          ${locationSql},
+          status = COALESCE(?, status),
+          publication_status = COALESCE(?, publication_status),
+          is_featured = COALESCE(?, is_featured),
+          updated_by = ?
+        WHERE place_id = ? AND deleted_at IS NULL`,
+        queryParams
+      );
+      if (updated.affectedRows) await saveHours(connection, placeId, req.hours, true);
+      return updated;
+    });
 
     if (result.affectedRows === 0) {
       return res.status(404).json({ success: false, message: 'المكان غير موجود' });
     }
 
+    notifyPlaces(req.hours && Object.keys(req.body).length === 1 ? 'hours' : 'catalogue');
     return res.status(200).json({ success: true, message: 'تم تحديث بيانات المكان بنجاح' });
   } catch (error) {
     console.error('Error in updatePlaceByAdmin:', error);
@@ -198,6 +228,7 @@ export const deletePlaceByAdmin = async (req, res) => {
       return res.status(404).json({ success: false, message: 'المكان غير موجود' });
     }
 
+    notifyPlaces('catalogue');
     return res.status(200).json({ success: true, message: 'تم حذف المكان بنجاح' });
   } catch (error) {
     console.error('Error in deletePlaceByAdmin:', error);
@@ -281,6 +312,7 @@ const [result] = await db.query(
 if (result.affectedRows === 0) {
 return res.status(404).json({ success: false, message: 'التعليق غير موجود' });
 }
+notifyPlaces('ratings');
 await db.query(
 'INSERT INTO admin_activity_logs (admin_user_id, action_type, entity_type, entity_id, description) VALUES (?, ?, ?, ?, ?)',
 [adminId, 'delete_review', 'review', reviewId, 'Admin deleted/hid a review']

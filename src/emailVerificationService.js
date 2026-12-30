@@ -1,4 +1,5 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { saveOwnerRequest, validateSubmission } from './ownerApplicationService.js';
 import { emailService } from './emailService.js';
 
 const verificationLifetimeMinutes = 10;
@@ -104,6 +105,7 @@ export function createEmailVerificationService({
 
     async function registerPendingUser(user) {
         secret();
+        const request = user.ownerRequest && validateSubmission(user.ownerRequest);
         const email = user.email.trim().toLowerCase();
         const code = nextCode();
         const codeSecret = secret();
@@ -151,6 +153,9 @@ export function createEmailVerificationService({
                              UTC_TIMESTAMP(3))`,
                     [result.insertId, hashEmailVerificationCode(codeSecret, result.insertId, code)],
                 );
+                if (request) {
+                    await saveOwnerRequest(connection, result.insertId, request);
+                }
                 return result.insertId;
             });
         } catch (error) {

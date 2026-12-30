@@ -56,7 +56,7 @@ async function request(path, { method = 'GET', token, body } = {}) {
         body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(20000),
     });
-    return { status: response.status, response, body: await response.json() };
+    return { status: response.status, response, body: response.status === 204 ? null : await response.json() };
 }
 
 function applicationForm() {
@@ -123,6 +123,9 @@ test('owner application HTTP flow stores private evidence and protects approval 
     assert.equal(mine.status, 200);
     assert.equal(String(mine.body.data.owner_application_id), applicationId);
     assert.equal(mine.body.data.status, 'pending');
+    const session = token => request('/api/auth/me', { token }).then(result => result.body.user);
+    assert.equal((await session(applicant.token)).ownerRequestStatus, 'pending');
+    assert.equal((await request('/api/owner/places', { method: 'POST', token: applicant.token })).status, 403);
     const duplicate = await request('/api/owner/applications', {
         method: 'POST',
         token: applicant.token,
@@ -165,6 +168,11 @@ test('owner application HTTP flow stores private evidence and protects approval 
     assert.equal(adminApproval.body.data.emailStatus, 'failed', 'Test server SMTP is intentionally unreachable');
     const [approvedUser] = await pool.query('SELECT role FROM users WHERE user_id = ?', [applicant.userId]);
     assert.equal(approvedUser[0].role, 'owner');
+    const promoted = await session(applicant.token);
+    assert.equal(promoted.ownerRequestStatus, 'approved');
+    assert.equal(promoted.role, 'owner');
+    assert.equal(promoted.rejectionReason, null);
+    assert.equal((await request('/api/owner/my-places', { token: applicant.token })).status, 200);
     const [approvedApplication] = await pool.query(
         'SELECT status, notification_status FROM owner_applications WHERE owner_application_id = ?',
         [applicationId],
@@ -206,4 +214,29 @@ test('owner application HTTP flow stores private evidence and protects approval 
     const rejectedStatus = await request('/api/owner/applications/me', { token: rejectedApplicant.token });
     assert.equal(rejectedStatus.body.data.status, 'rejected');
     assert.equal(rejectedStatus.body.data.rejection_reason, rejectionReason);
+    const rejected = await session(rejectedApplicant.token);
+    assert.equal(rejected.ownerRequestStatus, 'rejected');
+    assert.equal(rejected.rejectionReason, rejectionReason);
+    assert.equal((await request('/api/owner/places', { method: 'POST', token: rejectedApplicant.token })).status, 403);
+    const inbox = token => request('/api/notifications', { token }).then(result => result.body);
+    const denied = await inbox(rejectedApplicant.token);
+    assert.equal(denied.notifications[0].type, 'owner_application_rejected');
+    assert.equal((await inbox(applicant.token)).notifications[0].type, 'owner_application_approved');
+    const readPath = '/api/notifications/' + denied.notifications[0].id + '/read';
+    await request(readPath, { method: 'PATCH', token: applicant.token });
+    assert.equal((await inbox(rejectedApplicant.token)).unreadCount, denied.unreadCount);
+    await request(readPath, { method: 'PATCH', token: rejectedApplicant.token });
+    assert.equal((await inbox(rejectedApplicant.token)).unreadCount, denied.unreadCount - 1);
+    await request('/api/notifications/read-all', { method: 'PATCH', token: rejectedApplicant.token });
+    assert.equal((await inbox(rejectedApplicant.token)).unreadCount, 0);
+    const form = applicationForm();
+    form.delete('businessDescription');
+    form.set('businessName', 'مقهى');
+    const retryRequest = await request('/api/owner/applications', {
+        method: 'POST', token: rejectedApplicant.token, body: form,
+    });
+    assert.equal(retryRequest.status, 201);
+    const reopened = await session(rejectedApplicant.token);
+    assert.equal(reopened.ownerRequestStatus, 'pending');
+    assert.equal(reopened.rejectionReason, null);
 });

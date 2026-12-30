@@ -1,3 +1,5 @@
+import { notifyAccount } from './notificationEvents.js';
+import { inTransaction } from './transaction.js';
 import { emailService } from './emailService.js';
 
 const maximumImages = 5;
@@ -11,37 +13,17 @@ export class OwnerApplicationError extends Error {
     }
 }
 
-async function inTransaction(database, callback) {
-    const connection = await database.getConnection();
-    let started = false;
-    try {
-        await connection.beginTransaction();
-        started = true;
-        const result = await callback(connection);
-        await connection.commit();
-        started = false;
-        return result;
-    } catch (error) {
-        if (started) {
-            try {
-                await connection.rollback();
-            } catch (rollbackError) {
-                throw new AggregateError([error, rollbackError], 'Owner application transaction and rollback failed.');
-            }
-        }
-        throw error;
-    } finally {
-        connection.release();
-    }
-}
-
-function validateSubmission({ phone, businessDescription, images }) {
+export function validateSubmission({ phone, businessName, businessDescription, images }) {
+    const name = typeof businessName === 'string' ? businessName.trim() : '';
     const normalizedPhone = typeof phone === 'string' ? phone.trim() : '';
     const description = typeof businessDescription === 'string' ? businessDescription.trim() : '';
     if (!/^07\d{8}$/.test(normalizedPhone)) {
         throw new OwnerApplicationError('أدخل رقم هاتف أردنيًا صحيحًا يبدأ بـ 07.', 400);
     }
-    if (description.length < 15 || description.length > 350) {
+    if (businessName !== undefined && (name.length < 2 || name.length > 255)) {
+        throw new OwnerApplicationError('أدخل اسم المنشأة من حرفين إلى 255 حرفًا.', 400);
+    }
+    if (!name && (description.length < 15 || description.length > 350)) {
         throw new OwnerApplicationError('يجب أن يتراوح وصف المنشأة بين 15 و350 حرفًا.', 400);
     }
     if (!Array.isArray(images) || images.length < 1 || images.length > maximumImages) {
@@ -54,7 +36,37 @@ function validateSubmission({ phone, businessDescription, images }) {
             throw new OwnerApplicationError('صور الإثبات يجب أن تكون JPG سليمة، وألا يتجاوز حجم كل صورة 320 كيلوبايت.', 400);
         }
     }
-    return { phone: normalizedPhone, businessDescription: description };
+    return { images, phone: normalizedPhone, businessName: name || null, businessDescription: name ? null : description };
+}
+
+// Registration reserves the request with the account. Admin reads are gated on verified email.
+export async function saveOwnerRequest(connection, userId, input) {
+    const { phone, businessName, businessDescription } = input;
+    const [created] = await connection.query(
+        `INSERT INTO owner_applications (user_id, phone, business_name, business_description)
+         VALUES (?, ?, ?, ?)`,
+        [userId, phone, businessName, businessDescription],
+    );
+    for (const [index, image] of input.images.entries()) {
+        await connection.query(
+            `INSERT INTO owner_application_images
+             (owner_application_id, display_order, mime_type, image_data, byte_size)
+             VALUES (?, ?, 'image/jpeg', ?, ?)`,
+            [created.insertId, index + 1, image.buffer, image.buffer.length],
+        );
+    }
+    await connection.query(
+        `INSERT INTO notifications
+         (user_id, notification_type, title, message, entity_type, entity_id)
+         VALUES (?, 'owner_application_submitted', 'طلبك قيد المراجعة',
+                 'تم استلام طلب صاحب المنشأة، وسيظهر لك القرار بعد مراجعته.', 'owner_application', ?)`,
+        [userId, created.insertId],
+    );
+    return {
+        owner_application_id: created.insertId,
+        status: 'pending',
+        submitted_at: new Date(),
+    };
 }
 
 function sanitizeErrorCode(error) {
@@ -72,9 +84,9 @@ export function createOwnerApplicationService({
     }
 
     async function submit(userId, input) {
-        const { phone, businessDescription } = validateSubmission(input);
+        const validated = validateSubmission(input);
         const store = await getDatabase();
-        return inTransaction(store, async connection => {
+        const result = await inTransaction(store, async connection => {
             const [users] = await connection.query(
                 `SELECT user_id, role, status, email_verified_at
                  FROM users WHERE user_id = ? AND deleted_at IS NULL LIMIT 1 FOR UPDATE`,
@@ -98,38 +110,16 @@ export function createOwnerApplicationService({
                 throw new OwnerApplicationError('لديك طلب صاحب منشأة قيد المراجعة بالفعل.', 409);
             }
 
-            const [created] = await connection.query(
-                `INSERT INTO owner_applications (user_id, phone, business_description)
-                 VALUES (?, ?, ?)`,
-                [userId, phone, businessDescription],
-            );
-            for (const [index, image] of input.images.entries()) {
-                await connection.query(
-                    `INSERT INTO owner_application_images
-                     (owner_application_id, display_order, mime_type, image_data, byte_size)
-                     VALUES (?, ?, 'image/jpeg', ?, ?)`,
-                    [created.insertId, index + 1, image.buffer, image.buffer.length],
-                );
-            }
-            await connection.query(
-                `INSERT INTO notifications
-                 (user_id, notification_type, title, message, entity_type, entity_id)
-                 VALUES (?, 'owner_application_submitted', 'طلبك قيد المراجعة',
-                         'تم استلام طلب صاحب المنشأة، وسيظهر لك القرار بعد مراجعته.', 'owner_application', ?)`,
-                [userId, created.insertId],
-            );
-            return {
-                owner_application_id: created.insertId,
-                status: 'pending',
-                submitted_at: new Date(),
-            };
+            return saveOwnerRequest(connection, userId, validated);
         });
+        notifyAccount(userId, 'owner');
+        return result;
     }
 
     async function getMine(userId) {
         const store = await getDatabase();
         const [applications] = await store.query(
-            `SELECT owner_application_id, phone, business_description, status, rejection_reason,
+            `SELECT owner_application_id, phone, business_name, business_description, status, rejection_reason,
                     submitted_at, reviewed_at, notification_status
              FROM owner_applications WHERE user_id = ?
              ORDER BY submitted_at DESC, owner_application_id DESC LIMIT 1`,
@@ -142,11 +132,11 @@ export function createOwnerApplicationService({
         if (!['pending', 'approved', 'rejected', 'all'].includes(status)) {
             throw new OwnerApplicationError('حالة طلبات أصحاب المنشآت غير صالحة.', 400);
         }
-        const condition = status === 'all' ? '' : 'WHERE oa.status = ?';
+        const condition = status === 'all' ? '' : 'AND oa.status = ?';
         const params = status === 'all' ? [] : [status];
         const store = await getDatabase();
         const [applications] = await store.query(
-            `SELECT oa.owner_application_id, oa.user_id, oa.phone, oa.business_description,
+            `SELECT oa.owner_application_id, oa.user_id, oa.phone, oa.business_name, oa.business_description,
                     oa.status, oa.rejection_reason, oa.submitted_at, oa.reviewed_at,
                     oa.notification_status, oa.notification_attempts, u.first_name, u.last_name,
                     u.email, u.age,
@@ -154,6 +144,7 @@ export function createOwnerApplicationService({
                      WHERE oi.owner_application_id = oa.owner_application_id) AS image_count
              FROM owner_applications oa
              JOIN users u ON u.user_id = oa.user_id
+             WHERE u.email_verified_at IS NOT NULL AND u.deleted_at IS NULL
              ${condition}
              ORDER BY (oa.status = 'pending') DESC, oa.submitted_at DESC
              LIMIT 100`,
@@ -165,13 +156,13 @@ export function createOwnerApplicationService({
     async function getAdminDetails(applicationId) {
         const store = await getDatabase();
         const [applications] = await store.query(
-            `SELECT oa.owner_application_id, oa.user_id, oa.phone, oa.business_description,
+            `SELECT oa.owner_application_id, oa.user_id, oa.phone, oa.business_name, oa.business_description,
                     oa.status, oa.rejection_reason, oa.submitted_at, oa.reviewed_at,
                     oa.notification_status, oa.notification_attempts,
                     u.first_name, u.last_name, u.email, u.age
              FROM owner_applications oa
              JOIN users u ON u.user_id = oa.user_id
-             WHERE oa.owner_application_id = ? LIMIT 1`,
+             WHERE oa.owner_application_id = ? AND u.email_verified_at IS NOT NULL AND u.deleted_at IS NULL LIMIT 1`,
             [applicationId],
         );
         if (!applications.length) throw new OwnerApplicationError('طلب صاحب المنشأة غير موجود.', 404);
@@ -188,8 +179,11 @@ export function createOwnerApplicationService({
         const store = await getDatabase();
         const [images] = await store.query(
             `SELECT mime_type, image_data, byte_size
-             FROM owner_application_images
-             WHERE owner_application_id = ? AND image_id = ? LIMIT 1`,
+             FROM owner_application_images oi
+             JOIN owner_applications oa USING (owner_application_id)
+             JOIN users u ON u.user_id = oa.user_id
+             WHERE u.email_verified_at IS NOT NULL AND u.deleted_at IS NULL
+               AND oi.owner_application_id = ? AND oi.image_id = ? LIMIT 1`,
             [applicationId, imageId],
         );
         if (!images.length) throw new OwnerApplicationError('صورة إثبات الملكية غير موجودة.', 404);
@@ -260,7 +254,7 @@ export function createOwnerApplicationService({
         }
 
         const store = await getDatabase();
-        const application = await inTransaction(store, async connection => {
+        const applicantId = await inTransaction(store, async connection => {
             const [rows] = await connection.query(
                 `SELECT oa.owner_application_id, oa.user_id, oa.status, u.email_verified_at, u.role
                  FROM owner_applications oa
@@ -296,10 +290,6 @@ export function createOwnerApplicationService({
                  WHERE owner_application_id = ? AND status = 'pending'`,
                 [decision, decision === 'rejected' ? rejectionReason : null, adminId, applicationId],
             );
-            const [userRows] = await connection.query(
-                'SELECT first_name, email FROM users WHERE user_id = ? LIMIT 1',
-                [current.user_id],
-            );
             const message = decision === 'approved'
                 ? 'تمت الموافقة على طلبك لتصبح صاحب منشأة. تحقق من بريدك الإلكتروني.'
                 : `تم رفض طلب صاحب المنشأة. السبب: ${rejectionReason}`;
@@ -321,11 +311,12 @@ export function createOwnerApplicationService({
                  VALUES (?, ?, 'owner_application', ?, ?)`,
                 [adminId, decision, applicationId, `Admin ${decision} owner application #${applicationId}`],
             );
-            return { email: userRows[0].email, decision };
+            return current.user_id;
         });
 
+        notifyAccount(applicantId, 'owner');
         const notification = await deliverDecision(applicationId);
-        return { ...application, ...notification };
+        return { decision, ...notification };
     }
 
     async function retryDecisionEmail(applicationId) {

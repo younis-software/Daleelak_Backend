@@ -1,6 +1,8 @@
+import { watchPlaces } from '../placeEvents.js';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { 
+    getPulseStats,
     getPlaceById, 
     getOpenNowCount,          
     getNearbyPlaces,          
@@ -27,8 +29,10 @@ router.get('/', placesLimiter, getAllPlacesWithFilters);
 
 // 2. رابط إضافي لصفحة اكتشف والبحث المفلتر
 router.get('/explore', placesLimiter, getAllPlacesWithFilters);
+router.get('/pulse-stats', placesLimiter, getPulseStats);
 
 // 3. عداد الأماكن الفاتحة الآن (للصفحة الرئيسية)
+router.get('/changes', placesLimiter, watchPlaces);
 router.get('/open-count', placesLimiter, getOpenNowCount);
 
 // 4. أقرب 15 مكان جغرافي للـ GPS (لصفحة اكتشف + صفحة الـ 15 مكان)

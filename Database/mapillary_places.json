@@ -2905,5 +2905,442 @@
         "sha256": "f93919d4f319191d003372aac03073d4b0e73b7374fce5cd1b1fb5c373c825f6"
       }
     ]
+  },
+  {
+    "external_id": "osm_relation_20013937",
+    "name": "حديقة الاهالي",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_relation_20013937_1.jpg",
+        "page": "476495450129472",
+        "capturedAt": 1540641653160,
+        "title": "حديقة الاهالي",
+        "author": "calderaio",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=476495450129472",
+        "url": "https://www.mapillary.com/app/?pKey=476495450129472",
+        "sha256": "e8cce9fa3d17fe48a616b8d1ef0431a32767c1c663e158f5a44a08794dd212be"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_7549972124",
+    "name": "حديقة التضامن",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_7549972124_1.jpg",
+        "page": "1161913574251060",
+        "capturedAt": 1551876587838,
+        "title": "حديقة التضامن",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=1161913574251060",
+        "url": "https://www.mapillary.com/app/?pKey=1161913574251060",
+        "sha256": "0d0c9852e858185a53333f82b9ff4ac7579a1fd4d1e3016848f2f95a1556ea8a"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_13772894929",
+    "name": "حدييقه الشورى",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_13772894929_1.jpg",
+        "page": "980635519358723",
+        "capturedAt": 1551863419889,
+        "title": "حدييقه الشورى",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=980635519358723",
+        "url": "https://www.mapillary.com/app/?pKey=980635519358723",
+        "sha256": "c090a2645059bea7e68df57556e833490e07fd9002aa692bd3cadc7090f50be0"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_way_1215564326",
+    "name": "مطعم وقاعة الزوادة اللبناني عمان الاردن",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_way_1215564326_1.jpg",
+        "page": "1428349657500646",
+        "capturedAt": 1551533477864,
+        "title": "مطعم وقاعة الزوادة اللبناني عمان الاردن",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=1428349657500646",
+        "url": "https://www.mapillary.com/app/?pKey=1428349657500646",
+        "sha256": "bc576c03fc0380318b714fb5c068792d9628662383384adf89faeef8cdc47780"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_way_690744761",
+    "name": "Texas Chicken",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_way_690744761_1.jpg",
+        "page": "2963243393914619",
+        "capturedAt": 1551460796897,
+        "title": "Texas Chicken",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=2963243393914619",
+        "url": "https://www.mapillary.com/app/?pKey=2963243393914619",
+        "sha256": "9a048e4ceb50bb54d55c2a87d707b5a5a42bc31e6d4b85323c412a422f509162"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_4706136289",
+    "name": "باب اليمن السعيد",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_4706136289_1.jpg",
+        "page": "252952966609934",
+        "capturedAt": 1551335278213,
+        "title": "باب اليمن السعيد",
+        "author": "kaart_1",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=252952966609934",
+        "url": "https://www.mapillary.com/app/?pKey=252952966609934",
+        "sha256": "0a704ce28989b66fabf98bdfab7e4c8e31f56cb6c0ae4777a0c57f8ee25a7f29"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_9588381730",
+    "name": "لبناني سناك - الجبيهة",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_9588381730_1.jpg",
+        "page": "1149999512128039",
+        "capturedAt": 1551335455213,
+        "title": "لبناني سناك - الجبيهة",
+        "author": "kaart_1",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=1149999512128039",
+        "url": "https://www.mapillary.com/app/?pKey=1149999512128039",
+        "sha256": "c91b21bfb2cf1c91aaedebcde569aa935f9bd2d961803bce83aa5b9b9821dc17"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_5217388121",
+    "name": "الدار دارك",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_5217388121_1.jpg",
+        "page": "320049336203128",
+        "capturedAt": 1551798303054,
+        "title": "الدار دارك",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=320049336203128",
+        "url": "https://www.mapillary.com/app/?pKey=320049336203128",
+        "sha256": "827c06a5340954f4186ac6e6fff763580afb7ea27c9592e03a72b131f61e1d13"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_5916058851",
+    "name": "مطعم باش فلافل",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_5916058851_1.jpg",
+        "page": "485200426155699",
+        "capturedAt": 1551520859961,
+        "title": "مطعم باش فلافل",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=485200426155699",
+        "url": "https://www.mapillary.com/app/?pKey=485200426155699",
+        "sha256": "709fc99efc37e7a89de9ada996c6925419c8c821eb5abc289eccd39efccf88a8"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_4611457492",
+    "name": "نبع القريون",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_4611457492_1.jpg",
+        "page": "2051015618383948",
+        "capturedAt": 1551798212109,
+        "title": "نبع القريون",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=2051015618383948",
+        "url": "https://www.mapillary.com/app/?pKey=2051015618383948",
+        "sha256": "c5bf76674e227842acf75bcdafd39e455293eeef56cf63aab5e89b3011336140"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_7930470670",
+    "name": "Binar",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_7930470670_1.jpg",
+        "page": "321256732690154",
+        "capturedAt": 1551715611767,
+        "title": "Binar",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=321256732690154",
+        "url": "https://www.mapillary.com/app/?pKey=321256732690154",
+        "sha256": "57b1ad978c366efd9bc31eb4f3a8afad2149ceedab821ba29b76e926287e6c58"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_1972224550",
+    "name": "Mystic Pizza",
+    "city": "Maan",
+    "photos": [
+      {
+        "file": "osm_node_1972224550_1.jpg",
+        "page": "1358211721232860",
+        "capturedAt": 1552068120341,
+        "title": "Mystic Pizza",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=1358211721232860",
+        "url": "https://www.mapillary.com/app/?pKey=1358211721232860",
+        "sha256": "c041dce26ce4644aed53357b121c943ca1962456173fd2eed50a1074c51b6ca3"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_8848879619",
+    "name": "زهور الشفاء - الجامعة الاردنية",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_8848879619_1.jpg",
+        "page": "379744309966105",
+        "capturedAt": 1551630135989,
+        "title": "زهور الشفاء - الجامعة الاردنية",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=379744309966105",
+        "url": "https://www.mapillary.com/app/?pKey=379744309966105",
+        "sha256": "080be84a4bb3fa741a5166706e783c740d85e117850b65fef5cdb95bfc95c027"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_4353688189",
+    "name": "حلويات العنبتاوي",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_4353688189_1.jpg",
+        "page": "2885514038354081",
+        "capturedAt": 1551888068404,
+        "title": "حلويات العنبتاوي",
+        "author": "kaart_1",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=2885514038354081",
+        "url": "https://www.mapillary.com/app/?pKey=2885514038354081",
+        "sha256": "4e053f986dde2146ca23eb559441bd4337e27a405e2abdeeb8d22f9ca9f3f2d8"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_1932939416",
+    "name": "Al Neel",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_1932939416_1.jpg",
+        "page": "309091154161781",
+        "capturedAt": 1551437517995,
+        "title": "Al Neel",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=309091154161781",
+        "url": "https://www.mapillary.com/app/?pKey=309091154161781",
+        "sha256": "89760680fa816c7d773cb901c3ed0e89d573365fc276632d5ffecae49b56c92c"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_7083943517",
+    "name": "Almond Sweets",
+    "city": "Maan",
+    "photos": [
+      {
+        "file": "osm_node_7083943517_1.jpg",
+        "page": "1126377064533976",
+        "capturedAt": 1552067306843,
+        "title": "Almond Sweets",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=1126377064533976",
+        "url": "https://www.mapillary.com/app/?pKey=1126377064533976",
+        "sha256": "6c40582567d320b6c86360a2639ab4bfb38a1397d45a2389cee62ccc42ca9bef"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_way_681985034",
+    "name": "مسجد أبو عيشة",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_way_681985034_1.jpg",
+        "page": "500168297690619",
+        "capturedAt": 1551689032969,
+        "title": "مسجد أبو عيشة",
+        "author": "kaart_1",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=500168297690619",
+        "url": "https://www.mapillary.com/app/?pKey=500168297690619",
+        "sha256": "8b64e570de3cd94b18f4aa0897b93561b599c825ee4141da6dcc41e6328898e4"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_14375437559",
+    "name": "مسجد الادهم",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_14375437559_1.jpg",
+        "page": "586487452324822",
+        "capturedAt": 1551694307662,
+        "title": "مسجد الادهم",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=586487452324822",
+        "url": "https://www.mapillary.com/app/?pKey=586487452324822",
+        "sha256": "98d1089f1e360c0a5f412b6ec54cbe4cdb05b9f3f7088388d5e6b0068a4d3156"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_way_1124385902",
+    "name": "مسجد اويس بن عامر القرنى",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_way_1124385902_1.jpg",
+        "page": "1129443310872454",
+        "capturedAt": 1551776341434,
+        "title": "مسجد اويس بن عامر القرنى",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=1129443310872454",
+        "url": "https://www.mapillary.com/app/?pKey=1129443310872454",
+        "sha256": "efeab1049206bb821de0493deb62b59bdfea932d5929fabebec58f72c4bebf29"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_13391017346",
+    "name": "مسجد المظفر",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_13391017346_1.jpg",
+        "page": "487170702730285",
+        "capturedAt": 1551787479051,
+        "title": "مسجد المظفر",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=487170702730285",
+        "url": "https://www.mapillary.com/app/?pKey=487170702730285",
+        "sha256": "2829334d0f5dc2b20bae774d64921941821cb255d7b699e42d78187a20772ed7"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_13938142358",
+    "name": "Marj Mall",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_13938142358_1.jpg",
+        "page": "537661760952922",
+        "capturedAt": 1551782800869,
+        "title": "Marj Mall",
+        "author": "kaartcam",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=537661760952922",
+        "url": "https://www.mapillary.com/app/?pKey=537661760952922",
+        "sha256": "23f2e80c0907c83727f7fe2fe834b88179396dfe6c3607d8dc38dc50d0b21e38"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_9064080422",
+    "name": "Gallery Hodroj",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_9064080422_1.jpg",
+        "page": "1362692377428705",
+        "capturedAt": 1551532553582,
+        "title": "Gallery Hodroj",
+        "author": "kaart_1",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=1362692377428705",
+        "url": "https://www.mapillary.com/app/?pKey=1362692377428705",
+        "sha256": "c61b5b91fb34e284dd1c4b01393282fccc972cecc874d53a31def71599eeadb3"
+      }
+    ]
+  },
+  {
+    "external_id": "osm_node_7116568595",
+    "name": "Shepherd Hotel",
+    "city": "Amman",
+    "photos": [
+      {
+        "file": "osm_node_7116568595_1.jpg",
+        "page": "821604002107724",
+        "capturedAt": 1551522773835,
+        "title": "Shepherd Hotel",
+        "author": "kaart_1",
+        "license": "CC BY-SA 4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source": "https://www.mapillary.com/app/?pKey=821604002107724",
+        "url": "https://www.mapillary.com/app/?pKey=821604002107724",
+        "sha256": "c8bd5802bf0fec9be9176157407f87a848c8f2c354b8d9c9b39a66fa649eeb60"
+      }
+    ]
   }
 ]

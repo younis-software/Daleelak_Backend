@@ -23,11 +23,13 @@ CREATE TABLE IF NOT EXISTS users (
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL,
     email_verified_at TIMESTAMP NULL DEFAULT NULL,
-    password_hash VARCHAR(255) NOT NULL,
+    google_id VARCHAR(255) COLLATE utf8mb4_0900_bin NULL,
+    auth_provider ENUM('local','google','both') NOT NULL DEFAULT 'local',
+    password_hash VARCHAR(255) NULL,
     phone VARCHAR(30) NULL,
     age TINYINT UNSIGNED NULL,
     gender ENUM('male', 'female') NULL,
-    profile_image VARCHAR(500) NULL,
+    profile_image VARCHAR(2048) NULL,
     role ENUM('user', 'owner', 'admin') NOT NULL DEFAULT 'user',
     status VARCHAR(20) NOT NULL DEFAULT 'active',
     latitude DECIMAL(10,8) NULL,
@@ -38,6 +40,7 @@ CREATE TABLE IF NOT EXISTS users (
     deleted_at TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (user_id),
     UNIQUE KEY uq_users_email (email),
+    UNIQUE KEY uq_users_google_id (google_id),
     CONSTRAINT chk_users_status CHECK (status IN ('active', 'pending', 'suspended')),
     CONSTRAINT chk_users_latitude CHECK (latitude IS NULL OR latitude BETWEEN -90 AND 90),
     CONSTRAINT chk_users_longitude CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180),
@@ -78,7 +81,8 @@ CREATE TABLE IF NOT EXISTS owner_applications (
     owner_application_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id BIGINT UNSIGNED NOT NULL,
     phone VARCHAR(30) NOT NULL,
-    business_description VARCHAR(350) NOT NULL,
+    business_name VARCHAR(255) NULL,
+    business_description VARCHAR(350) NULL,
     status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
     rejection_reason VARCHAR(1000) NULL,
     submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -99,6 +103,10 @@ CREATE TABLE IF NOT EXISTS owner_applications (
     CONSTRAINT chk_owner_application_rejection_reason CHECK (
         (status = 'rejected' AND rejection_reason IS NOT NULL AND CHAR_LENGTH(TRIM(rejection_reason)) > 0) OR
         (status <> 'rejected' AND rejection_reason IS NULL)
+    ),
+    CONSTRAINT chk_owner_identity CHECK (
+        (business_name IS NOT NULL AND CHAR_LENGTH(TRIM(business_name)) BETWEEN 2 AND 255)
+        OR (business_name IS NULL AND business_description IS NOT NULL)
     ),
     CONSTRAINT chk_owner_application_business_description CHECK (
         CHAR_LENGTH(TRIM(business_description)) BETWEEN 15 AND 350

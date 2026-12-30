@@ -13,6 +13,7 @@ assert.ok(['localhost', '127.0.0.1', '::1'].includes(env.DB_HOST));
 const db = await mysql.createConnection({
   host: env.DB_HOST, port: Number(env.DB_PORT || 3306),
   user: env.DB_USER, password: env.DB_PASSWORD, database: env.DB_NAME,
+  serverPublicKey: env.DB_SERVER_PUBLIC_KEY,
   dateStrings: true, supportBigNumbers: true, bigNumberStrings: true,
 });
 const rows = async (sql, args) => (await db.query(sql, args))[0];
@@ -91,6 +92,10 @@ try {
     }
   }
 
+  const needsOwnerIdentity = !tables.some(table => table.n === 'owner_applications') ||
+    !(await rows("SHOW COLUMNS FROM owner_applications LIKE 'business_name'")).length;
+  console.log('Owner identity migration needed:', needsOwnerIdentity);
+
   const passwordResetStages = read('004_password_reset.sql').replace(/^--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);
   assert.equal(passwordResetStages.length, 1);
   const passwordResetTable = 'password_reset_codes';
@@ -103,6 +108,10 @@ try {
     }
   }
 
+  const googleStages = read('006_google_oauth.sql').replace(/^--.*$/gm, '').split(';').map(s => s.trim()).filter(Boolean);
+  await db.query(googleStages[0]);
+  console.log('Google authentication changes:', (await rows('SELECT @google_changes AS changes'))[0].changes || 'none');
+
   const views = read('../03_views_procedures.sql').match(/CREATE OR REPLACE VIEW v_(?:active_places|popular_places) AS[\s\S]*?;/g);
   assert.equal(views.length,2);
   console.log('Schema stages pending:',plan.length,'Email verification stages pending:',emailPlan.length,
@@ -112,7 +121,9 @@ try {
     for (const ddl of plan) await db.query(ddl);
     for (const ddl of emailPlan) await db.query(ddl);
     for (const ddl of ownerPlan) await db.query(ddl);
+    if (needsOwnerIdentity) await db.query(read('005_owner_identity.sql'));
     for (const ddl of passwordResetPlan) await db.query(ddl);
+    for (const statement of googleStages.slice(1)) await db.query(statement);
     for (const view of views) {
       await db.query('EXPLAIN ' + view.slice(view.indexOf('SELECT')));
       await db.query(view);

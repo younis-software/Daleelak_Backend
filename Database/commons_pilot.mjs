@@ -1,4 +1,4 @@
-// Curated, opt-in licensed photos. No database writes and no use of the OneDrive sync path.
+// Reviewed catalog photos and optional local references. No database writes and no use of the OneDrive sync path.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -16,8 +16,8 @@ const local = path => fileURLToPath(new URL(path, import.meta.url));
 const mode = process.argv[2];
 assert(['fetch','validate','report'].includes(mode));
 const root = local('../public/commons_pilot/');
-const catalog = mode === 'fetch' && process.env.MAPILLARY_PENDING === '1'
-  ? [...baseCatalog, ...JSON.parse(await readFile(local('../.image-review/pending.json'),'utf8'))]
+const catalog = mode === 'fetch' && (process.env.MAPILLARY_PENDING === '1' || process.env.LOCAL_PHOTO_PENDING === '1')
+  ? [...baseCatalog, ...JSON.parse(await readFile(join(process.env.COMMONS_REVIEW_CACHE || local('../.image-review/'),'pending.json'),'utf8'))]
   : baseCatalog;
 const photos = catalog.flatMap(r => r.photos);
 const hash = b => createHash('sha256').update(b).digest('hex');
@@ -28,17 +28,46 @@ const db = await mysql.createConnection({ host: env.DB_HOST, port: Number(env.DB
 try {
   await db.query('START TRANSACTION READ ONLY');
   const [rows] = await db.query(
-    'SELECT external_id,city_name_en FROM v_active_places p WHERE external_id IN (?) AND ' +
-    'NOT EXISTS (SELECT 1 FROM place_images i WHERE i.place_id=p.place_id)',
+    'SELECT p.external_id,p.city_name_en,i.image_id,i.image_url,i.display_order,i.is_primary,i.deleted_at ' +
+    'FROM v_active_places p LEFT JOIN place_images i ON i.place_id=p.place_id WHERE p.external_id IN (?)',
     [catalog.map(item => item.external_id)]);
+  // Permit the exact catalog associations also stored in MySQL. Reject
+  // conflicts, deleted links and any attempt to publish over a dashboard photo.
+  const existing = new Map();
+  for (const r of rows) {
+    if (r.image_id == null) continue;
+    assert.equal(r.deleted_at, null, 'Removed photo: ' + r.external_id);
+    if (!existing.has(r.external_id)) existing.set(r.external_id, []);
+    existing.get(r.external_id).push([r.image_url, r.display_order, Number(r.is_primary)]);
+  }
   const cities = new Map(rows.map(r => [r.external_id,r.city_name_en]));
   assert.equal(cities.size, catalog.length, 'Recheck missing, repeated or already photographed places');
   for (const item of catalog) {
     assert.equal(cities.get(item.external_id), item.city);
+    const linked = existing.get(item.external_id);
+    if (linked) {
+      assert.deepEqual(linked.sort((a,b) => a[1]-b[1]), item.photos.map((p,i) =>
+        ['/places_images/commons/' + p.file, i, Number(i === 0)]), 'Photo conflict: ' + item.external_id);
+    }
     assert.match(item.external_id, /^osm_(node|way|relation)_\d+$/);
     assert([1, 2].includes(item.photos.length));
     item.photos.forEach((p,i) => {
       assert.equal(p.file, item.external_id + '_' + (i + 1) + '.' + p.file.split('.').pop());
+      if (p.provider === 'local-reference') {
+        assert.notEqual(process.env.NODE_ENV, 'production');
+        assert.match(p.file, /^[a-z0-9_]+\.(jpg|png|webp)$/);
+        assert.match(p.sha256, /^[a-f0-9]{64}$/);
+        assert.equal(p.page, 'web:' + p.sha256);
+        assert.equal(p.license, null);
+        assert.equal(p.terms, null);
+        assert(p.title && ['venue','product','activity','brand'].includes(p.subject));
+        for (const link of [p.source, p.url]) {
+          const u = new URL(link);
+          assert(u.protocol === 'https:' && !u.username && !u.password);
+        }
+        assert.equal(p.author, new URL(p.source).hostname);
+        return;
+      }
       assert.match(p.file, /^[a-z0-9_]+\.(jpg|png)$/);
       if (typeof p.page==='string') {
         assert.match(p.page,/^[0-9]+$/);
@@ -88,6 +117,10 @@ async function obtain(photo) {
   const target = join(root,photo.file);
   if (existsSync(target) || mode !== 'fetch') return readFile(target);
   const cache = process.env.COMMONS_REVIEW_CACHE;
+  if (photo.provider === 'local-reference') {
+    assert(cache && process.env.LOCAL_PHOTO_PENDING === '1', 'Missing local reference: ' + photo.file);
+    return readFile(join(cache, photo.file));
+  }
   const candidate = cache && join(cache,photo.page + '.jpg');
   if (candidate && existsSync(candidate)) return readFile(candidate);
   if (typeof photo.page==='string') {
@@ -126,10 +159,13 @@ for (const photo of photos) {
   if (mode === 'report') continue;
   const img = sharp(b,{failOn:'warning',limitInputPixels:25000000});
   const info = await img.metadata();
-  assert.equal(info.format, photo.file.endsWith('.jpg')?'jpeg':'png');
+  assert.equal(info.format, photo.file.endsWith('.jpg') ? 'jpeg' : photo.file.split('.').pop());
   // The SHA-verified second view of Segafredo is a native, uncropped panorama.
   const panorama = photo.page === 147264354 && info.width === 640 && info.height === 186;
-  assert(panorama || (info.width>=250 && info.height>=220), 'Low resolution: '+photo.file);
+  // Original portrait menu photos must meet the same dimensions in reverse.
+  const portrait = photo.provider === 'local-reference' && photo.subject === 'product' &&
+    info.width >= 220 && info.height >= 250;
+  assert(panorama || portrait || (info.width>=250 && info.height>=220), 'Low resolution: '+photo.file);
   await img.raw().toBuffer();
   const bits = await fingerprint(b);
   for (const old of seen) {
