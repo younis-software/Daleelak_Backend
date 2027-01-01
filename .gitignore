@@ -1,4 +1,5 @@
 node_modules/
+.routing/
 .env
 __pycache__/
 *.pyc
@@ -16,6 +17,7 @@ collection_progress.json
 geographic_hierarchy.csv
 uncertain_places.csv
 *.md
+!routing/README.md
 
 # editor
 /.vscode/

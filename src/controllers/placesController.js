@@ -2,7 +2,8 @@ import { readPulseStats } from '../pulseStats.js';
 import { withCommons } from '../commonsPilot.js';
 import { getPlaceOpenStatus, jordanTime } from '../placeOpenStatus.js';
 import db from '../config/db.js';
-import { locationParams } from '../placeFields.js';
+import { boundaryGeoJSON, nearbyLocation } from '../nearbyLocation.js';
+import { drivingMetres, rankDriving } from '../../routing/drive.mjs';
 
 // دالة مساعدة لتوليد رابط Google Maps حقيقي لأي مكان
 const buildGoogleMapsUrl = (dbUrl, lat, lng) => {
@@ -75,50 +76,92 @@ export const getOpenNowCount = async (req, res) => {
         return res.status(500).json({ success: false, message: "خطأ في حساب عداد الأماكن المفتوحة حالياً" });
     }
 };
+
+const catalogueFields = `, EXISTS (SELECT 1 FROM opening_hours oh WHERE oh.place_id = p.place_id) AS has_opening_hours,
+                            p.external_id, p.area_id, p.name_ar, p.name_en, p.description_ar, p.description_en,
+                            p.address, p.average_rating, p.review_count, p.external_rating, p.external_review_count, p.view_count, p.price_level, p.is_featured,
+                            p.google_maps_url,
+                            ST_Latitude(p.place_location) AS latitude,
+                            ST_Longitude(p.place_location) AS longitude,
+                            c.city_id, c.name_ar AS city_name_ar, c.name_en AS city_name_en,
+                            (SELECT cat.name_ar FROM place_categories pc JOIN categories cat USING (category_id)
+                             WHERE pc.place_id = p.place_id
+                             ORDER BY pc.is_primary DESC, pc.category_id LIMIT 1) AS category_name_ar,
+                            a.name_ar AS area_name_ar, a.name_en AS area_name_en,
+                            (SELECT image_url FROM place_images WHERE place_id = p.place_id AND is_primary = TRUE AND deleted_at IS NULL LIMIT 1) AS primary_image`;
+
 // 🗺️ 2. دالة جلب أقرب 15 مكان جغرافي (مع رابط جوجل ماب والصورة لكل مكان)
 export const getNearbyPlaces = async (req, res) => {
     try {
         const { lat, lng } = req.query;
 
-        const point = locationParams(lat, lng);
-        if (!point) {
+        res.set('Cache-Control', 'no-store');
+        const origin = nearbyLocation(lat, lng);
+        if (!origin) {
             return res.status(400).json({
                 success: false,
                 message: "الرجاء تفعيل الـ GPS لتحديد موقعك الحالي."
             });
         }
 
+        const { governorate } = origin;
+        if (!governorate) {
+            return res.json({ success: true, governorate: null, count: 0, data: [] });
+        }
+
+        // Never pre-limit by direct distance. A more distant destination can
+        // be a shorter drive because of access roads or one-way streets.
+        const candidates = req.query.scope === 'city';
+        const openOnly = req.query.open === '1';
         const query = `
-            SELECT p.place_id, ${hotelSql}, p.external_id, p.area_id, p.name_ar, p.name_en, p.description_ar, p.description_en,
-                   p.address, p.average_rating, p.review_count, p.external_rating, p.external_review_count, p.view_count, p.price_level,
-                   p.google_maps_url,
-                   ST_Latitude(p.place_location) AS latitude,
-                   ST_Longitude(p.place_location) AS longitude,
-                   (SELECT image_url FROM place_images WHERE place_id = p.place_id AND is_primary = TRUE AND deleted_at IS NULL LIMIT 1) AS primary_image,
-                   ST_Distance_Sphere(p.place_location, ST_SRID(POINT(?, ?), 4326)) AS distance_meters
+            SELECT p.place_id, ${hotelSql} ${catalogueFields},
+                   ST_Distance_Sphere(p.place_location, ST_SRID(POINT(?, ?), 4326)) AS direct_distance_meters
             FROM places p
-            WHERE p.deleted_at IS NULL
+            JOIN areas a ON a.area_id = p.area_id
+            JOIN cities c ON c.city_id = a.city_id
+            WHERE (c.name_ar = ? OR LOWER(c.name_en) = ?)
+              AND ST_Intersects(ST_GeomFromGeoJSON(?, 1, 0), ST_SRID(p.place_location, 0))
+              AND p.deleted_at IS NULL
               AND p.status = 'approved'
               AND p.publication_status = 'published'
-            ORDER BY distance_meters ASC
-            LIMIT 15
+            ORDER BY p.place_id ASC
         `;
 
-        const [places] = await db.query(query, point);
-
-        const formattedPlaces = (await withOpeningStatus(places)).map(place => withCommons({
+        const [places] = await db.query(query, [
+            ...origin.point, governorate.name, governorate.key, boundaryGeoJSON(governorate.key),
+        ]);
+        let results = await withOpeningStatus(places);
+        if (openOnly) results = results.filter(place => place.is_open === 1);
+        if (res.destroyed) return;
+        if (results.length) {
+            try {
+                const metres = await drivingMetres(origin.point, results);
+                results = rankDriving(results, metres);
+            } catch {
+                return res.status(503).json({ success: false, code: 'ROUTING_UNAVAILABLE',
+                    message: 'تعذّر حساب مسافات القيادة الآن. أعد المحاولة بعد قليل.' });
+            }
+            if (!results.length) {
+                return res.status(422).json({ success: false, code: 'NO_DRIVING_ROUTE',
+                    message: 'لم نجد مسار سيارة من هذه النقطة إلى الأماكن المتاحة.' });
+            }
+        }
+        if (!candidates) results = results.slice(0, 15);
+        const formattedPlaces = results.map(place => withCommons({
             ...place,
+            image_url: place.primary_image,
             distance_km: Number((place.distance_meters / 1000).toFixed(2)),
             navigation_url: buildGoogleMapsUrl(place.google_maps_url, place.latitude, place.longitude)
         }));
 
         return res.status(200).json({
             success: true,
+            governorate,
             count: formattedPlaces.length,
             data: formattedPlaces
         });
     } catch (error) {
-        console.error("Error in getNearbyPlaces:", error);
+        console.error("Error in getNearbyPlaces:", error.code);
         return res.status(500).json({ success: false, message: "حدث خطأ أثناء حساب المعالم القريبة جغرافياً." });
     }
 };
@@ -185,18 +228,7 @@ export const getAllPlacesWithFilters = async (req, res) => {
     try {
         const { category_id, city_id, area_id, ai_ids } = req.query;
         const statusOnly = req.query.fields === 'opening_status';
-        const details = statusOnly ? '' : `, EXISTS (SELECT 1 FROM opening_hours oh WHERE oh.place_id = p.place_id) AS has_opening_hours,
-                            p.external_id, p.area_id, p.name_ar, p.name_en, p.description_ar, p.description_en,
-                            p.address, p.average_rating, p.review_count, p.external_rating, p.external_review_count, p.view_count, p.price_level, p.is_featured,
-                            p.google_maps_url,
-                            ST_Latitude(p.place_location) AS latitude,
-                            ST_Longitude(p.place_location) AS longitude,
-                            c.city_id, c.name_ar AS city_name_ar, c.name_en AS city_name_en,
-                            (SELECT cat.name_ar FROM place_categories pc JOIN categories cat USING (category_id)
-                             WHERE pc.place_id = p.place_id
-                             ORDER BY pc.is_primary DESC, pc.category_id LIMIT 1) AS category_name_ar,
-                            a.name_ar AS area_name_ar, a.name_en AS area_name_en,
-                            (SELECT image_url FROM place_images WHERE place_id = p.place_id AND is_primary = TRUE AND deleted_at IS NULL LIMIT 1) AS primary_image`;
+        const details = statusOnly ? '' : catalogueFields;
         let query = `
             SELECT p.place_id, ${hotelSql} ${details}
             FROM places p
